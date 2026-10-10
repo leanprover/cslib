@@ -293,8 +293,9 @@ instance : Min (Fact P) where
 /-- The idempotent elements within a given set X. -/
 def idempotentsIn [Monoid M] (X : Set M) : Set M := {m | IsIdempotentElem m ∧ m ∈ X}
 
-/-- The set I of idempotents that "belong to 1" in the phase semantics. -/
-def I : Set P := idempotentsIn (1 : Set P)
+/-- The idempotents in the unit fact `⊥⫠`. These are the idempotents whose multiplication
+preserves `PhaseSpace.bot`. The pointwise unit of `Set P` would give only the singleton `{1}`. -/
+def I : Set P := idempotentsIn (1 : Fact P)
 
 /-! ## Interpretation of the connectives -/
 
