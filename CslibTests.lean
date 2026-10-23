@@ -1,3 +1,4 @@
+import CslibTests.Automata.Transducer
 import CslibTests.BTL
 import CslibTests.Bisimulation
 import CslibTests.BooleanCircuits
