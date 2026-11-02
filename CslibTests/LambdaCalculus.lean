@@ -7,6 +7,7 @@ Authors: Fabrizio Montesi, Haoxuan Yin
 import Cslib.Languages.LambdaCalculus.Named.Untyped.Basic
 import Cslib.Languages.LambdaCalculus.Named.Untyped.RenameProperties
 import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquivProperties
+import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaQuotient
 
 /-! # λ-calculus
 
@@ -52,5 +53,28 @@ example : (abs x (abs y (app (var x) (var y)))) =α (abs y (abs x (app (var y) (
     decide
   simp only [rename]
   apply AlphaEquiv.refl
+
+section AlphaQuotient
+
+open Cslib.LambdaCalculus.Named.Untyped
+
+/-- In `Λα` the bound name is forgotten: `λx. x` and `λy. y` are the same element, so abstraction
+on `Λα` is not injective in the bound variable. -/
+example : TermAlpha.abs x (TermAlpha.var x) = TermAlpha.abs y (TermAlpha.var y) := by
+  rw [TermAlpha.var, TermAlpha.var, TermAlpha.abs_mk, TermAlpha.abs_mk, TermAlpha.mk_eq_mk]
+  apply AlphaEquiv.abs (y := z)
+  · simp only [vars]
+    decide
+  simp only [rename]
+  apply AlphaEquiv.refl
+
+/-- One β-step on `Λα`: `(λx. x) z →βα z`. -/
+example : TermAlpha.app (TermAlpha.abs x (TermAlpha.var x)) (TermAlpha.var z) →βα
+    TermAlpha.var z := by
+  convert BetaAlpha.red x (TermAlpha.var x) (TermAlpha.var z)
+  rw [TermAlpha.var, TermAlpha.var, TermAlpha.subst_mk]
+  grind [subst]
+
+end AlphaQuotient
 
 end CslibTests
