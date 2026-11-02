@@ -106,7 +106,7 @@ inductive BetaAlpha : TermAlpha Var → TermAlpha Var → Prop where
 /-- η-reduction on `Λα`. -/
 inductive EtaAlpha : TermAlpha Var → TermAlpha Var → Prop where
   /-- Contraction of an η-redex `λx. M x` with `x` not free in `M`. -/
-  | red (x : Var) (m : Term Var) : x ∉ m.fv →
+  | red (x : Var) (m : Term Var) (h : x ∉ m.fv) :
       EtaAlpha (TermAlpha.abs x (TermAlpha.app (TermAlpha.mk m) (TermAlpha.var x)))
         (TermAlpha.mk m)
   /-- Congruence in the left argument of an application. -/
