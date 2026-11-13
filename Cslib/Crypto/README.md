@@ -32,6 +32,14 @@ is the absolute difference of these probabilities in two experiments. The
 [guessing example](../../CslibTests/Guessing.lean) proves that every independent guess of a
 uniform `n`-bit string succeeds with probability `2⁻ⁿ`, which is negligible.
 
+[`Experiment/Hybrid`](Experiment/Hybrid.lean) supplies hybrid arguments with polynomially many hops
+for natural-number-indexed families used on the prefix `0, …, hops`. The sum bound, averaging, and
+local-reduction theorems also have `_fin` companions for finite chains of `hops + 1` experiments;
+the common-bound and asymptotic theorems (`advantage_hybrid_le`, `negligible_hybrid`, and
+`Indistinguishable.hybrid`) are `ℕ`-indexed. Both averaging interfaces keep the sampling range
+independent of the number of hops; unused indices reject in both mixtures, so applications can
+sample a padded power-of-two range exactly with fair coins.
+
 ## Pseudorandom generators
 
 [`Primitives/PRG`](Primitives/PRG) formalizes Boneh and Shoup's Attack Game 3.1 using
