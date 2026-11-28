@@ -62,12 +62,6 @@ is false
 #guard_msgs in
 example : LawfulAtomStructure (integral_cycles% (symm := [a, b])) := by integral_cycles_lawful
 
-open IntegralAtom in
-example :
-    let g := {c : Cycle ℕ Empty | c.1 = .symm 0}
-    CycleClosure g (.symm 1, one, .symm 0) ∧ ¬ CycleClosure g (.symm 1, one, .symm 2) := by
-  decide
-
 -- check that we can overwrite the macro
 local macro_rules
   | `(tactic| integral_cycles_lawful) => `(tactic| (trace "reusing mixedAtoms"; infer_instance))

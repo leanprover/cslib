@@ -23,24 +23,30 @@ namespace Cslib.RelationAlgebra.IntegralAtom
 
 variable {α β : Type*}
 
-instance [DecidableEq α] [DecidableEq β] (g : Set (Cycle α β)) [DecidablePred (· ∈ g)] :
-    DecidablePred (CycleClosure g) := fun c =>
-  decidable_of_iff (∃ d ∈ [c, c.left, c.right, c.right.left, c.left.right, c.left.right.left],
-      d ∈ g ∨ d.2.1 = one ∧ d.2.2 = d.1) <| by
-    constructor
-    · grind [→ CycleClosure.left, → CycleClosure.right, CycleClosure]
-    · intro hc
-      induction hc with
-      | @of d hg => use d; grind
-      | id x => use (x, one, x); grind
-      | left _ ih | right _ ih => grind [Cycle.right_left_right]
+theorem CycleClosure.mem_orbit_of_isDiversity {g : Set (Cycle α β)} {c : Cycle α β}
+    (h : CycleClosure g c) (hc : c.IsDiversity) :
+    c ∈ g ∨ c.left ∈ g ∨ c.right ∈ g ∨ c.right.left ∈ g ∨ c.left.right ∈ g ∨
+      c.left.right.left ∈ g := by
+  induction h with
+  | of h => exact .inl h
+  | id x => exact absurd rfl hc.2.1
+  | @left c _ ih =>
+    have : c.IsDiversity := by grind [Cycle.left]
+    grind [Cycle.right_left_right]
+  | @right c _ ih =>
+    have : c.IsDiversity := by grind [Cycle.right]
+    grind [Cycle.right_left_right]
 
 variable [DecidableEq α] [DecidableEq β]
 
 /-- Test identity cycles directly to avoid some generator searches. -/
 def memCycleClosure (g : Finset (Cycle α β)) (r u t : IntegralAtom α β) : Bool :=
   if r = one then u = t else if u = one then r = t else if t = one then u = conv r
-  else decide (CycleClosure (g : Set (Cycle α β)) (r, u, t))
+  else
+    -- a diversity cycle is in the closure exactly when a generator is in its orbit
+    let c : Cycle α β := (r, u, t)
+    c ∈ g || c.left ∈ g || c.right ∈ g || c.right.left ∈ g || c.left.right ∈ g ||
+      c.left.right.left ∈ g
 
 theorem memCycleClosure_iff {g : Finset (Cycle α β)} (hd : ∀ c ∈ g, c.IsDiversity) :
     memCycleClosure g r u t = true ↔ CycleClosure (g : Set (Cycle α β)) (r, u, t) := by
@@ -51,7 +57,9 @@ theorem memCycleClosure_iff {g : Finset (Cycle α β)} (hd : ∀ c ∈ g, c.IsDi
   · grind [cycleClosure_one_iff]
   · have := (CycleClosure.id (g := g) (conv r)).left
     grind [Cycle.left, CycleClosure.id_cycle_conv]
-  · grind
+  · have := fun h : CycleClosure (g : Set (Cycle α β)) (r, u, t) =>
+      h.mem_orbit_of_isDiversity ⟨hr, hu, ht⟩
+    grind [→ CycleClosure.left, → CycleClosure.right, CycleClosure.of]
 
 variable [Fintype α] [Fintype β]
 
