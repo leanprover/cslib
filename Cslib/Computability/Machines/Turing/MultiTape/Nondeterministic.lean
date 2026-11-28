@@ -54,25 +54,6 @@ requires every path of at least `t` steps to end in a halted configuration.
 
 @[expose] public section
 
-namespace RelSeries
-
-variable {α β : Type*} {r : SetRel α α} {s : SetRel β β}
-
-/-- A member of a mapped series is the image of a member. -/
-lemma exists_of_mem_map {p : RelSeries r} {f : r.Hom s} {b : β} (hb : b ∈ p.map f) :
-    ∃ a ∈ p, f a = b :=
-  let ⟨i, hi⟩ := hb
-  ⟨p i, ⟨i, rfl⟩, hi⟩
-
-/-- A member of two joined series lies on one of them. -/
-lemma mem_or_mem_of_mem_smash {p q : RelSeries r} {h : p.last = q.head} {a : α}
-    (ha : a ∈ p.smash q h) : a ∈ p ∨ a ∈ q := by
-  obtain ⟨j, rfl⟩ := ha
-  refine Fin.addCases (m := p.length) (n := q.length + 1) (fun j => .inl ⟨j.castSucc, ?_⟩)
-    (fun j => .inr ⟨j, ?_⟩) j <;> simp [smash]
-
-end RelSeries
-
 namespace Turing
 
 variable {k : ℕ} {State Symbol : Type*} {input : List Symbol}
