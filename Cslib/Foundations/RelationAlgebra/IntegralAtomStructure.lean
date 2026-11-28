@@ -132,6 +132,20 @@ theorem cycleClosure_one_iff {g : Set (Cycle α β)} (hg : ∀ c ∈ g, c.IsDive
     {r p : IntegralAtom α β} : CycleClosure g (r, one, p) ↔ p = r :=
   ⟨fun h => h.id_cycle_right hg, fun h => h ▸ .id p⟩
 
+theorem CycleClosure.mem_of_isDiversity {g : Set (Cycle α β)} {c : Cycle α β}
+    (h : CycleClosure g c) (hc : c.IsDiversity) :
+    c ∈ g ∨ c.left ∈ g ∨ c.right ∈ g ∨ c.right.left ∈ g ∨ c.left.right ∈ g ∨
+      c.left.right.left ∈ g := by
+  induction h with
+  | of h => exact .inl h
+  | id x => exact absurd rfl hc.2.1
+  | @left c _ ih =>
+    have : c.IsDiversity := by grind [Cycle.left]
+    grind [Cycle.right_left_right]
+  | @right c _ ih =>
+    have : c.IsDiversity := by grind [Cycle.right]
+    grind [Cycle.right_left_right]
+
 /-- Construct an `AtomStructure` from diversity cycle generators. -/
 def ofCycles (g : Set (Cycle α β)) : AtomStructure (IntegralAtom α β) where
   conv := conv

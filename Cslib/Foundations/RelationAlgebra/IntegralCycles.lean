@@ -23,20 +23,6 @@ namespace Cslib.RelationAlgebra.IntegralAtom
 
 variable {α β : Type*}
 
-theorem CycleClosure.mem_orbit_of_isDiversity {g : Set (Cycle α β)} {c : Cycle α β}
-    (h : CycleClosure g c) (hc : c.IsDiversity) :
-    c ∈ g ∨ c.left ∈ g ∨ c.right ∈ g ∨ c.right.left ∈ g ∨ c.left.right ∈ g ∨
-      c.left.right.left ∈ g := by
-  induction h with
-  | of h => exact .inl h
-  | id x => exact absurd rfl hc.2.1
-  | @left c _ ih =>
-    have : c.IsDiversity := by grind [Cycle.left]
-    grind [Cycle.right_left_right]
-  | @right c _ ih =>
-    have : c.IsDiversity := by grind [Cycle.right]
-    grind [Cycle.right_left_right]
-
 variable [DecidableEq α] [DecidableEq β]
 
 /-- Test identity cycles directly to avoid some generator searches. -/
@@ -57,8 +43,7 @@ theorem memCycleClosure_iff {g : Finset (Cycle α β)} (hd : ∀ c ∈ g, c.IsDi
   · grind [cycleClosure_one_iff]
   · have := (CycleClosure.id (g := g) (conv r)).left
     grind [Cycle.left, CycleClosure.id_cycle_conv]
-  · have := fun h : CycleClosure (g : Set (Cycle α β)) (r, u, t) =>
-      h.mem_orbit_of_isDiversity ⟨hr, hu, ht⟩
+  · have := fun h : CycleClosure g (r, u, t) => h.mem_of_isDiversity ⟨hr, hu, ht⟩
     grind [→ CycleClosure.left, → CycleClosure.right, CycleClosure.of]
 
 variable [Fintype α] [Fintype β]
