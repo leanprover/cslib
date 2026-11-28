@@ -11,6 +11,10 @@ public import Lean.Elab.ConfigEval
 
 /-!
 # Constructing integral atom structures from cycles
+
+This module provides the `integral_cycles%` term elaborator, which allows
+constructing a finite integral relation algebra from its diversity cycles using
+the ordinary notation found in the literature.
 -/
 
 namespace Cslib.RelationAlgebra.IntegralAtom
@@ -113,6 +117,10 @@ pair of nonsymmetric atoms with `(nsymm := [b, ...])`. Either may be omitted and
 After these options, list cycles as space-separated  triples with `(r, s, t)` for `t ≤ r * s`,
 and use postfix `~` for converse. Only diversity atoms appear in these triples: the elaborator
 inserts all identity cycles automatically and calculates the closure.
+
+By default, this attempts to register a `LawfulAtomStructure` instance using the
+`integral_cycles_lawful` tactic. This may be disabled by passing `-lawful` or swapped
+out with another tactic implementation by overwriting the macro.
 -/
 syntax (name := integralCycles) "integral_cycles%" optConfig
   ("(" ident ("~")? "," ident ("~")? "," ident ("~")? ")")* : term
