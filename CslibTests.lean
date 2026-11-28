@@ -38,6 +38,7 @@ import CslibTests.PFunctorFree
 import CslibTests.PRG
 import CslibTests.Query
 import CslibTests.QueryComplexity
+import CslibTests.RRTStar
 import CslibTests.Reduction
 import CslibTests.StatefulProcesses
 import CslibTests.SyncTrace
