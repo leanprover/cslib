@@ -69,6 +69,9 @@ theorem lawfulAtomStructure_of_checkAssoc (g : Finset (Cycle α β))
   simp [↓Finset.inf_eq_top_iff, ↓Finset.sup_eq_top_iff] at hassoc
   simpa [and_comm] using hassoc q hut p hrq
 
+/-- A tactic to automate proofs of `LawfulAtomStructure`. This is not particularly optimized
+default of the `integral_cycles%` elaborator. As a macro, downstream callers may overwrite
+with a more efficient implementation. -/
 macro (name := integralCyclesLawful) "integral_cycles_lawful" : tactic =>
   `(tactic| exact lawfulAtomStructure_of_checkAssoc _ (by decide +kernel) (by decide +kernel))
 

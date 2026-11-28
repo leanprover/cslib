@@ -48,7 +48,7 @@ example : LawfulAtomStructure identityOnly := by
   fail_if_success infer_instance
   integral_cycles_lawful
 
--- Identity cycles alone do not make two symmetric diversity atoms associative.
+#guard_msgs (drop info) in
 #check_failure (integral_cycles% (symm := [a, b]))
 
 example : AtomStructure (IntegralAtom (Fin 2) (Fin 0)) := integral_cycles% -lawful (symm := [a, b])
@@ -58,5 +58,13 @@ example :
     let g := {c : Cycle ℕ Empty | c.1 = .symm 0}
     CycleClosure g (.symm 1, one, .symm 0) ∧ ¬ CycleClosure g (.symm 1, one, .symm 2) := by
   decide
+
+-- check that we can overwrite the macro
+local macro_rules
+  | `(tactic| integral_cycles_lawful) => `(tactic| (trace "reusing mixedAtoms"; infer_instance))
+
+/-- info: reusing mixedAtoms -/
+#guard_msgs in
+example := integral_cycles% (symm := a) (nsymm := b) (a, b, b~)
 
 end CslibTests
