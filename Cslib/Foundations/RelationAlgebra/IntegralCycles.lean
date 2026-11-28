@@ -35,13 +35,31 @@ instance [DecidableEq α] [DecidableEq β] (g : Set (Cycle α β)) [DecidablePre
       | id x => use (x, one, x); grind
       | left _ ih | right _ ih => grind [Cycle.right_left_right]
 
-variable [DecidableEq α] [DecidableEq β] [Fintype α] [Fintype β]
+variable [DecidableEq α] [DecidableEq β]
+
+/-- Test identity cycles directly to avoid some generator searches. -/
+def memCycleClosure (g : Finset (Cycle α β)) (r u t : IntegralAtom α β) : Bool :=
+  if r = one then u = t else if u = one then r = t else if t = one then u = conv r
+  else decide (CycleClosure (g : Set (Cycle α β)) (r, u, t))
+
+theorem memCycleClosure_iff {g : Finset (Cycle α β)} (hd : ∀ c ∈ g, c.IsDiversity) :
+    memCycleClosure g r u t = true ↔ CycleClosure (g : Set (Cycle α β)) (r, u, t) := by
+  unfold memCycleClosure
+  split_ifs with hr hu ht
+  · have := (CycleClosure.id (g := g) (conv u)).left.right
+    grind [Cycle.left, Cycle.right, CycleClosure.id_cycle_left]
+  · grind [cycleClosure_one_iff]
+  · have := (CycleClosure.id (g := g) (conv r)).left
+    grind [Cycle.left, CycleClosure.id_cycle_conv]
+  · grind
+
+variable [Fintype α] [Fintype β]
 
 /-- A slightly optimized check for cycle associativity. -/
 def checkAssoc (g : Finset (Cycle α β)) : Bool :=
   let diversity := Finset.univ.erase (one : IntegralAtom α β)
-  let product r u := Finset.univ.filter fun p => CycleClosure (g : Set (Cycle α β)) (r, u, p)
-  let memLeftProduct r u t p := (product r u).sup fun q => decide (CycleClosure ↑g (q, t, p))
+  let product r u := Finset.univ.filter fun p => memCycleClosure g r u p
+  let memLeftProduct r u t p := (product r u).sup fun q => memCycleClosure g q t p
   (diversity ×ˢ diversity ×ˢ diversity).inf fun (r, u, t) =>
     (product u t).inf fun q => (product r q).inf (memLeftProduct r u t)
 
@@ -63,7 +81,7 @@ theorem lawfulAtomStructure_of_checkAssoc (g : Finset (Cycle α β))
   rcases eq_or_ne t one with rfl | ht
   · exact ⟨p, .id p, hut.id_cycle_right hd ▸ hrq⟩
   have hassoc := (Finset.inf_eq_top_iff _ _).mp ha (r, u, t) (by simp [hr, hu, ht])
-  simp [↓Finset.inf_eq_top_iff, ↓Finset.sup_eq_top_iff] at hassoc
+  simp [↓Finset.inf_eq_top_iff, ↓Finset.sup_eq_top_iff, memCycleClosure_iff hd] at hassoc
   simpa [and_comm] using hassoc q hut p hrq
 
 /-- A tactic to automate proofs of `LawfulAtomStructure`. This is a lightly optimized default that
