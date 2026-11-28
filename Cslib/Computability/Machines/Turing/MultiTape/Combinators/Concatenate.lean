@@ -80,7 +80,8 @@ theorem ComputesInTimeAndSpace.concatenate {tm₁ : MultiTapeTM k₁ Symbol Stat
   obtain ⟨p₂, hh₂, halt₂, rfl, ht₂, hs₂⟩ := computesInTimeAndSpace_iff_exists_runPath.mp h₂
   -- the three phases: run `tm₁`, rewind the input, run `tm₂`
   obtain ⟨pa, hha, hla, hta, hsa⟩ := Concatenate.first_phase (k₂ := k₂) hh₁
-  obtain ⟨pr, hhr, hlr, htr, hsr⟩ := exists_runPath_rewindInput pa.last
+  obtain ⟨pr, hhr, hlr, htr, hSr⟩ := runsWithin_rewindInput pa.last
+  have hsr : pr.space ≤ k₁ + k₂ := by simpa using pr.space_le_sum_card hSr
   obtain ⟨pb, hhb, hlb, htb, hsb⟩ := Concatenate.third_phase hh₂ p₁.last
   -- their paths compose
   obtain ⟨par, hhar, hlar, htar, hsar, -⟩ :=

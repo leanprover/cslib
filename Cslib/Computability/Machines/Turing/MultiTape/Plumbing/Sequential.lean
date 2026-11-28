@@ -24,6 +24,7 @@ second.
 ## Main results
 
 * `Turing.MultiTapeTM.seq`: the composed machine.
+* `Turing.MultiTapeNTM.RunsWithin.seq`: runs compose, the times adding.
 * `Turing.MultiTapeTM.exists_runPath_seq`: run paths compose, and the composed path visits only
   cells that the two paths visit.
 * `Turing.MultiTapeTM.transformsTapes_seq`: transformations compose, bounds adding.
@@ -44,31 +45,36 @@ noncomputable abbrev seq (tm₀ : MultiTapeTM k Symbol State₀) (tm₁ : MultiT
 
 variable {tm₀ : MultiTapeTM k Symbol State₀} {tm₁ : MultiTapeTM k Symbol State₁}
 
-/-- **Sequential composition of runs.** A run path of `tm₀` to a halted configuration and a run path
-of `tm₁` started where `tm₀` halted combine into a run path of `seq`: the first path up to its first
-halted configuration, followed by the second. Time and space are bounded by the sums of the
-component bounds, and the composed path visits only cells that they visit. -/
+/-- **Sequential composition of runs.** A run of `tm₀` to a halted configuration, followed by a run
+of `tm₁` from there, is a run of `seq`: the running steps of `tm₀`, then the steps of `tm₁`. The
+times add. -/
+theorem _root_.Turing.MultiTapeNTM.RunsWithin.seq {c c' : Cfg k Symbol State₀ input}
+    {c'' : Cfg k Symbol State₁ input} {t₀ t₁ : ℕ} {S : Fin k → Finset ℤ}
+    (h₀ : tm₀.RunsWithin c c' t₀ S) (hc' : c'.Halted)
+    (h₁ : tm₁.RunsWithin (c'.withState (some tm₁.q₀)) c'' t₁ S) :
+    (tm₀.seq tm₁).RunsWithin (c.mapState (handOver tm₁.q₀)) (c''.mapState (Option.map .inr))
+      (t₀ + t₁) S := by
+  have h₁' := h₁.map (ntm' := (tm₀.seq tm₁).toMultiTapeNTM) combineRightHom fun _ h => h
+  rw [combineRightHom_apply, show (c'.withState (some tm₁.q₀)).mapState (Option.map .inr) =
+    c'.mapState (handOver tm₁.q₀) by simp [Cfg.mapState, Cfg.withState, hc']] at h₁'
+  exact (h₀.mapRunning (combineLeftHom (handOver_some _)) hc' fun _ h => h).trans h₁'
+
+/-- **Sequential composition of run paths.** A run path of `tm₀` to a halted configuration and a
+run path of `tm₁` started where `tm₀` halted combine into a run path of `seq`. Time and space are
+bounded by the sums of the component bounds, and the composed path visits only cells that they
+visit. -/
 theorem exists_runPath_seq {p₀ : tm₀.RunPath input} (h₀ : p₀.last.Halted)
     {p₁ : tm₁.RunPath input} (h₁ : p₁.head = p₀.last.withState (some tm₁.q₀)) :
     ∃ p : (tm₀.seq tm₁).RunPath input, p.head = p₀.head.mapState (handOver tm₁.q₀) ∧
       p.last = p₁.last.mapState (Option.map .inr) ∧ p.length ≤ p₀.length + p₁.length ∧
       p.space ≤ p₀.space + p₁.space ∧
       ∀ i, p.visitedByTapeHead i ⊆ p₀.visitedByTapeHead i ∪ p₁.visitedByTapeHead i := by
-  -- `seq` takes the running steps of `tm₀`, then the steps of `tm₁`
-  obtain ⟨q₀, hh₀, hl₀, hlen₀, hmem₀⟩ := p₀.exists_running h₀
-  let p : (tm₀.seq tm₁).RunPath input :=
-    (q₀.map (combineLeftHom (handOver_some _))).smash (p₁.map combineRightHom)
-    (by simp [hl₀, h₁, Cfg.mapState, Cfg.withState, show p₀.last.state = none from h₀])
-  have hv : ∀ i, p.visitedByTapeHead i ⊆ p₀.visitedByTapeHead i ∪ p₁.visitedByTapeHead i := by
-    intro i z hz
-    obtain ⟨c, hc, rfl⟩ := p.mem_visitedByTapeHead.mp hz
-    rcases RelSeries.mem_or_mem_of_mem_smash hc with hc | hc <;>
-      obtain ⟨c', hc', rfl⟩ := RelSeries.exists_of_mem_map hc
-    · exact Finset.mem_union_left _ (p₀.mem_visitedByTapeHead.mpr ⟨c', hmem₀ c' hc', rfl⟩)
-    · exact Finset.mem_union_right _ (p₁.mem_visitedByTapeHead.mpr ⟨c', hc', rfl⟩)
-  exact ⟨p, by simp [p, hh₀], by simp [p], by simp [p]; lia,
-    (Finset.sum_le_sum fun i _ => (Finset.card_le_card (hv i)).trans
-      (Finset.card_union_le _ _)).trans_eq Finset.sum_add_distrib, hv⟩
+  obtain ⟨p, hh, hl, ht, hS⟩ :=
+    (p₀.runsWithin.mono le_rfl fun _ => Finset.subset_union_left).seq h₀
+      (h₁ ▸ p₁.runsWithin.mono le_rfl fun _ => Finset.subset_union_right)
+  exact ⟨p, hh, hl, ht, (p.space_le_sum_card hS).trans
+    ((Finset.sum_le_sum fun _ _ => Finset.card_union_le _ _).trans_eq Finset.sum_add_distrib),
+    fun i => Finset.image_subset_iff.mpr fun n _ => hS _ ⟨n, rfl⟩ i⟩
 
 /-- **Sequential composition of transformations.** If the postcondition of the first
 transformation implies the precondition of the second, the composed machine performs the two

@@ -17,8 +17,9 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Nondeterministic
 Defines the space used by a run path of a multi-tape Turing machine. Space usage counts the
 positions visited by each work-tape head along the path and sums over the tapes.
 
-`MultiTapeNTM.RunPath.InWindow` says that every head of a run path stays within the window
-`[-s, s]`, which bounds the space of the path.
+`MultiTapeNTM.RunsWithin` says that the machine runs from one configuration to another within a
+number of steps, every head staying within given cells, which bound the space of the run. Runs
+compose (`RunsWithin.trans`) and map along homomorphisms of step relations (`RunsWithin.map`).
 
 `MultiTapeNTM.RunPath.space_map_le` bounds the space of a run path mapped by `RunPath.map` through
 the head positions of the original path.
@@ -118,22 +119,6 @@ lemma visitedByTapeHead_snoc (p : ntm.RunPath input) (c : Cfg k Symbol State inp
   ext z
   simp [RelSeries.mem_snoc, or_and_right, exists_or, eq_comm, or_comm]
 
-/-! ### Windows -/
-
-/-- Every head stays within the window `[-s, s]` along the path. -/
-def InWindow (p : ntm.RunPath input) (s : ℕ) : Prop :=
-  ∀ c ∈ p, ∀ i, c.workTapePos i ∈ window s
-
-/-- A path whose heads stay within `[-s, s]` visits at most `2 * s + 1` cells on each tape. -/
-lemma InWindow.space_le {p : ntm.RunPath input} {s : ℕ} (h : p.InWindow s) :
-    p.space ≤ k * (2 * s + 1) := by
-  simpa using p.space_le_sum_card h
-
-/-- Joining two paths whose heads stay within `[-s, s]` keeps them there. -/
-lemma InWindow.smash {p q : ntm.RunPath input} {h : p.last = q.head} {s : ℕ}
-    (hp : p.InWindow s) (hq : q.InWindow s) : InWindow (p.smash q h) s :=
-  fun _ hc => (RelSeries.mem_or_mem_of_mem_smash hc).elim (hp _) (hq _)
-
 /-! ### Mapped paths -/
 
 /-- If the head of tape `i'` of a mapped path follows the head of tape `i` of the source path, the
@@ -159,6 +144,75 @@ lemma space_map_le (p : ntm.RunPath input) (f : (ntm.stepRel input).Hom (ntm'.st
     hn ▸ hwindow (p n) ⟨n, rfl⟩ l (by simpa using hl)
 
 end RunPath
+
+/-! ### Runs within cells -/
+
+/-- `ntm` runs from `c` to `c'` in at most `t` steps, the head of each work tape `i` staying within
+`S i`. -/
+def RunsWithin (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State input) (t : ℕ)
+    (S : Fin k → Finset ℤ) : Prop :=
+  ∃ p : ntm.RunPath input, p.head = c ∧ p.last = c' ∧ p.length ≤ t ∧
+    ∀ c ∈ p, ∀ i, c.workTapePos i ∈ S i
+
+/-- A path is a run from its head to its last configuration within the cells it visits. -/
+lemma RunPath.runsWithin (p : ntm.RunPath input) :
+    ntm.RunsWithin p.head p.last p.length p.visitedByTapeHead :=
+  ⟨p, rfl, rfl, le_rfl, fun c hc _ => p.mem_visitedByTapeHead.mpr ⟨c, hc, rfl⟩⟩
+
+namespace RunsWithin
+
+variable {c c' c'' : Cfg k Symbol State input} {t t' : ℕ} {S : Fin k → Finset ℤ}
+  {S' : Fin k' → Finset ℤ}
+
+/-- A configuration with its heads in `S` runs to itself in no steps. -/
+theorem refl (h : ∀ i, c.workTapePos i ∈ S i) : ntm.RunsWithin c c 0 S :=
+  ⟨.singleton _ c, rfl, rfl, le_rfl, fun _ ⟨_, hd⟩ => hd ▸ h⟩
+
+/-- A step between configurations with their heads in `S` is a run of one step. -/
+theorem single (h : ntm.Step c c') (hc : ∀ i, c.workTapePos i ∈ S i)
+    (hc' : ∀ i, c'.workTapePos i ∈ S i) : ntm.RunsWithin c c' 1 S :=
+  ⟨(RelSeries.singleton _ c).snoc c' (show ((RelSeries.singleton _ c).last, c') ∈ _ from h),
+    by simp, by simp, by simp, fun _ hd => by
+    rcases RelSeries.mem_snoc.mp hd with ⟨_, rfl⟩ | rfl <;> assumption⟩
+
+/-- Runs compose, the times adding. -/
+theorem trans (h : ntm.RunsWithin c c' t S) (h' : ntm.RunsWithin c' c'' t' S) :
+    ntm.RunsWithin c c'' (t + t') S :=
+  let ⟨p, hh, hl, ht, hp⟩ := h
+  let ⟨q, hh', hl', ht', hq⟩ := h'
+  ⟨p.smash q (hl.trans hh'.symm), by simp [hh], by simp [hl'], by simp; lia,
+    fun _ hd => (RelSeries.mem_or_mem_of_mem_smash hd).elim (hp _) (hq _)⟩
+
+/-- A run is a run in more steps and more cells. -/
+theorem mono {S' : Fin k → Finset ℤ} (h : ntm.RunsWithin c c' t S) (ht : t ≤ t')
+    (hS : ∀ i, S i ⊆ S' i) : ntm.RunsWithin c c' t' S' :=
+  let ⟨p, hh, hl, hp, hc⟩ := h
+  ⟨p, hh, hl, hp.trans ht, fun c hc' i => hS i (hc c hc' i)⟩
+
+/-- A homomorphism of step relations maps runs to runs, if it takes heads in `S` to heads in
+`S'`. -/
+theorem map (f : (ntm.stepRel input).Hom (ntm'.stepRel input')) (h : ntm.RunsWithin c c' t S)
+    (hS : ∀ d : Cfg k Symbol State input, (∀ i, d.workTapePos i ∈ S i) →
+      ∀ i, (f d).workTapePos i ∈ S' i) :
+    ntm'.RunsWithin (f c) (f c') t S' :=
+  let ⟨p, hh, hl, ht, hp⟩ := h
+  ⟨p.map f, by simp [hh], by simp [hl], ht, fun _ hd =>
+    let ⟨d, hd, e⟩ := RelSeries.exists_of_mem_map hd
+    e ▸ hS d (hp d hd)⟩
+
+/-- A homomorphism from the running steps maps a run to a halted configuration to a run. -/
+theorem mapRunning (f : (ntm.runningStepRel input).Hom (ntm'.stepRel input'))
+    (h : ntm.RunsWithin c c' t S) (hc' : c'.Halted)
+    (hS : ∀ d : Cfg k Symbol State input, (∀ i, d.workTapePos i ∈ S i) →
+      ∀ i, (f d).workTapePos i ∈ S' i) :
+    ntm'.RunsWithin (f c) (f c') t S' :=
+  let ⟨p, hh, hl, ht, hp⟩ := h
+  let ⟨q, hqh, hql, hqt, hq⟩ := p.exists_running (hl ▸ hc')
+  ⟨q.map f, by simp [hqh, hh], by simp [hql, hl], hqt.trans ht, fun _ hd =>
+    let ⟨d, hd, e⟩ := RelSeries.exists_of_mem_map hd
+    e ▸ hS d (hp d (hq d hd))⟩
+
+end RunsWithin
 
 /-- The number of positions visited by the head of work tape `i` along a computation path. -/
 def ComputationPath.spaceUsedByTape (p : ntm.ComputationPath input) (i : Fin k) : ℕ :=
