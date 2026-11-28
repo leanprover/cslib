@@ -14,9 +14,10 @@ open Cslib.RelationAlgebra
 
 -- Names are indexed in declaration order within each list.
 open IntegralAtom in
-example : (integral_cycles% -lawful (symm := [a, b]) (nsymm := [x, y]) (b~, y~, x) (a, x, y~)) =
+example : (integral_cycles% (symm := [a, b]) (nsymm := [x, y]) (b~, y~, x) (a, x, y~)) =
     ofCycles (↑({(.symm 1, .nsymm 1 true, .nsymm 0 false),
-      (.symm 0, .nsymm 0 false, .nsymm 1 true)} : Finset (Cycle (Fin 2) (Fin 2)))) := rfl
+      (.symm 0, .nsymm 0 false, .nsymm 1 true)} : Finset (Cycle (Fin 2) (Fin 2)))) := by
+  with_reducible rfl
 
 /-- error: duplicate atom name 'a' -/
 #guard_msgs in
@@ -36,22 +37,30 @@ local macro "withSymmetricAtom% " x:ident : term =>
 
 private abbrev mixedAtoms := withSymmetricAtom% a
 
-example : mixedAtoms = (integral_cycles% -lawful (symm := s) (nsymm := n) (s, n, n~)) := rfl
+example : mixedAtoms = (integral_cycles% (symm := s) (nsymm := n) (s, n, n~)) := rfl
 
--- typeclass was registered
-example : LawfulAtomStructure mixedAtoms := inferInstance
+private instance : LawfulAtomStructure mixedAtoms := by integral_cycles_lawful
 
-private abbrev identityOnly := integral_cycles% -lawful
+private abbrev identityOnly := integral_cycles%
 
--- typeclass was *not* registered
+-- the term elaborator does *not* register the typeclass
 example : LawfulAtomStructure identityOnly := by
   fail_if_success infer_instance
   integral_cycles_lawful
 
-#guard_msgs (drop info) in
-#check_failure (integral_cycles% (symm := [a, b]))
+-- the term elaborator has no side effects, so it can be used in a theorem body
+private theorem lawful_in_theorem : True := by
+  have : LawfulAtomStructure (integral_cycles% (symm := a) (a, a, a)) := by integral_cycles_lawful
+  trivial
 
-example : AtomStructure (IntegralAtom (Fin 2) (Fin 0)) := integral_cycles% -lawful (symm := [a, b])
+-- a structure that is not associative still elaborates, but is not lawful
+/--
+error: Tactic `decide` proved that the proposition
+  IntegralAtom.checkAssoc ∅ = true
+is false
+-/
+#guard_msgs in
+example : LawfulAtomStructure (integral_cycles% (symm := [a, b])) := by integral_cycles_lawful
 
 open IntegralAtom in
 example :
@@ -65,6 +74,7 @@ local macro_rules
 
 /-- info: reusing mixedAtoms -/
 #guard_msgs in
-example := integral_cycles% (symm := a) (nsymm := b) (a, b, b~)
+example : LawfulAtomStructure (integral_cycles% (symm := a) (nsymm := b) (a, b, b~)) := by
+  integral_cycles_lawful
 
 end CslibTests

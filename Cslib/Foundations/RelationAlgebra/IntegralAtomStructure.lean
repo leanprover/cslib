@@ -110,17 +110,6 @@ theorem Cycle.right_right (c : Cycle α β) : c.right.right = c := by simp [Cycl
 theorem Cycle.right_left_right (c : Cycle α β) :
     c.right.left.right = c.left.right.left := by simp [Cycle.left, Cycle.right]
 
-def Cycle.orbit (c : Cycle α β) : List (Cycle α β) :=
-  [c, c.left, c.right, c.right.left, c.left.right, c.left.right.left]
-
-@[simp] theorem Cycle.mem_orbit_self (c : Cycle α β) : c ∈ c.orbit := List.mem_cons_self
-
-@[simp] theorem Cycle.mem_orbit_left {c d : Cycle α β} : d ∈ c.left.orbit ↔ d ∈ c.orbit := by
-  grind [Cycle.orbit, Cycle.right_left_right]
-
-@[simp] theorem Cycle.mem_orbit_right {c d : Cycle α β} : d ∈ c.right.orbit ↔ d ∈ c.orbit := by
-  grind [Cycle.orbit, Cycle.right_left_right]
-
 private theorem CycleClosure.id_cycle_aux {g : Set (Cycle α β)} (hg : ∀ c ∈ g, c.IsDiversity)
     {r u t : IntegralAtom α β} (h : CycleClosure g (r, u, t)) :
     (r = one → t = u) ∧ (u = one → t = r) ∧ (t = one → u = conv r) := by
