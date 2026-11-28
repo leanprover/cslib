@@ -37,6 +37,7 @@ instance [DecidableEq α] [DecidableEq β] (g : Set (Cycle α β)) [DecidablePre
 
 variable [DecidableEq α] [DecidableEq β] [Fintype α] [Fintype β]
 
+/-- A slightly optimized check for cycle associativity. -/
 def checkAssoc (g : Finset (Cycle α β)) : Bool :=
   let diversity := Finset.univ.erase (one : IntegralAtom α β)
   let product r u := Finset.univ.filter fun p => CycleClosure (g : Set (Cycle α β)) (r, u, p)
@@ -62,9 +63,8 @@ theorem lawfulAtomStructure_of_checkAssoc (g : Finset (Cycle α β))
   simp [↓Finset.inf_eq_top_iff, ↓Finset.sup_eq_top_iff] at hassoc
   simpa [and_comm] using hassoc q hut p hrq
 
-/-- A tactic to automate proofs of `LawfulAtomStructure`. This is not particularly optimized
-default of the `integral_cycles%` elaborator. As a macro, downstream callers may overwrite
-with a more efficient implementation. -/
+/-- A tactic to automate proofs of `LawfulAtomStructure`. This is a lightly optimized default that
+downstream users may choose to overwrite with an alternative since this is a macro. -/
 macro (name := integralCyclesLawful) "integral_cycles_lawful" : tactic =>
   `(tactic| exact lawfulAtomStructure_of_checkAssoc _ (by decide +kernel) (by decide +kernel))
 
@@ -104,7 +104,7 @@ You must specify symmetric diversity atoms with `(symm := [a, ...])` and one rep
 pair of nonsymmetric atoms with `(nsymm := [b, ...])`. Either may be omitted and for single atoms
 `(symm := a)` is also accepted. All atom names must be distinct across both options.
 
-After these options, list cycles as space-separated  triples with `(r, s, t)` for `t ≤ r * s`,
+After these options, list cycles as space-separated triples with `(r, s, t)` for `t ≤ r * s`,
 and use postfix `~` for converse. Only diversity atoms appear in these triples: the elaborator
 inserts all identity cycles automatically and calculates the closure. -/
 elab (name := integralCycles) "integral_cycles%" cfg:optConfig cycles:integralCycle* : term => do
