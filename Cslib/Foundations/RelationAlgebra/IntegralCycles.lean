@@ -46,9 +46,12 @@ def checkAssoc (g : Finset (Cycle α β)) : Bool :=
     (product u t).inf fun q => (product r q).inf (memLeftProduct r u t)
 
 theorem lawfulAtomStructure_of_checkAssoc (g : Finset (Cycle α β))
-    (hd : ∀ c ∈ g, c.IsDiversity)
+    (hd : g.inf (fun c => decide c.IsDiversity) = true)
     (ha : checkAssoc g = true) :
     LawfulAtomStructure (ofCycles (g : Set (Cycle α β))) := by
+  -- the hypothesis is a fold because bounded quantification over a `Finset` is slow to `decide`
+  replace hd : ∀ c ∈ g, c.IsDiversity := fun c hc =>
+    of_decide_eq_true ((Finset.inf_eq_top_iff _ _).mp hd c hc)
   apply lawfulAtomStructure_ofCycles _ _ hd
   intro r q p u t hrq hut
   rcases eq_or_ne r one with rfl | hr
