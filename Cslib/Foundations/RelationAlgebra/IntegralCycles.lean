@@ -35,16 +35,13 @@ def memCycleClosure (g : Finset (Cycle α β)) (r u t : IntegralAtom α β) : Bo
       c.left.right.left ∈ g
 
 theorem memCycleClosure_iff {g : Finset (Cycle α β)} (hd : ∀ c ∈ g, c.IsDiversity) :
-    memCycleClosure g r u t = true ↔ CycleClosure (g : Set (Cycle α β)) (r, u, t) := by
+    memCycleClosure g r u t = true ↔ (r, u, t) ∈ (ofCycles (g : Set (Cycle α β))).cycles := by
   unfold memCycleClosure
   split_ifs with hr hu ht
-  · have := (CycleClosure.id (g := g) (conv u)).left.right
-    grind [Cycle.left, Cycle.right, CycleClosure.id_cycle_left]
-  · grind [cycleClosure_one_iff]
-  · have := (CycleClosure.id (g := g) (conv r)).left
-    grind [Cycle.left, CycleClosure.id_cycle_conv]
-  · have := fun h : CycleClosure g (r, u, t) => h.mem_of_isDiversity ⟨hr, hu, ht⟩
-    grind [→ CycleClosure.left, → CycleClosure.right, CycleClosure.of]
+  · grind [mem_ofCycles_cycles_one_left]
+  · grind [mem_ofCycles_cycles_one_right]
+  · grind [mem_ofCycles_cycles_one_conv]
+  · simp [cycleClosure_iff, Cycle.IsIdentity, hr, hu, ht, or_assoc]
 
 variable [Fintype α] [Fintype β]
 
@@ -66,13 +63,14 @@ theorem lawfulAtomStructure_of_checkAssoc (g : Finset (Cycle α β))
   apply lawfulAtomStructure_ofCycles _ _ hd
   intro r q p u t hrq hut
   rcases eq_or_ne r one with rfl | hr
-  · use u, hrq.id_cycle_left hd ▸ hut
-    rw [← conv_conv u]
-    exact (CycleClosure.id (conv u)).left.right
+  · exact ⟨u, (mem_ofCycles_cycles_one_left hd).mp hrq ▸ hut,
+      (mem_ofCycles_cycles_one_left hd).mpr rfl⟩
   rcases eq_or_ne u one with rfl | hu
-  · exact ⟨r, hut.id_cycle_left hd ▸ hrq, .id r⟩
+  · exact ⟨r, (mem_ofCycles_cycles_one_left hd).mp hut ▸ hrq,
+      (mem_ofCycles_cycles_one_right hd).mpr rfl⟩
   rcases eq_or_ne t one with rfl | ht
-  · exact ⟨p, .id p, hut.id_cycle_right hd ▸ hrq⟩
+  · exact ⟨p, (mem_ofCycles_cycles_one_right hd).mpr rfl,
+      (mem_ofCycles_cycles_one_right hd).mp hut ▸ hrq⟩
   have hassoc := (Finset.inf_eq_top_iff _ _).mp ha (r, u, t) (by simp [hr, hu, ht])
   simp [↓Finset.inf_eq_top_iff, ↓Finset.sup_eq_top_iff, memCycleClosure_iff hd] at hassoc
   simpa [and_comm] using hassoc q hut p hrq
