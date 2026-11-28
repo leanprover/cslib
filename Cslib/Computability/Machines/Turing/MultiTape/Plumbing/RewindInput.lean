@@ -110,17 +110,21 @@ public theorem runFrom_rewindInput (p : Fin (input.length + 2))
 /-- **Rewinding the input inside a machine with `k` work tapes.** Started on any configuration, the
 rewinding machine halts after `p - 1 + 2` steps, where `p` is the position of the input head. The
 input head ends at position `1`; the work tapes, their heads and the output are unchanged. -/
-public theorem runsWithin_rewindInput {k : ℕ} {State : Type*} (c : Cfg k Symbol State input) :
+public theorem runsWithin_rewindInput {k : ℕ} {State : Type*} (c : Cfg k Symbol State input)
+    {S : Fin k → Finset ℤ} (hS : ∀ i, c.workTapePos i ∈ S i) :
     ((rewindInput Symbol).extendTapes (noTapes k)).RunsWithin
       (c.withState (some (rewindInput Symbol).q₀)) ⟨none, 1, c.workTapes, c.workTapePos, c.output⟩
-      (c.inputPos.val - 1 + 2) fun i => {c.workTapePos i} := by
+      (c.inputPos.val - 1 + 2) S := by
+  let p := MultiTapeNTM.RunPath.ofDeterministic (rewindInput Symbol)
+    ⟨some (rewindInput Symbol).q₀, c.inputPos, nofun, nofun, c.output⟩ (c.inputPos.val - 1 + 2)
+  have hp : p.last = ⟨none, 1, nofun, nofun, c.output⟩ :=
+    runFrom_rewindInput c.inputPos nofun nofun c.output
   have h : (rewindInput Symbol).RunsWithin
       ⟨some (rewindInput Symbol).q₀, c.inputPos, nofun, nofun, c.output⟩
-      ⟨none, 1, nofun, nofun, c.output⟩ (c.inputPos.val - 1 + 2) nofun :=
-    ⟨.ofDeterministic _ _ (c.inputPos.val - 1 + 2), rfl,
-      runFrom_rewindInput c.inputPos nofun nofun c.output, le_rfl, nofun⟩
-  simpa [embed_noTapes, Cfg.withState] using
-    h.map (embedHom _ (noTapes k) c.workTapes c.workTapePos) (S' := fun i => {c.workTapePos i})
-      fun _ _ => by simp [embed_noTapes]
+      ⟨none, 1, nofun, nofun, c.output⟩ (c.inputPos.val - 1 + 2) Fin.elim0 :=
+    hp ▸ p.runsWithin fun _ _ i => i.elim0
+  let f := embedHom (input := input) (rewindInput Symbol) (noTapes k) c.workTapes c.workTapePos
+  simpa [f, embed_noTapes, Cfg.withState] using
+    h.map f fun _ _ h => ⟨f.map_rel h.1, by simpa [f, embed_noTapes] using hS⟩
 
 end Turing.MultiTapeTM

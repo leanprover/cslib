@@ -70,10 +70,13 @@ lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Pr
       fun _ => window s := by
   obtain ⟨w', e, hQ, p, hhead, hlast, htime, hspace⟩ := h input w out hP
   -- the heads of `tm` stay within `[-s, s]`, and reading tape `i` moves none of them
-  have hrun : tm.RunsWithin _ _ t fun _ => window s := ⟨p, hhead, hlast, htime,
-    MultiTapeNTM.RunPath.workTapePos_mem_window_of_space_le (by simp [hhead]) hspace⟩
-  exact ⟨w', e, hQ, (hrun.mapRunning (combineLeftHom (handOver_some _)) rfl fun _ h => h).trans
-    (.single (by simp [step_check]) (by simp [mem_window]) (by simp [mem_window]))⟩
+  have hrun : tm.RunsWithin _ _ t fun _ => window s := Relation.RelatesWithinSteps.mono htime <|
+    hlast ▸ hhead ▸ p.runsWithin
+      (MultiTapeNTM.RunPath.inWindow_of_space_le (by simp [hhead]) hspace)
+  let f : (tm.runningStepRel input).Hom ((repeatUntilBlank i tm).stepRel input) :=
+    combineLeftHom (handOver_some _)
+  exact ⟨w', e, hQ, (hrun.running.map f fun _ _ h => ⟨f.map_rel h.1, h.2⟩).trans
+    (.single ⟨by simp [f, step_check], by simp [mem_window]⟩)⟩
 
 end RepeatUntilBlank
 
@@ -104,18 +107,19 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
       P n input wsn acc := by
     intro n hn
     induction n with
-    | zero => exact ⟨ws, [], by simpa using .refl (by simp [mem_window]), hP0⟩
+    | zero => exact ⟨ws, [], by simp, hP0⟩
     | succ n ih =>
       obtain ⟨wsn, acc, hrun, hPn⟩ := ih (by lia)
       obtain ⟨wsn', e, hQ, hround⟩ := exists_round (hround n (by lia) acc) (out ++ acc) hPn
       rw [ite_eq_right hQ.2, List.append_assoc] at hround
-      exact ⟨wsn', acc ++ e, by simpa [Nat.succ_mul] using hrun.trans hround, hQ.1⟩
+      exact ⟨wsn', acc ++ e, Nat.succ_mul n (t + 1) ▸ hrun.trans hround, hQ.1⟩
   -- the last round halts the loop
   obtain ⟨wsLast, acc, hrun, hPlast⟩ := hrec rounds le_rfl
   obtain ⟨ws', e, hQ, hlast⟩ := exists_round (hstop acc) (out ++ acc) hPlast
   rw [ite_eq_left hQ.2, List.append_assoc] at hlast
-  obtain ⟨p, hhead, hlast, htime, hS⟩ := hrun.trans hlast
+  obtain ⟨p, hhead, hlast, htime, hwin⟩ :=
+    MultiTapeNTM.RunsWithin.exists_runPath (hrun.trans hlast) (by simp [mem_window])
   exact ⟨ws', acc ++ e, hQ.1, p, hhead, hlast, by simp [MultiTapeNTM.RunPath.time]; lia,
-    (p.space_le_sum_card hS).trans (by simp; lia)⟩
+    (MultiTapeNTM.RunPath.InWindow.space_le hwin).trans (by lia)⟩
 
 end Turing.MultiTapeTM
