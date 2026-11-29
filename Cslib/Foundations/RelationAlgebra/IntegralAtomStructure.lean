@@ -183,9 +183,9 @@ theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
       ∃ q', (q', t, p) ∈ (ofCycles g).cycles ∧ (r, u, q') ∈ (ofCycles g).cycles) :
     LawfulAtomStructure (ofCycles g) where
   assoc := hassoc
-  id_cycle_right hs h := mem_ofCycles_cycles_one_right.mp (hs ▸ h)
-  exists_id_cycle_right _ := ⟨one, rfl, .inl (.inl ⟨rfl, rfl⟩)⟩
-  cycle_left h := h.imp Cycle.IsIdentity.left (.imp Cycle.IsDiversity.left .left)
+  id_cycle_right hs h := by simp_all
+  exists_id_cycle_right _ := ⟨one, by simp⟩
+  cycle_left h := by grind [ofCycles_conv, mem_ofCycles_cycles, Cycle.left, → CycleClosure.left]
 
 /-- The complex algebra constructed from diversity cycles is integral. -/
 @[simp]
