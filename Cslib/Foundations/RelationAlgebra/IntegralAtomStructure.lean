@@ -117,24 +117,17 @@ theorem Cycle.right_right (c : Cycle α β) : c.right.right = c := by simp [Cycl
 theorem Cycle.right_left_right (c : Cycle α β) :
     c.right.left.right = c.left.right.left := by simp [Cycle.left, Cycle.right]
 
-theorem Cycle.IsIdentity.left {c : Cycle α β} (h : c.IsIdentity) : c.left.IsIdentity := by
+theorem Cycle.isIdentity_left {c : Cycle α β} : c.left.IsIdentity ↔ c.IsIdentity := by
   grind [Cycle.left]
 
-theorem Cycle.IsIdentity.right {c : Cycle α β} (h : c.IsIdentity) : c.right.IsIdentity := by
-  grind [Cycle.right]
+theorem Cycle.isIdentity_right {c : Cycle α β} : c.right.IsIdentity ↔ c.IsIdentity := by
+  grind [Cycle.right, conv_conv]
 
-theorem Cycle.IsDiversity.left {c : Cycle α β} (h : c.IsDiversity) : c.left.IsDiversity := by
+theorem Cycle.isDiversity_left {c : Cycle α β} : c.left.IsDiversity ↔ c.IsDiversity := by
   grind [Cycle.left]
 
-theorem Cycle.IsDiversity.right {c : Cycle α β} (h : c.IsDiversity) : c.right.IsDiversity := by
+theorem Cycle.isDiversity_right {c : Cycle α β} : c.right.IsDiversity ↔ c.IsDiversity := by
   grind [Cycle.right]
-
-theorem CycleClosure.isDiversity {g : Set (Cycle α β)} (hg : ∀ c ∈ g, c.IsDiversity)
-    {c : Cycle α β} (h : CycleClosure g c) : c.IsDiversity := by
-  induction h with
-  | of h => exact hg _ h
-  | left _ ih => exact Cycle.IsDiversity.left ih
-  | right _ ih => exact Cycle.IsDiversity.right ih
 
 theorem cycleClosure_iff {g : Set (Cycle α β)} {c : Cycle α β} :
     CycleClosure g c ↔ c ∈ g ∨ c.left ∈ g ∨ c.right ∈ g ∨ c.right.left ∈ g ∨ c.left.right ∈ g ∨
@@ -178,19 +171,20 @@ theorem mem_ofCycles_cycles_one_conv {g : Set (Cycle α β)} {r u : IntegralAtom
     (r, u, one) ∈ (ofCycles g).cycles ↔ u = conv r := by
   grind [mem_ofCycles_cycles]
 
+theorem ofCycles_sep_isDiversity (g : Set (Cycle α β)) :
+    ofCycles {c ∈ g | c.IsDiversity} = ofCycles g := by
+  simp only [ofCycles]
+  grind [cycleClosure_iff, Cycle.isDiversity_left, Cycle.isDiversity_right]
+
 theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
     (hassoc : ∀ {r q p u t}, Cycle.IsDiversity (r, u, t) →
       (r, q, p) ∈ (ofCycles g).cycles → (u, t, q) ∈ (ofCycles g).cycles →
       ∃ q', (q', t, p) ∈ (ofCycles g).cycles ∧ (r, u, q') ∈ (ofCycles g).cycles) :
     LawfulAtomStructure (ofCycles g) where
   assoc {r q p u t} hrq hut := by
-    rcases eq_or_ne r one with rfl | hr
-    · exact ⟨u, by simp_all⟩
-    rcases eq_or_ne u one with rfl | hu
-    · exact ⟨r, by simp_all⟩
-    rcases eq_or_ne t one with rfl | ht
-    · exact ⟨p, by simp_all⟩
-    exact hassoc ⟨hr, hu, ht⟩ hrq hut
+    by_cases hd : Cycle.IsDiversity (r, u, t)
+    · exact hassoc hd hrq hut
+    · grind [mem_ofCycles_cycles_one_left, mem_ofCycles_cycles_one_right]
   id_cycle_right hs h := by simp_all
   exists_id_cycle_right _ := ⟨one, by simp⟩
   cycle_left h := by grind [ofCycles_conv, mem_ofCycles_cycles, Cycle.left, → CycleClosure.left]
