@@ -120,6 +120,9 @@ theorem Cycle.right_left_right (c : Cycle α β) :
 theorem Cycle.IsIdentity.left {c : Cycle α β} (h : c.IsIdentity) : c.left.IsIdentity := by
   grind [Cycle.left]
 
+theorem Cycle.IsIdentity.right {c : Cycle α β} (h : c.IsIdentity) : c.right.IsIdentity := by
+  grind [Cycle.right]
+
 theorem CycleClosure.isDiversity {g : Set (Cycle α β)} (hg : ∀ c ∈ g, c.IsDiversity)
     {c : Cycle α β} (h : CycleClosure g c) : c.IsDiversity := by
   induction h with
