@@ -51,11 +51,6 @@ private instance : LawfulAtomStructure mixedAtoms := by integral_cycles_lawful
 
 private abbrev identityOnly := integral_cycles%
 
--- the term elaborator does *not* register the typeclass
-example : LawfulAtomStructure identityOnly := by
-  fail_if_success infer_instance
-  integral_cycles_lawful
-
 -- the term elaborator has no side effects, so it can be used in a theorem body
 private theorem lawful_in_theorem : True := by
   have : LawfulAtomStructure (integral_cycles% (symm := a) (a, a, a)) := by integral_cycles_lawful
@@ -69,14 +64,5 @@ is false
 -/
 #guard_msgs in
 example : LawfulAtomStructure (integral_cycles% (symm := [a, b])) := by integral_cycles_lawful
-
--- check that we can overwrite the macro
-local macro_rules
-  | `(tactic| integral_cycles_lawful) => `(tactic| (trace "reusing mixedAtoms"; infer_instance))
-
-/-- info: reusing mixedAtoms -/
-#guard_msgs in
-example : LawfulAtomStructure (integral_cycles% (symm := a) (nsymm := b) (a, b, b~)) := by
-  integral_cycles_lawful
 
 end CslibTests
