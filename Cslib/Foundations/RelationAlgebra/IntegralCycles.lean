@@ -105,7 +105,8 @@ pair of nonsymmetric atoms with `(nsymm := [b, ...])`. Either may be omitted and
 After these options, list cycles as space-separated triples with `(r, s, t)` for `t ≤ r * s`,
 and use postfix `~` for converse. Only diversity atoms appear in these triples: the elaborator
 inserts all identity cycles automatically and calculates the closure. -/
-elab (name := integralCycles) "integral_cycles%" cfg:optConfig cycles:integralCycle* : term => do
+elab (name := integralCycles) "integral_cycles%" cfg:optConfig
+    cycles:(colGt integralCycle)* : term => do
   let config ← elabIntegralCyclesConfig cfg (logExceptions := false)
   let mut names : NameSet := ∅
   for name in config.symm ++ config.nsymm do
