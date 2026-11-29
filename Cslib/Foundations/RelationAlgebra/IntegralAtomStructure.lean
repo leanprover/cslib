@@ -91,6 +91,8 @@ inductive CycleClosure (g : Set (Cycle α β)) : Cycle α β → Prop
 grind_pattern CycleClosure.of => c ∈ g
 grind_pattern CycleClosure.id => CycleClosure g (x, one, x)
 
+variable {g : Set (Cycle α β)} {c : Cycle α β} {r u t : IntegralAtom α β}
+
 @[simp, grind =]
 theorem conv_one : conv (one : IntegralAtom α β) = one := rfl
 
@@ -118,32 +120,28 @@ theorem Cycle.right_left_right (c : Cycle α β) :
     c.right.left.right = c.left.right.left := by simp [Cycle.left, Cycle.right]
 
 @[simp, grind =]
-theorem cycleClosure_left {g : Set (Cycle α β)} {c : Cycle α β} :
-    CycleClosure g c.left ↔ CycleClosure g c :=
+theorem cycleClosure_left : CycleClosure g c.left ↔ CycleClosure g c :=
   ⟨fun h => by simpa using h.left, .left⟩
 
 @[simp, grind =]
-theorem cycleClosure_right {g : Set (Cycle α β)} {c : Cycle α β} :
-    CycleClosure g c.right ↔ CycleClosure g c :=
+theorem cycleClosure_right : CycleClosure g c.right ↔ CycleClosure g c :=
   ⟨fun h => by simpa using h.right, .right⟩
 
 @[grind =]
-theorem Cycle.isDiversity_left {c : Cycle α β} : c.left.IsDiversity ↔ c.IsDiversity := by
+theorem Cycle.isDiversity_left : c.left.IsDiversity ↔ c.IsDiversity := by
   grind [Cycle.left]
 
 @[grind =]
-theorem Cycle.isDiversity_right {c : Cycle α β} : c.right.IsDiversity ↔ c.IsDiversity := by
+theorem Cycle.isDiversity_right : c.right.IsDiversity ↔ c.IsDiversity := by
   grind [Cycle.right]
 
-theorem cycleClosure_iff_of_isDiversity {g : Set (Cycle α β)} {c : Cycle α β}
-    (hc : c.IsDiversity) :
+theorem cycleClosure_iff_of_isDiversity (hc : c.IsDiversity) :
     CycleClosure g c ↔ c ∈ g ∨ c.left ∈ g ∨ c.right ∈ g ∨ c.right.left ∈ g ∨ c.left.right ∈ g ∨
       c.left.right.left ∈ g := by
   refine ⟨fun h => ?_, by grind⟩
   induction h <;> grind [Cycle.right_left_right]
 
-private theorem CycleClosure.id_cycle_aux {g : Set (Cycle α β)} {r u t : IntegralAtom α β}
-    (h : CycleClosure g (r, u, t)) :
+private theorem CycleClosure.id_cycle_aux (h : CycleClosure g (r, u, t)) :
     (r = one → t = u) ∧ (u = one → t = r) ∧ (t = one → u = conv r) := by
   generalize hc : (r, u, t) = c at h
   induction h generalizing r u t <;> grind [Cycle.left, Cycle.right, conv_conv]
@@ -160,23 +158,18 @@ theorem ofCycles_conv (g : Set (Cycle α β)) (x : IntegralAtom α β) :
     (ofCycles g).conv x = conv x := rfl
 
 @[simp]
-theorem mem_ofCycles_id {g : Set (Cycle α β)} {x : IntegralAtom α β} :
-    x ∈ (ofCycles g).id ↔ x = one := .rfl
+theorem mem_ofCycles_id {x : IntegralAtom α β} : x ∈ (ofCycles g).id ↔ x = one := .rfl
 
-theorem mem_ofCycles_cycles {g : Set (Cycle α β)} {c : Cycle α β} :
-    c ∈ (ofCycles g).cycles ↔ CycleClosure g c := .rfl
+theorem mem_ofCycles_cycles : c ∈ (ofCycles g).cycles ↔ CycleClosure g c := .rfl
 
-theorem mem_ofCycles_cycles_one_left {g : Set (Cycle α β)} {u t : IntegralAtom α β} :
-    (one, u, t) ∈ (ofCycles g).cycles ↔ t = u := by
+theorem mem_ofCycles_cycles_one_left : (one, u, t) ∈ (ofCycles g).cycles ↔ t = u := by
   grind [mem_ofCycles_cycles, → CycleClosure.id_cycle_aux, =_ cycleClosure_left,
     =_ cycleClosure_right, Cycle.left, Cycle.right]
 
-theorem mem_ofCycles_cycles_one_right {g : Set (Cycle α β)} {r t : IntegralAtom α β} :
-    (r, one, t) ∈ (ofCycles g).cycles ↔ t = r := by
+theorem mem_ofCycles_cycles_one_right : (r, one, t) ∈ (ofCycles g).cycles ↔ t = r := by
   grind [mem_ofCycles_cycles, → CycleClosure.id_cycle_aux]
 
-theorem mem_ofCycles_cycles_one_conv {g : Set (Cycle α β)} {r u : IntegralAtom α β} :
-    (r, u, one) ∈ (ofCycles g).cycles ↔ u = conv r := by
+theorem mem_ofCycles_cycles_one_conv : (r, u, one) ∈ (ofCycles g).cycles ↔ u = conv r := by
   grind [mem_ofCycles_cycles, → CycleClosure.id_cycle_aux, =_ cycleClosure_left,
     =_ cycleClosure_right, Cycle.left, Cycle.right]
 
