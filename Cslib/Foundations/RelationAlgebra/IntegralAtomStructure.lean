@@ -85,7 +85,7 @@ abbrev Cycle.IsDiversity : Cycle α β → Prop
 abbrev Cycle.IsIdentity : Cycle α β → Prop
   | (r, u, t) => u = one ∧ t = r ∨ r = one ∧ t = u ∨ t = one ∧ u = conv r
 
-/-- The union of the Peircean orbits of the generators and all identity cycles. -/
+/-- The Peircean orbit of a set of generators. -/
 inductive CycleClosure (g : Set (Cycle α β)) : Cycle α β → Prop
   | of {c : Cycle α β} : c ∈ g → CycleClosure g c
   | left {c : Cycle α β} : CycleClosure g c → CycleClosure g c.left
