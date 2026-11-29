@@ -34,14 +34,14 @@ def memCycles (g : Finset (Cycle α β)) (r u t : IntegralAtom α β) : Bool :=
     c ∈ g || c.left ∈ g || c.right ∈ g || c.right.left ∈ g || c.left.right ∈ g ||
       c.left.right.left ∈ g
 
-theorem memCycles_iff {g : Finset (Cycle α β)} (hd : ∀ c ∈ g, c.IsDiversity) :
+theorem memCycles_iff {g : Finset (Cycle α β)} :
     memCycles g r u t = true ↔ (r, u, t) ∈ (ofCycles (g : Set (Cycle α β))).cycles := by
   unfold memCycles
   split_ifs with hr hu ht
   · grind [mem_ofCycles_cycles_one_left]
   · grind [mem_ofCycles_cycles_one_right]
   · grind [mem_ofCycles_cycles_one_conv]
-  · simp [cycleClosure_iff, Cycle.IsIdentity, hr, hu, ht, or_assoc]
+  · simp [cycleClosure_iff, Cycle.IsIdentity, Cycle.IsDiversity, hr, hu, ht, or_assoc]
 
 variable [Fintype α] [Fintype β]
 
@@ -53,31 +53,24 @@ def checkAssoc (g : Finset (Cycle α β)) : Bool :=
   (diversity ×ˢ diversity ×ˢ diversity).inf fun (r, u, t) =>
     (product u t).inf fun q => (product r q).inf (memLeftProduct r u t)
 
-theorem lawfulAtomStructure_of_checkAssoc (g : Finset (Cycle α β))
-    (hd : g.inf (fun c => decide c.IsDiversity) = true)
-    (ha : checkAssoc g = true) :
+theorem lawfulAtomStructure_of_checkAssoc (g : Finset (Cycle α β)) (ha : checkAssoc g = true) :
     LawfulAtomStructure (ofCycles (g : Set (Cycle α β))) := by
-  replace hd : ∀ c ∈ g, c.IsDiversity := fun c hc =>
-    of_decide_eq_true ((Finset.inf_eq_top_iff _ _).mp hd c hc)
-  apply lawfulAtomStructure_ofCycles _ _ hd
+  apply lawfulAtomStructure_ofCycles
   intro r q p u t hrq hut
   rcases eq_or_ne r one with rfl | hr
-  · exact ⟨u, (mem_ofCycles_cycles_one_left hd).mp hrq ▸ hut,
-      (mem_ofCycles_cycles_one_left hd).mpr rfl⟩
+  · exact ⟨u, mem_ofCycles_cycles_one_left.mp hrq ▸ hut, mem_ofCycles_cycles_one_left.mpr rfl⟩
   rcases eq_or_ne u one with rfl | hu
-  · exact ⟨r, (mem_ofCycles_cycles_one_left hd).mp hut ▸ hrq,
-      (mem_ofCycles_cycles_one_right hd).mpr rfl⟩
+  · exact ⟨r, mem_ofCycles_cycles_one_left.mp hut ▸ hrq, mem_ofCycles_cycles_one_right.mpr rfl⟩
   rcases eq_or_ne t one with rfl | ht
-  · exact ⟨p, (mem_ofCycles_cycles_one_right hd).mpr rfl,
-      (mem_ofCycles_cycles_one_right hd).mp hut ▸ hrq⟩
+  · exact ⟨p, mem_ofCycles_cycles_one_right.mpr rfl, mem_ofCycles_cycles_one_right.mp hut ▸ hrq⟩
   have hassoc := (Finset.inf_eq_top_iff _ _).mp ha (r, u, t) (by simp [hr, hu, ht])
-  simp [↓Finset.inf_eq_top_iff, ↓Finset.sup_eq_top_iff, memCycles_iff hd] at hassoc
+  simp [↓Finset.inf_eq_top_iff, ↓Finset.sup_eq_top_iff, memCycles_iff] at hassoc
   simpa [and_comm] using hassoc q hut p hrq
 
 /-- A tactic to automate proofs of `LawfulAtomStructure`. This is a lightly optimized default that
 downstream users may choose to overwrite with an alternative since this is a macro. -/
 macro (name := integralCyclesLawful) "integral_cycles_lawful" : tactic =>
-  `(tactic| exact lawfulAtomStructure_of_checkAssoc _ (by decide +kernel) (by decide +kernel))
+  `(tactic| exact lawfulAtomStructure_of_checkAssoc _ (by decide +kernel))
 
 end
 

@@ -123,6 +123,12 @@ theorem Cycle.IsIdentity.left {c : Cycle α β} (h : c.IsIdentity) : c.left.IsId
 theorem Cycle.IsIdentity.right {c : Cycle α β} (h : c.IsIdentity) : c.right.IsIdentity := by
   grind [Cycle.right]
 
+theorem Cycle.IsDiversity.left {c : Cycle α β} (h : c.IsDiversity) : c.left.IsDiversity := by
+  grind [Cycle.left]
+
+theorem Cycle.IsDiversity.right {c : Cycle α β} (h : c.IsDiversity) : c.right.IsDiversity := by
+  grind [Cycle.right]
+
 theorem CycleClosure.isDiversity {g : Set (Cycle α β)} (hg : ∀ c ∈ g, c.IsDiversity)
     {c : Cycle α β} (h : CycleClosure g c) : c.IsDiversity := by
   induction h with
@@ -137,11 +143,12 @@ theorem cycleClosure_iff {g : Set (Cycle α β)} {c : Cycle α β} :
   | of h => exact .inl h
   | left _ ih | right _ ih => grind [Cycle.right_left_right]
 
-/-- Construct an `AtomStructure` from diversity cycle generators. -/
+/-- Construct an `AtomStructure` from diversity cycle generators. Non-diversity cycles in `g` are
+ignored. -/
 def ofCycles (g : Set (Cycle α β)) : AtomStructure (IntegralAtom α β) where
   conv := conv
   id := {one}
-  cycles := {c : Cycle α β | c.IsIdentity ∨ CycleClosure g c}
+  cycles := {c : Cycle α β | c.IsIdentity ∨ c.IsDiversity ∧ CycleClosure g c}
 
 @[simp]
 theorem ofCycles_conv (g : Set (Cycle α β)) (x : IntegralAtom α β) :
@@ -153,32 +160,31 @@ theorem mem_ofCycles_id {g : Set (Cycle α β)} {x : IntegralAtom α β} :
 
 @[simp]
 theorem mem_ofCycles_cycles {g : Set (Cycle α β)} {c : Cycle α β} :
-    c ∈ (ofCycles g).cycles ↔ c.IsIdentity ∨ CycleClosure g c := .rfl
+    c ∈ (ofCycles g).cycles ↔ c.IsIdentity ∨ c.IsDiversity ∧ CycleClosure g c := .rfl
 
-theorem mem_ofCycles_cycles_one_left {g : Set (Cycle α β)} (hg : ∀ c ∈ g, c.IsDiversity)
-    {u t : IntegralAtom α β} : (one, u, t) ∈ (ofCycles g).cycles ↔ t = u := by
-  have := fun h : CycleClosure g (one, u, t) => h.isDiversity hg
+@[simp high]
+theorem mem_ofCycles_cycles_one_left {g : Set (Cycle α β)} {u t : IntegralAtom α β} :
+    (one, u, t) ∈ (ofCycles g).cycles ↔ t = u := by
   grind [mem_ofCycles_cycles]
 
-theorem mem_ofCycles_cycles_one_right {g : Set (Cycle α β)} (hg : ∀ c ∈ g, c.IsDiversity)
-    {r t : IntegralAtom α β} : (r, one, t) ∈ (ofCycles g).cycles ↔ t = r := by
-  have := fun h : CycleClosure g (r, one, t) => h.isDiversity hg
+@[simp high]
+theorem mem_ofCycles_cycles_one_right {g : Set (Cycle α β)} {r t : IntegralAtom α β} :
+    (r, one, t) ∈ (ofCycles g).cycles ↔ t = r := by
   grind [mem_ofCycles_cycles]
 
-theorem mem_ofCycles_cycles_one_conv {g : Set (Cycle α β)} (hg : ∀ c ∈ g, c.IsDiversity)
-    {r u : IntegralAtom α β} : (r, u, one) ∈ (ofCycles g).cycles ↔ u = conv r := by
-  have := fun h : CycleClosure g (r, u, one) => h.isDiversity hg
+@[simp high]
+theorem mem_ofCycles_cycles_one_conv {g : Set (Cycle α β)} {r u : IntegralAtom α β} :
+    (r, u, one) ∈ (ofCycles g).cycles ↔ u = conv r := by
   grind [mem_ofCycles_cycles]
 
 theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
     (hassoc : ∀ {r q p u t}, (r, q, p) ∈ (ofCycles g).cycles → (u, t, q) ∈ (ofCycles g).cycles →
-      ∃ q', (q', t, p) ∈ (ofCycles g).cycles ∧ (r, u, q') ∈ (ofCycles g).cycles)
-    (hg : ∀ c ∈ g, c.IsDiversity) :
+      ∃ q', (q', t, p) ∈ (ofCycles g).cycles ∧ (r, u, q') ∈ (ofCycles g).cycles) :
     LawfulAtomStructure (ofCycles g) where
   assoc := hassoc
-  id_cycle_right hs h := (mem_ofCycles_cycles_one_right hg).mp (hs ▸ h)
+  id_cycle_right hs h := mem_ofCycles_cycles_one_right.mp (hs ▸ h)
   exists_id_cycle_right _ := ⟨one, rfl, .inl (.inl ⟨rfl, rfl⟩)⟩
-  cycle_left h := h.imp Cycle.IsIdentity.left .left
+  cycle_left h := h.imp Cycle.IsIdentity.left (.imp Cycle.IsDiversity.left .left)
 
 /-- The complex algebra constructed from diversity cycles is integral. -/
 @[simp]
