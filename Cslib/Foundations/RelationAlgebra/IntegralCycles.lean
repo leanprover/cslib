@@ -35,7 +35,7 @@ def memCycles (g : Finset (Cycle α β)) (r u t : IntegralAtom α β) : Bool :=
       c.left.right.left ∈ g
 
 theorem memCycles_iff {g : Finset (Cycle α β)} :
-    memCycles g r u t = true ↔ (r, u, t) ∈ (ofCycles (g : Set (Cycle α β))).cycles := by
+    memCycles g r u t = true ↔ (r, u, t) ∈ (ofCycles g).cycles := by
   unfold memCycles
   split_ifs with hr hu ht
   · grind [mem_ofCycles_cycles_one_left]
@@ -56,14 +56,8 @@ def checkAssoc (g : Finset (Cycle α β)) : Bool :=
 theorem lawfulAtomStructure_of_checkAssoc (g : Finset (Cycle α β)) (ha : checkAssoc g = true) :
     LawfulAtomStructure (ofCycles (g : Set (Cycle α β))) := by
   apply lawfulAtomStructure_ofCycles
-  intro r q p u t hrq hut
-  rcases eq_or_ne r one with rfl | hr
-  · exact ⟨u, mem_ofCycles_cycles_one_left.mp hrq ▸ hut, mem_ofCycles_cycles_one_left.mpr rfl⟩
-  rcases eq_or_ne u one with rfl | hu
-  · exact ⟨r, mem_ofCycles_cycles_one_left.mp hut ▸ hrq, mem_ofCycles_cycles_one_right.mpr rfl⟩
-  rcases eq_or_ne t one with rfl | ht
-  · exact ⟨p, mem_ofCycles_cycles_one_right.mpr rfl, mem_ofCycles_cycles_one_right.mp hut ▸ hrq⟩
-  have hassoc := (Finset.inf_eq_top_iff _ _).mp ha (r, u, t) (by simp [hr, hu, ht])
+  intro r q p u t hd hrq hut
+  have hassoc := (Finset.inf_eq_top_iff _ _).mp ha (r, u, t) (by simpa using hd)
   simp [↓Finset.inf_eq_top_iff, ↓Finset.sup_eq_top_iff, memCycles_iff] at hassoc
   simpa [and_comm] using hassoc q hut p hrq
 

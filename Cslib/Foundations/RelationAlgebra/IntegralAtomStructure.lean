@@ -179,10 +179,18 @@ theorem mem_ofCycles_cycles_one_conv {g : Set (Cycle α β)} {r u : IntegralAtom
   grind [mem_ofCycles_cycles]
 
 theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
-    (hassoc : ∀ {r q p u t}, (r, q, p) ∈ (ofCycles g).cycles → (u, t, q) ∈ (ofCycles g).cycles →
+    (hassoc : ∀ {r q p u t}, Cycle.IsDiversity (r, u, t) →
+      (r, q, p) ∈ (ofCycles g).cycles → (u, t, q) ∈ (ofCycles g).cycles →
       ∃ q', (q', t, p) ∈ (ofCycles g).cycles ∧ (r, u, q') ∈ (ofCycles g).cycles) :
     LawfulAtomStructure (ofCycles g) where
-  assoc := hassoc
+  assoc {r q p u t} hrq hut := by
+    rcases eq_or_ne r one with rfl | hr
+    · exact ⟨u, by simp_all⟩
+    rcases eq_or_ne u one with rfl | hu
+    · exact ⟨r, by simp_all⟩
+    rcases eq_or_ne t one with rfl | ht
+    · exact ⟨p, by simp_all⟩
+    exact hassoc ⟨hr, hu, ht⟩ hrq hut
   id_cycle_right hs h := by simp_all
   exists_id_cycle_right _ := ⟨one, by simp⟩
   cycle_left h := by grind [ofCycles_conv, mem_ofCycles_cycles, Cycle.left, → CycleClosure.left]
