@@ -7,7 +7,7 @@ Authors: Chris Henson
 module
 
 public import Cslib.Foundations.RelationAlgebra.IntegralAtomStructure
-public import Lean.Elab.ConfigEval
+public meta import Lean.Elab.ConfigEval
 
 /-!
 # Constructing integral atom structures from cycles
