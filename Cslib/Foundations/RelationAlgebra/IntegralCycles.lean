@@ -57,7 +57,6 @@ theorem lawfulAtomStructure_of_checkAssoc (g : Finset (Cycle α β))
     (hd : g.inf (fun c => decide c.IsDiversity) = true)
     (ha : checkAssoc g = true) :
     LawfulAtomStructure (ofCycles (g : Set (Cycle α β))) := by
-  -- the hypothesis is a fold because bounded quantification over a `Finset` is slow to `decide`
   replace hd : ∀ c ∈ g, c.IsDiversity := fun c hc =>
     of_decide_eq_true ((Finset.inf_eq_top_iff _ _).mp hd c hc)
   apply lawfulAtomStructure_ofCycles _ _ hd
@@ -144,7 +143,6 @@ elab (name := integralCycles) "integral_cycles%" cfg:optConfig cycles:integralCy
     let t ← atom t tc.isSome
     let cycle ← mkAppM ``Prod.mk #[r, ← mkAppM ``Prod.mk #[s, t]]
     cycleTerms := cycleTerms.push cycle
-  -- build the same term as the `{c₁, ..., cₙ}` notation, so that it is in simp normal form
   let finsetType ← mkAppM ``Finset #[cycleType]
   let mut cycles ← match cycleTerms.back? with
     | none => mkAppOptM ``EmptyCollection.emptyCollection #[finsetType, none]
