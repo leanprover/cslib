@@ -8,12 +8,17 @@ module
 
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.Basic
 
-/-!
+/-! # LcAt
 
 Alternative Definitions for LC:
 
-This module defines `LcAt k M`, a more general definition of local closure. When k = 0, this is
+This module defines `LcAt k M`, a more general definition of local closure.
+Intuitively, `LcAt k M` means that “t is closed at level k". When k = 0, this is
 equivalent to `LC`, as shown in `lcAt_iff_LC`.
+
+## References
+
+* [A. Chargueraud, *The Locally Nameless Representation*][Chargueraud2012]
 
 -/
 
@@ -43,7 +48,7 @@ def depth : Term Var → ℕ
 
 set_option linter.tacticAnalysis.verifyGrindOnly false in
 @[elab_as_elim]
-protected lemma ind_on_depth (P : Term Var → Prop) (bvar : ∀ i, P (bvar i)) (fvar : ∀ x, P (fvar x))
+private lemma ind_on_depth (P : Term Var → Prop) (bvar : ∀ i, P (bvar i)) (fvar : ∀ x, P (fvar x))
     (app : ∀ M N, P M → P N → P (app M N))
     (abs : ∀ M, P M → (∀ N, N.depth ≤ M.depth → P N) → P M.abs)
     (M : Term Var) : P M := by
