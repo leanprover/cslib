@@ -160,21 +160,17 @@ theorem ofCycles_conv (g : Set (Cycle α β)) (x : IntegralAtom α β) :
 theorem mem_ofCycles_id {g : Set (Cycle α β)} {x : IntegralAtom α β} :
     x ∈ (ofCycles g).id ↔ x = one := .rfl
 
-@[simp]
 theorem mem_ofCycles_cycles {g : Set (Cycle α β)} {c : Cycle α β} :
     c ∈ (ofCycles g).cycles ↔ c.IsIdentity ∨ c.IsDiversity ∧ CycleClosure g c := .rfl
 
-@[simp high]
 theorem mem_ofCycles_cycles_one_left {g : Set (Cycle α β)} {u t : IntegralAtom α β} :
     (one, u, t) ∈ (ofCycles g).cycles ↔ t = u := by
   grind [mem_ofCycles_cycles]
 
-@[simp high]
 theorem mem_ofCycles_cycles_one_right {g : Set (Cycle α β)} {r t : IntegralAtom α β} :
     (r, one, t) ∈ (ofCycles g).cycles ↔ t = r := by
   grind [mem_ofCycles_cycles]
 
-@[simp high]
 theorem mem_ofCycles_cycles_one_conv {g : Set (Cycle α β)} {r u : IntegralAtom α β} :
     (r, u, one) ∈ (ofCycles g).cycles ↔ u = conv r := by
   grind [mem_ofCycles_cycles]
@@ -188,8 +184,8 @@ theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
     by_cases hd : Cycle.IsDiversity (r, u, t)
     · exact hassoc hd hrq hut
     · grind [mem_ofCycles_cycles_one_left, mem_ofCycles_cycles_one_right]
-  id_cycle_right hs h := by simp_all
-  exists_id_cycle_right _ := ⟨one, by simp⟩
+  id_cycle_right hs h := by grind [mem_ofCycles_id, mem_ofCycles_cycles_one_right]
+  exists_id_cycle_right _ := ⟨one, rfl, mem_ofCycles_cycles_one_right.mpr rfl⟩
   cycle_left h := by grind [ofCycles_conv, mem_ofCycles_cycles, Cycle.left, → CycleClosure.left]
 
 /-- The complex algebra constructed from diversity cycles is integral. -/

@@ -41,7 +41,7 @@ theorem memCycles_iff {g : Finset (Cycle α β)} :
   · grind [mem_ofCycles_cycles_one_left]
   · grind [mem_ofCycles_cycles_one_right]
   · grind [mem_ofCycles_cycles_one_conv]
-  · simp [cycleClosure_iff, Cycle.IsIdentity, Cycle.IsDiversity, hr, hu, ht, or_assoc]
+  · grind [mem_ofCycles_cycles, cycleClosure_iff]
 
 variable [Fintype α] [Fintype β]
 
