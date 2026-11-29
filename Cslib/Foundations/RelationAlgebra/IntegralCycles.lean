@@ -81,18 +81,18 @@ open Lean Elab Term Meta Parser Tactic
 /-- Options for `integral_cycles%`. -/
 structure IntegralCyclesConfig where
   /-- Names of symmetric diversity atoms. -/
-  symm : Array Name := #[]
+  symm : Array Ident := #[]
   /-- Names of one representative from each pair of nonsymmetric atoms. -/
-  nsymm : Array Name := #[]
+  nsymm : Array Ident := #[]
 
 /-- Elaborate an atom name. -/
-private def elabIntegralCycleNames (item : ConfigEval.ConfigItem) : TermElabM (Array Name) := do
+private def elabIntegralCycleNames (item : ConfigEval.ConfigItem) : TermElabM (Array Ident) := do
   item.checkNotBool
   match item.value with
-  | `($name:ident) => return #[name.getId]
+  | `($name:ident) => return #[name]
   | `([$names,*]) => names.getElems.mapM fun name => do
       unless name.raw.isIdent do throwErrorAt name "expected an atom name"
-      return name.raw.getId
+      return ⟨name.raw⟩
   | value => throwErrorAt value "expected an atom name or a list of atom names"
 
 private declare_term_config_elab elabIntegralCyclesConfig IntegralCyclesConfig where
@@ -115,15 +115,15 @@ elab (name := integralCycles) "integral_cycles%" cfg:optConfig cycles:integralCy
   let config ← elabIntegralCyclesConfig cfg (logExceptions := false)
   let mut names : NameSet := ∅
   for name in config.symm ++ config.nsymm do
-    if names.contains name then throwErrorAt cfg "duplicate atom name '{name}'"
-    names := names.insert name
+    if names.contains name.getId then throwErrorAt name "duplicate atom name '{name.getId}'"
+    names := names.insert name.getId
   let α := mkApp (mkConst ``Fin) (mkNatLit config.symm.size)
   let β := mkApp (mkConst ``Fin) (mkNatLit config.nsymm.size)
   let atom (ref : Ident) (isConverse : Bool) : TermElabM Expr := do
     let name := ref.getId
-    if let some i := config.symm.findFinIdx? (· == name) then
+    if let some i := config.symm.findFinIdx? (·.getId == name) then
       return mkApp3 (mkConst ``IntegralAtom.symm [.zero, .zero]) α β (toExpr i)
-    if let some i := config.nsymm.findFinIdx? (· == name) then
+    if let some i := config.nsymm.findFinIdx? (·.getId == name) then
       return mkApp4 (mkConst ``IntegralAtom.nsymm [.zero, .zero]) α β (toExpr i) (toExpr isConverse)
     throwErrorAt ref "undeclared atom '{name}'"
   let cycleType := mkApp2 (mkConst ``Cycle [.zero, .zero]) α β

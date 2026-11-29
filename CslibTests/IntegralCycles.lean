@@ -19,8 +19,12 @@ example : (integral_cycles% (symm := [a, b]) (nsymm := [x, y]) (b~, y~, x) (a, x
       (.symm 0, .nsymm 0 false, .nsymm 1 true)} : Finset (Cycle (Fin 2) (Fin 2)))) := by
   with_reducible rfl
 
-/-- error: duplicate atom name 'a' -/
-#guard_msgs in
+-- the error is reported at the second occurrence
+/--
+@ +1:97...98
+error: duplicate atom name 'a'
+-/
+#guard_msgs (positions := true) in
 example : AtomStructure (IntegralAtom (Fin 1) (Fin 1)) := integral_cycles% (symm := a) (nsymm := a)
 
 /-- error: expected an atom name -/
