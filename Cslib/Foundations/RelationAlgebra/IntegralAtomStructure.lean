@@ -87,7 +87,7 @@ abbrev Cycle.IsIdentity : Cycle α β → Prop
 
 /-- The Peircean orbit of a set of generators. -/
 inductive CycleClosure (g : Set (Cycle α β)) : Cycle α β → Prop
-  | of {c : Cycle α β} : c ∈ g → CycleClosure g c
+  | of {c : Cycle α β} : c ∈ g → c.IsDiversity → CycleClosure g c
   | left {c : Cycle α β} : CycleClosure g c → CycleClosure g c.left
   | right {c : Cycle α β} : CycleClosure g c → CycleClosure g c.right
 
@@ -117,40 +117,42 @@ theorem Cycle.right_right (c : Cycle α β) : c.right.right = c := by simp [Cycl
 theorem Cycle.right_left_right (c : Cycle α β) :
     c.right.left.right = c.left.right.left := by simp [Cycle.left, Cycle.right]
 
+@[grind =]
 theorem Cycle.isIdentity_left {c : Cycle α β} : c.left.IsIdentity ↔ c.IsIdentity := by
   grind [Cycle.left]
 
+@[grind =]
 theorem Cycle.isIdentity_right {c : Cycle α β} : c.right.IsIdentity ↔ c.IsIdentity := by
   grind [Cycle.right, conv_conv]
 
+@[grind =]
 theorem Cycle.isDiversity_left {c : Cycle α β} : c.left.IsDiversity ↔ c.IsDiversity := by
   grind [Cycle.left]
 
+@[grind =]
 theorem Cycle.isDiversity_right {c : Cycle α β} : c.right.IsDiversity ↔ c.IsDiversity := by
   grind [Cycle.right]
 
 theorem cycleClosure_iff {g : Set (Cycle α β)} {c : Cycle α β} :
-    CycleClosure g c ↔ c ∈ g ∨ c.left ∈ g ∨ c.right ∈ g ∨ c.right.left ∈ g ∨ c.left.right ∈ g ∨
-      c.left.right.left ∈ g := by
-  refine ⟨fun h => ?_, by grind [→ CycleClosure.left, → CycleClosure.right, CycleClosure.of]⟩
-  induction h with
-  | of h => exact .inl h
-  | left _ ih | right _ ih => grind [Cycle.right_left_right]
+    CycleClosure g c ↔ c.IsDiversity ∧ (c ∈ g ∨ c.left ∈ g ∨ c.right ∈ g ∨ c.right.left ∈ g ∨
+      c.left.right ∈ g ∨ c.left.right.left ∈ g) := by
+  refine ⟨fun h => ?_, ?_⟩
+  · induction h with
+    | of h hd => exact ⟨hd, .inl h⟩
+    | left _ ih | right _ ih => grind [Cycle.right_left_right]
+  grind [→ CycleClosure.left, → CycleClosure.right, CycleClosure.of]
 
-theorem Cycle.isIdentity_iff_cycleClosure {c : Cycle α β} :
-    c.IsIdentity ↔ CycleClosure {(x, one, x) | x} c := by
-  grind [conv_conv, cycleClosure_iff, Cycle.left, Cycle.right]
-
-theorem cycleClosure_sep_isDiversity {g : Set (Cycle α β)} {c : Cycle α β} :
-    CycleClosure {c ∈ g | c.IsDiversity} c ↔ c.IsDiversity ∧ CycleClosure g c := by
-  grind [cycleClosure_iff, Cycle.isDiversity_left, Cycle.isDiversity_right]
+@[grind →]
+theorem CycleClosure.isDiversity {g : Set (Cycle α β)} {c : Cycle α β} (h : CycleClosure g c) :
+    c.IsDiversity :=
+  (cycleClosure_iff.mp h).1
 
 /-- Construct an `AtomStructure` from diversity cycle generators. Non-diversity cycles in `g` are
 ignored. -/
 def ofCycles (g : Set (Cycle α β)) : AtomStructure (IntegralAtom α β) where
   conv := conv
   id := {one}
-  cycles := {c : Cycle α β | c.IsIdentity ∨ c.IsDiversity ∧ CycleClosure g c}
+  cycles := {c : Cycle α β | c.IsIdentity ∨ CycleClosure g c}
 
 @[simp]
 theorem ofCycles_conv (g : Set (Cycle α β)) (x : IntegralAtom α β) :
@@ -161,7 +163,7 @@ theorem mem_ofCycles_id {g : Set (Cycle α β)} {x : IntegralAtom α β} :
     x ∈ (ofCycles g).id ↔ x = one := .rfl
 
 theorem mem_ofCycles_cycles {g : Set (Cycle α β)} {c : Cycle α β} :
-    c ∈ (ofCycles g).cycles ↔ c.IsIdentity ∨ c.IsDiversity ∧ CycleClosure g c := .rfl
+    c ∈ (ofCycles g).cycles ↔ c.IsIdentity ∨ CycleClosure g c := .rfl
 
 theorem mem_ofCycles_cycles_one_left {g : Set (Cycle α β)} {u t : IntegralAtom α β} :
     (one, u, t) ∈ (ofCycles g).cycles ↔ t = u := by
