@@ -94,6 +94,20 @@ private declare_term_config_elab elabIntegralCyclesConfig IntegralCyclesConfig w
   option symm := fun cfg item => return { cfg with symm := ← elabIntegralCycleNames item }
   option nsymm := fun cfg item => return { cfg with nsymm := ← elabIntegralCycleNames item }
 
+private def elabIntegralAtom (config : IntegralCyclesConfig) (ns nn : Q(ℕ)) (ref : Ident)
+    (conv? : Option Syntax) : TermElabM Q(IntegralAtom (Fin $ns) (Fin $nn)) := do
+  let name := ref.getId
+  if let some i := config.symm.findFinIdx? (·.getId == name) then
+    if let some tk := conv? then
+      throwErrorAt tk "symmetric atom '{name}' cannot be marked with `~`"
+    have i : Q(Fin $ns) := toExpr i
+    return q(IntegralAtom.symm $i)
+  if let some i := config.nsymm.findFinIdx? (·.getId == name) then
+    have i : Q(Fin $nn) := toExpr i
+    have d : Q(Bool) := toExpr conv?.isSome
+    return q(IntegralAtom.nsymm $i $d)
+  throwErrorAt ref "undeclared atom '{name}'"
+
 /-- A single integral cycle. -/
 syntax integralCycle := "(" ident ("~")? "," ident ("~")? "," ident ("~")? ")"
 
@@ -115,19 +129,7 @@ elab (name := integralCycles) "integral_cycles%" cfg:optConfig
     names := names.insert name.getId
   have ns : Q(ℕ) := mkNatLit config.symm.size
   have nn : Q(ℕ) := mkNatLit config.nsymm.size
-  let atom (ref : Ident) (conv? : Option Syntax) :
-      TermElabM Q(IntegralAtom (Fin $ns) (Fin $nn)) := do
-    let name := ref.getId
-    if let some i := config.symm.findFinIdx? (·.getId == name) then
-      if let some tk := conv? then
-        throwErrorAt tk "symmetric atom '{name}' cannot be marked with `~`"
-      have i : Q(Fin $ns) := toExpr i
-      return q(IntegralAtom.symm $i)
-    if let some i := config.nsymm.findFinIdx? (·.getId == name) then
-      have i : Q(Fin $nn) := toExpr i
-      have d : Q(Bool) := toExpr conv?.isSome
-      return q(IntegralAtom.nsymm $i $d)
-    throwErrorAt ref "undeclared atom '{name}'"
+  let atom := elabIntegralAtom config ns nn
   let mut cycleTerms : Array Q(Cycle (Fin $ns) (Fin $nn)) := #[]
   for c in cycles do
     let `(integralCycle| ($r $[~%$rc]?, $s $[~%$sc]?, $t $[~%$tc]?)) := c | throwUnsupportedSyntax
