@@ -93,7 +93,7 @@ private def elabIntegralCycleNames (item : ConfigEval.ConfigItem) : TermElabM (A
   | `([$names,*]) => names.getElems.mapM fun name => do
       unless name.raw.isIdent do throwErrorAt name "expected an atom name"
       return name.raw.getId
-  | value => ConfigEval.evalTermOrExprWithElab ⟨value⟩
+  | value => throwErrorAt value "expected an atom name or a list of atom names"
 
 private declare_term_config_elab elabIntegralCyclesConfig IntegralCyclesConfig where
   option symm := fun cfg item => return { cfg with symm := ← elabIntegralCycleNames item }

@@ -27,6 +27,10 @@ example : AtomStructure (IntegralAtom (Fin 1) (Fin 1)) := integral_cycles% (symm
 #guard_msgs in
 example : AtomStructure (IntegralAtom (Fin 2) (Fin 0)) := integral_cycles% (symm := [a, 1])
 
+/-- error: expected an atom name or a list of atom names -/
+#guard_msgs in
+example : AtomStructure (IntegralAtom (Fin 1) (Fin 0)) := integral_cycles% (symm := #[`a])
+
 /-- error: undeclared atom 'b' -/
 #guard_msgs in
 example : AtomStructure (IntegralAtom (Fin 0) (Fin 1)) := integral_cycles% (nsymm := a) (a, b~, a)
