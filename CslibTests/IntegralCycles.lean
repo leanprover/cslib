@@ -14,7 +14,7 @@ open Cslib.RelationAlgebra
 
 -- Names are indexed in declaration order within each list.
 open IntegralAtom in
-example : (integral_cycles% (symm := [a, b]) (nsymm := [x, y]) (b~, y~, x) (a, x, y~)) =
+example : (integral_cycles% (symm := [a, b]) (nsymm := [x, y]) (b, y~, x) (a, x, y~)) =
     ofCycles (↑({(.symm 1, .nsymm 1 true, .nsymm 0 false),
       (.symm 0, .nsymm 0 false, .nsymm 1 true)} : Finset (Cycle (Fin 2) (Fin 2)))) := by
   with_reducible rfl
@@ -38,6 +38,14 @@ example : AtomStructure (IntegralAtom (Fin 1) (Fin 0)) := integral_cycles% (symm
 /-- error: undeclared atom 'b' -/
 #guard_msgs in
 example : AtomStructure (IntegralAtom (Fin 0) (Fin 1)) := integral_cycles% (nsymm := a) (a, b~, a)
+
+-- the error is reported at the `~`
+/--
+@ +1:92...93
+error: symmetric atom 'a' cannot be marked with `~`
+-/
+#guard_msgs (positions := true) in
+example : AtomStructure (IntegralAtom (Fin 1) (Fin 0)) := integral_cycles% (symm := a) (a, a~, a)
 
 -- works in macros
 local macro "withSymmetricAtom% " x:ident : term =>

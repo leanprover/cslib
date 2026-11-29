@@ -8,6 +8,7 @@ module
 
 public import Cslib.Foundations.RelationAlgebra.IntegralAtomStructure
 public meta import Lean.Elab.ConfigEval
+public meta import Qq
 
 /-!
 # Constructing integral atom structures from cycles
@@ -70,7 +71,7 @@ end
 
 public meta section
 
-open Lean Elab Term Meta Parser Tactic
+open Lean Elab Term Meta Parser Tactic Qq
 
 /-- Options for `integral_cycles%`. -/
 structure IntegralCyclesConfig where
@@ -112,31 +113,33 @@ elab (name := integralCycles) "integral_cycles%" cfg:optConfig
   for name in config.symm ++ config.nsymm do
     if names.contains name.getId then throwErrorAt name "duplicate atom name '{name.getId}'"
     names := names.insert name.getId
-  let α := mkApp (mkConst ``Fin) (mkNatLit config.symm.size)
-  let β := mkApp (mkConst ``Fin) (mkNatLit config.nsymm.size)
-  let atom (ref : Ident) (isConverse : Bool) : TermElabM Expr := do
+  have ns : Q(ℕ) := mkNatLit config.symm.size
+  have nn : Q(ℕ) := mkNatLit config.nsymm.size
+  let atom (ref : Ident) (conv? : Option Syntax) :
+      TermElabM Q(IntegralAtom (Fin $ns) (Fin $nn)) := do
     let name := ref.getId
     if let some i := config.symm.findFinIdx? (·.getId == name) then
-      return mkApp3 (mkConst ``IntegralAtom.symm [.zero, .zero]) α β (toExpr i)
+      if let some tk := conv? then
+        throwErrorAt tk "symmetric atom '{name}' cannot be marked with `~`"
+      have i : Q(Fin $ns) := toExpr i
+      return q(IntegralAtom.symm $i)
     if let some i := config.nsymm.findFinIdx? (·.getId == name) then
-      return mkApp4 (mkConst ``IntegralAtom.nsymm [.zero, .zero]) α β (toExpr i) (toExpr isConverse)
+      have i : Q(Fin $nn) := toExpr i
+      have d : Q(Bool) := toExpr conv?.isSome
+      return q(IntegralAtom.nsymm $i $d)
     throwErrorAt ref "undeclared atom '{name}'"
-  let cycleType := mkApp2 (mkConst ``Cycle [.zero, .zero]) α β
-  let mut cycleTerms := #[]
-  for cycle in cycles do
-    let `(integralCycle| ($r $[~%$rc]?, $s $[~%$sc]?, $t $[~%$tc]?)) := cycle
-      | throwUnsupportedSyntax
-    let r ← atom r rc.isSome
-    let s ← atom s sc.isSome
-    let t ← atom t tc.isSome
-    let cycle ← mkAppM ``Prod.mk #[r, ← mkAppM ``Prod.mk #[s, t]]
-    cycleTerms := cycleTerms.push cycle
-  let finsetType ← mkAppM ``Finset #[cycleType]
-  let mut cycles ← match cycleTerms.back? with
-    | none => mkAppOptM ``EmptyCollection.emptyCollection #[finsetType, none]
-    | some cycle => mkAppOptM ``Singleton.singleton #[cycleType, finsetType, none, cycle]
-  for cycle in cycleTerms.pop.reverse do cycles ← mkAppM ``Insert.insert #[cycle, cycles]
-  mkAppM ``ofCycles #[← mkAppM ``SetLike.coe #[cycles]]
+  let mut cycleTerms : Array Q(Cycle (Fin $ns) (Fin $nn)) := #[]
+  for c in cycles do
+    let `(integralCycle| ($r $[~%$rc]?, $s $[~%$sc]?, $t $[~%$tc]?)) := c | throwUnsupportedSyntax
+    let r ← atom r rc
+    let s ← atom s sc
+    let t ← atom t tc
+    cycleTerms := cycleTerms.push q(($r, $s, $t))
+  let mut finset : Q(Finset (Cycle (Fin $ns) (Fin $nn))) := match cycleTerms.back? with
+    | none => q(∅)
+    | some cycle => q({$cycle})
+  for cycle in cycleTerms.pop.reverse do finset := q(insert $cycle $finset)
+  return q(ofCycles (α := Fin $ns) (β := Fin $nn) $finset)
 
 end
 
