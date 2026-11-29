@@ -133,7 +133,8 @@ theorem CycleClosure.isDiversity {g : Set (Cycle α β)} (hg : ∀ c ∈ g, c.Is
     {c : Cycle α β} (h : CycleClosure g c) : c.IsDiversity := by
   induction h with
   | of h => exact hg _ h
-  | left _ ih | right _ ih => grind [Cycle.left, Cycle.right]
+  | left _ ih => exact Cycle.IsDiversity.left ih
+  | right _ ih => exact Cycle.IsDiversity.right ih
 
 theorem cycleClosure_iff {g : Set (Cycle α β)} {c : Cycle α β} :
     CycleClosure g c ↔ c ∈ g ∨ c.left ∈ g ∨ c.right ∈ g ∨ c.right.left ∈ g ∨ c.left.right ∈ g ∨
