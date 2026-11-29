@@ -146,6 +146,20 @@ private theorem CycleClosure.id_cycle_aux (h : CycleClosure g (r, u, t)) :
   generalize hc : (r, u, t) = c at h
   induction h generalizing r u t <;> grind [Cycle.left, Cycle.right, conv_conv]
 
+@[simp]
+theorem cycleClosure_one_left : CycleClosure g (one, u, t) ↔ t = u := by
+  grind [→ CycleClosure.id_cycle_aux, =_ cycleClosure_left, =_ cycleClosure_right, Cycle.left,
+    Cycle.right]
+
+@[simp]
+theorem cycleClosure_one_right : CycleClosure g (r, one, t) ↔ t = r := by
+  grind [→ CycleClosure.id_cycle_aux]
+
+@[simp]
+theorem cycleClosure_one_conv : CycleClosure g (r, u, one) ↔ u = conv r := by
+  grind [→ CycleClosure.id_cycle_aux, =_ cycleClosure_left, =_ cycleClosure_right, Cycle.left,
+    Cycle.right]
+
 /-- Construct an `AtomStructure` from diversity cycle generators. Non-diversity cycles in `g` are
 ignored. -/
 def ofCycles (g : Set (Cycle α β)) : AtomStructure (IntegralAtom α β) where
@@ -163,17 +177,6 @@ theorem mem_ofCycles_id {x : IntegralAtom α β} : x ∈ (ofCycles g).id ↔ x =
 @[simp]
 theorem mem_ofCycles_cycles : c ∈ (ofCycles g).cycles ↔ CycleClosure g c := .rfl
 
-theorem mem_ofCycles_cycles_one_left : (one, u, t) ∈ (ofCycles g).cycles ↔ t = u := by
-  grind [mem_ofCycles_cycles, → CycleClosure.id_cycle_aux, =_ cycleClosure_left,
-    =_ cycleClosure_right, Cycle.left, Cycle.right]
-
-theorem mem_ofCycles_cycles_one_right : (r, one, t) ∈ (ofCycles g).cycles ↔ t = r := by
-  grind [mem_ofCycles_cycles, → CycleClosure.id_cycle_aux]
-
-theorem mem_ofCycles_cycles_one_conv : (r, u, one) ∈ (ofCycles g).cycles ↔ u = conv r := by
-  grind [mem_ofCycles_cycles, → CycleClosure.id_cycle_aux, =_ cycleClosure_left,
-    =_ cycleClosure_right, Cycle.left, Cycle.right]
-
 theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
     (hassoc : ∀ {r q p u t}, Cycle.IsDiversity (r, u, t) →
       CycleClosure g (r, q, p) → CycleClosure g (u, t, q) →
@@ -182,8 +185,8 @@ theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
   assoc {r q p u t} hrq hut := by
     by_cases hd : Cycle.IsDiversity (r, u, t)
     · exact hassoc hd hrq hut
-    · grind [mem_ofCycles_cycles_one_left, mem_ofCycles_cycles_one_right]
-  id_cycle_right hs h := by grind [mem_ofCycles_id, mem_ofCycles_cycles_one_right]
+    · grind [mem_ofCycles_cycles, cycleClosure_one_left, cycleClosure_one_right]
+  id_cycle_right hs h := by simp_all
   exists_id_cycle_right r := ⟨one, rfl, .id r⟩
   cycle_left := .left
 

@@ -35,13 +35,13 @@ def memCycles (g : Finset (Cycle α β)) (r u t : IntegralAtom α β) : Bool :=
       c.left.right.left ∈ g
 
 theorem memCycles_iff {g : Finset (Cycle α β)} :
-    memCycles g r u t = true ↔ (r, u, t) ∈ (ofCycles g).cycles := by
+    memCycles g r u t = true ↔ CycleClosure (g : Set (Cycle α β)) (r, u, t) := by
   unfold memCycles
   split_ifs with hr hu ht
-  · grind [mem_ofCycles_cycles_one_left]
-  · grind [mem_ofCycles_cycles_one_right]
-  · grind [mem_ofCycles_cycles_one_conv]
-  · grind [mem_ofCycles_cycles, cycleClosure_iff_of_isDiversity]
+  · grind [cycleClosure_one_left]
+  · grind [cycleClosure_one_right]
+  · grind [cycleClosure_one_conv]
+  · grind [cycleClosure_iff_of_isDiversity]
 
 variable [Fintype α] [Fintype β]
 
