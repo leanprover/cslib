@@ -160,6 +160,7 @@ theorem ofCycles_conv (g : Set (Cycle α β)) (x : IntegralAtom α β) :
 @[simp]
 theorem mem_ofCycles_id {x : IntegralAtom α β} : x ∈ (ofCycles g).id ↔ x = one := .rfl
 
+@[simp]
 theorem mem_ofCycles_cycles : c ∈ (ofCycles g).cycles ↔ CycleClosure g c := .rfl
 
 theorem mem_ofCycles_cycles_one_left : (one, u, t) ∈ (ofCycles g).cycles ↔ t = u := by
@@ -175,8 +176,8 @@ theorem mem_ofCycles_cycles_one_conv : (r, u, one) ∈ (ofCycles g).cycles ↔ u
 
 theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
     (hassoc : ∀ {r q p u t}, Cycle.IsDiversity (r, u, t) →
-      (r, q, p) ∈ (ofCycles g).cycles → (u, t, q) ∈ (ofCycles g).cycles →
-      ∃ q', (q', t, p) ∈ (ofCycles g).cycles ∧ (r, u, q') ∈ (ofCycles g).cycles) :
+      CycleClosure g (r, q, p) → CycleClosure g (u, t, q) →
+      ∃ q', CycleClosure g (q', t, p) ∧ CycleClosure g (r, u, q')) :
     LawfulAtomStructure (ofCycles g) where
   assoc {r q p u t} hrq hut := by
     by_cases hd : Cycle.IsDiversity (r, u, t)
