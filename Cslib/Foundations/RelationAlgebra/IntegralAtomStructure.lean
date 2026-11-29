@@ -137,6 +137,14 @@ theorem cycleClosure_iff {g : Set (Cycle α β)} {c : Cycle α β} :
   | of h => exact .inl h
   | left _ ih | right _ ih => grind [Cycle.right_left_right]
 
+theorem Cycle.isIdentity_iff_cycleClosure {c : Cycle α β} :
+    c.IsIdentity ↔ CycleClosure {(x, one, x) | x} c := by
+  grind [conv_conv, cycleClosure_iff, Cycle.left, Cycle.right]
+
+theorem cycleClosure_sep_isDiversity {g : Set (Cycle α β)} {c : Cycle α β} :
+    CycleClosure {c ∈ g | c.IsDiversity} c ↔ c.IsDiversity ∧ CycleClosure g c := by
+  grind [cycleClosure_iff, Cycle.isDiversity_left, Cycle.isDiversity_right]
+
 /-- Construct an `AtomStructure` from diversity cycle generators. Non-diversity cycles in `g` are
 ignored. -/
 def ofCycles (g : Set (Cycle α β)) : AtomStructure (IntegralAtom α β) where
@@ -170,11 +178,6 @@ theorem mem_ofCycles_cycles_one_right {g : Set (Cycle α β)} {r t : IntegralAto
 theorem mem_ofCycles_cycles_one_conv {g : Set (Cycle α β)} {r u : IntegralAtom α β} :
     (r, u, one) ∈ (ofCycles g).cycles ↔ u = conv r := by
   grind [mem_ofCycles_cycles]
-
-theorem ofCycles_sep_isDiversity (g : Set (Cycle α β)) :
-    ofCycles {c ∈ g | c.IsDiversity} = ofCycles g := by
-  simp only [ofCycles]
-  grind [cycleClosure_iff, Cycle.isDiversity_left, Cycle.isDiversity_right]
 
 theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
     (hassoc : ∀ {r q p u t}, Cycle.IsDiversity (r, u, t) →
