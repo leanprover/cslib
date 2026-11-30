@@ -48,7 +48,7 @@ def depth : Term Var → ℕ
 
 set_option linter.tacticAnalysis.verifyGrindOnly false in
 @[elab_as_elim]
-private lemma ind_on_depth (P : Term Var → Prop) (bvar : ∀ i, P (bvar i)) (fvar : ∀ x, P (fvar x))
+lemma strong_ind_on_depth (P : Term Var → Prop) (bvar : ∀ i, P (bvar i)) (fvar : ∀ x, P (fvar x))
     (app : ∀ M N, P M → P N → P (app M N))
     (abs : ∀ M, P M → (∀ N, N.depth ≤ M.depth → P N) → P M.abs)
     (M : Term Var) : P M := by
@@ -110,7 +110,7 @@ instance (m : Term Var) : Decidable (IsAbs m) := by
 set_option linter.tacticAnalysis.verifyGrindOnly false in
 /-- `M` is `LcAt 0` if and only if `M` is locally closed. -/
 theorem lcAt_iff_LC (M : Term Var) [HasFresh Var] : LcAt 0 M ↔ M.LC := by
-  induction M using LambdaCalculus.LocallyNameless.Untyped.Term.ind_on_depth with
+  induction M using LambdaCalculus.LocallyNameless.Untyped.Term.strong_ind_on_depth with
     | abs =>
       constructor
       · grind [LC.abs ∅]
