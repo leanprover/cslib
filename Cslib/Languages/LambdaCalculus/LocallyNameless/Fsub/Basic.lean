@@ -69,33 +69,33 @@ inductive Term (Var : Type*)
   /-- Case matching on a sum. -/
   | case : Term Var → Term Var → Term Var → Term Var
 
-declare_embedded "⟪" polymorphic_type_term "⟫ₜ"
-declare_embedded "⟪" polymorphic_lambda_term "⟫ₘ"
+declare_embedded "⟪" polymorphicTypeTerm "⟫ₜ"
+declare_embedded "⟪" polymorphicLambdaTerm "⟫ₘ"
 
-@[inherit_doc] scoped embedded_notation:max "⊤" : polymorphic_type_term => Ty.top
-@[inherit_doc] scoped embedded_notation:max n:num : polymorphic_type_term => Ty.bvar n
-@[inherit_doc] scoped embedded_notation:max i:ident : polymorphic_type_term => Ty.fvar i
-@[inherit_doc] scoped embedded_notation:max s:str : polymorphic_type_term => Ty.fvar s
-@[inherit_doc] scoped embedded_infixr:25 " → " : polymorphic_type_term => Ty.arrow
-@[inherit_doc] scoped embedded_notation:100 "∀ " t1 ", " t2 : polymorphic_type_term => Ty.all t1 t2
-@[inherit_doc] scoped embedded_infixl:65 " + " : polymorphic_type_term => Ty.sum
-@[inherit_doc] scoped embedded_notation:max n:num : polymorphic_lambda_term => Term.bvar n
-@[inherit_doc] scoped embedded_notation:max i:ident : polymorphic_lambda_term => Term.fvar i
-@[inherit_doc] scoped embedded_notation:max s:str : polymorphic_lambda_term => Term.fvar s
-@[inherit_doc] scoped embedded_notation:max "λ " "[" t:polymorphic_type_term "]" e2
-  : polymorphic_lambda_term => Term.abs t e2
-@[inherit_doc] scoped embedded_notation:arg e1:arg e2:max : polymorphic_lambda_term =>
+@[inherit_doc] scoped embedded_notation:max "⊤" : polymorphicTypeTerm => Ty.top
+@[inherit_doc] scoped embedded_notation:max n:num : polymorphicTypeTerm => Ty.bvar n
+@[inherit_doc] scoped embedded_notation:max i:ident : polymorphicTypeTerm => Ty.fvar i
+@[inherit_doc] scoped embedded_notation:max s:str : polymorphicTypeTerm => Ty.fvar s
+@[inherit_doc] scoped embedded_infixr:25 " → " : polymorphicTypeTerm => Ty.arrow
+@[inherit_doc] scoped embedded_notation:100 "∀ " t1 ", " t2 : polymorphicTypeTerm => Ty.all t1 t2
+@[inherit_doc] scoped embedded_infixl:65 " + " : polymorphicTypeTerm => Ty.sum
+@[inherit_doc] scoped embedded_notation:max n:num : polymorphicLambdaTerm => Term.bvar n
+@[inherit_doc] scoped embedded_notation:max i:ident : polymorphicLambdaTerm => Term.fvar i
+@[inherit_doc] scoped embedded_notation:max s:str : polymorphicLambdaTerm => Term.fvar s
+@[inherit_doc] scoped embedded_notation:max "λ " "[" t:polymorphicTypeTerm "]" e2
+  : polymorphicLambdaTerm => Term.abs t e2
+@[inherit_doc] scoped embedded_notation:arg e1:arg e2:max : polymorphicLambdaTerm =>
   Term.app e1 e2
-@[inherit_doc] scoped embedded_notation:max "Λ " "[" e1:polymorphic_type_term "]" e2
-  : polymorphic_lambda_term => Term.tabs e1 e2
-@[inherit_doc] scoped embedded_notation:max e "[" t:polymorphic_type_term "]"
-  : polymorphic_lambda_term =>Term.tapp e t
-@[inherit_doc] scoped embedded_notation:max "let " e1 " in " e2 : polymorphic_lambda_term =>
+@[inherit_doc] scoped embedded_notation:max "Λ " "[" e1:polymorphicTypeTerm "]" e2
+  : polymorphicLambdaTerm => Term.tabs e1 e2
+@[inherit_doc] scoped embedded_notation:max e "[" t:polymorphicTypeTerm "]"
+  : polymorphicLambdaTerm =>Term.tapp e t
+@[inherit_doc] scoped embedded_notation:max "let " e1 " in " e2 : polymorphicLambdaTerm =>
   Term.let' e1 e2
-@[inherit_doc] scoped embedded_notation:max "ι₁ " e:max : polymorphic_lambda_term => Term.inl e
-@[inherit_doc] scoped embedded_notation:max "ι₂ " e:max : polymorphic_lambda_term => Term.inr e
+@[inherit_doc] scoped embedded_notation:max "ι₁ " e:max : polymorphicLambdaTerm => Term.inl e
+@[inherit_doc] scoped embedded_notation:max "ι₂ " e:max : polymorphicLambdaTerm => Term.inr e
 @[inherit_doc] scoped embedded_notation:max "match " e " with " "ι₁" " => " l
-  " | " "ι₂" " => " r :polymorphic_lambda_term => Term.case e l r
+  " | " "ι₂" " => " r :polymorphicLambdaTerm => Term.case e l r
 
 /-- A context binding. -/
 inductive Binding (Var : Type*)

@@ -41,13 +41,13 @@ inductive Term (Var : Type u) : Type u where
   | app (m n : Term Var)
 deriving DecidableEq
 
-declare_embedded "⟪" named_lambda "⟫ₙ"
+declare_embedded "⟪" namedLambda "⟫ₙ"
 
-scoped embedded_notation "λ " e1:term:max " . " e2 : named_lambda => Term.abs e1 e2
-scoped embedded_notation:arg e1:arg ppSpace e2:max : named_lambda =>
+scoped embedded_notation "λ " e1:term:max " . " e2 : namedLambda => Term.abs e1 e2
+scoped embedded_notation:arg e1:arg ppSpace e2:max : namedLambda =>
   Term.app e1 e2
-scoped embedded_notation id:ident : named_lambda => Term.var id
-scoped embedded_notation s:str : named_lambda => Term.var s
+scoped embedded_notation id:ident : namedLambda => Term.var id
+scoped embedded_notation s:str : namedLambda => Term.var s
 
 namespace Term
 
