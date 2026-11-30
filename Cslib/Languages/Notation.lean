@@ -35,7 +35,7 @@ example : ⟦ 1 + 2 * 3 ⟧ = Expr.add (.lit 1) (.mul (.lit 2) (.lit 3)) := rfl
 example (e : Expr) : ⟦ ~e + 1 ⟧ = Expr.add e (.lit 1) := rfl
 ```
 
-#References
+# References
 * <https://web.archive.org/web/20250622085643/https://lean-lang.org/blog/2024-3-21-quasiquotation-with-binders-a-lean-metaprogramming-example/>
 
 -/
@@ -420,7 +420,7 @@ private def EmbeddedNotationItem.toUnexpanderPattern
   | .unboundParser _ _ => return none
 
 /--
-The elaboration for embedded_notation command.
+The elaboration for embedded notation command.
 -/
 @[command_elab embeddedNotation] def elabEmbeddedNotation : CommandElab := fun stx =>
   match stx with
