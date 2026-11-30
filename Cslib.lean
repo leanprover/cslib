@@ -296,6 +296,7 @@ public import Cslib.Languages.Mech.Common.Expr.Basic
 public import Cslib.Languages.Mech.Common.Expr.Notation
 public import Cslib.Languages.Mech.Common.GlobalStore
 public import Cslib.Languages.Mech.Common.LocalStore
+public import Cslib.Languages.Notation
 public import Cslib.Languages.StatefulProcesses.Basic
 public import Cslib.Languages.StatefulProcesses.Network
 public import Cslib.Logics.BTL.Basic

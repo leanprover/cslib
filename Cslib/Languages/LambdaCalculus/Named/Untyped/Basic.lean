@@ -9,6 +9,7 @@ module
 public import Cslib.Foundations.Data.HasFresh
 public import Cslib.Foundations.Syntax.HasAlphaEquiv
 public import Cslib.Foundations.Syntax.HasSubstitution
+public import Cslib.Languages.Notation
 
 /-! # λ-calculus
 
@@ -39,6 +40,14 @@ inductive Term (Var : Type u) : Type u where
   | abs (x : Var) (m : Term Var)
   | app (m n : Term Var)
 deriving DecidableEq
+
+declare_embedded "⟪" named_lambda "⟫ₙ"
+
+scoped embedded_notation "λ " e1:term:max " . " e2 : named_lambda => Term.abs e1 e2
+scoped embedded_notation:arg e1:arg ppSpace e2:max : named_lambda =>
+  Term.app e1 e2
+scoped embedded_notation id:ident : named_lambda => Term.var id
+scoped embedded_notation s:str : named_lambda => Term.var s
 
 namespace Term
 
