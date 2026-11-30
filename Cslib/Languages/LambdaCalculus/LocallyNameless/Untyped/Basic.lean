@@ -44,14 +44,15 @@ inductive Term (Var : Type u)
 | app  : Term Var → Term Var → Term Var
 deriving DecidableEq
 
-declare_embedded "⟪" debruijn_lambda "⟫ₗ"
+/-- Syntax Category for locally nameless lambda terms -/
+declare_embedded "⟪" debruijnLambda "⟫ₗ"
 
-@[inherit_doc] scoped embedded_notation:35 "λ " e1 : debruijn_lambda => Term.abs e1
-@[inherit_doc] scoped embedded_notation:arg e1:arg ppSpace e2:max : debruijn_lambda =>
+@[inherit_doc] scoped embedded_notation:35 "λ " e1 : debruijnLambda => Term.abs e1
+@[inherit_doc] scoped embedded_notation:arg e1:arg ppSpace e2:max : debruijnLambda =>
   Term.app e1 e2
-@[inherit_doc] scoped embedded_notation:max i:ident : debruijn_lambda => Term.fvar i
-@[inherit_doc] scoped embedded_notation:max n:num : debruijn_lambda => Term.bvar n
-@[inherit_doc] scoped embedded_notation:max s:str : debruijn_lambda => Term.fvar s
+@[inherit_doc] scoped embedded_notation:max i:ident : debruijnLambda => Term.fvar i
+@[inherit_doc] scoped embedded_notation:max n:num : debruijnLambda => Term.bvar n
+@[inherit_doc] scoped embedded_notation:max s:str : debruijnLambda => Term.fvar s
 
 namespace Term
 

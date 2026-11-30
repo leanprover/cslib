@@ -49,18 +49,23 @@ namespace EmbeddedNotation
 
 public meta section
 
+/-- The syntax for antiquotation option
+"(antiquotation := str[,str]?)" -/
 def embeddedAntiQuotationOption := leading_parser
   atomic ("(" >> nonReservedSymbol "antiquotation") >>
   " := " >> (strLit >> optional ("," >> strLit)) >> ")"
 
+/-- The syntax for the form of id:prec -/
 def identPrecItem := leading_parser
   Parser.ident >> optional (atomic (checkNoWsBefore "no space before ':'" >> ":" >>
     precedenceParser 0))
 
+/-- The syntax for the form of id:cat:prec -/
 def identCatPrecItem := leading_parser
   atomic (Parser.ident >> checkNoWsBefore "no space before ':'" >> ":" >> Parser.ident) >>
   optional (atomic (checkNoWsBefore "no space before ':'" >> ":" >> precedenceParser 0))
 
+/-- The syntax for the embedded notation item -/
 def embeddedNotationItem := leading_parser
   strLit <|> Syntax.unicodeAtom <|>
   atomic (identPrecItem >> notFollowedBy (checkNoWsBefore "no space before ':'" >> ":")
@@ -84,7 +89,7 @@ Use `(antiquotation := "~")` for a prefix or `(antiquotation := "[", "]")` for p
 The default antiquotation symbol is "~". An empty side is omitted.
 -/
 @[command_parser] meta def declareEmbedded := leading_parser
-  "declare_embedded" >> ppSpace >> strLit >> ppSpace >> Term.ident >>
+  optional docComment >> "declare_embedded" >> ppSpace >> strLit >> ppSpace >> Term.ident >>
   ppSpace >> strLit >> ppSpace >> optional embeddedAntiQuotationOption
 
 
@@ -196,10 +201,13 @@ private def removeScopedAttribute (kind : TSyntax ``attrKind) :
     CommandElabM (TSyntax ``attrKind) :=
   if kind matches `(attrKind| scoped) then `(attrKind| ) else pure kind
 
-private def mkParenthesizerTemplate (cat : Ident) (catKind parens : SyntaxNodeKind) :
+private def mkParenthesizerTemplate
+    (doc : Option (TSyntax `Lean.Parser.Command.docComment))
+    (cat : Ident) (catKind parens : SyntaxNodeKind) :
     CommandElabM (TSyntax `command) :=
   let name := cat.getId.eraseMacroScopes
   `(
+    $[$doc:docComment]?
     @[category_parenthesizer $cat]
     meta def $(mkIdent (`_root_ ++ catKind ++ `parenthesizer)) :
         Lean.PrettyPrinter.CategoryParenthesizer := fun prec => do
@@ -209,18 +217,19 @@ private def mkParenthesizerTemplate (cat : Ident) (catKind parens : SyntaxNodeKi
           (mkAtom "(") stx (mkAtom ")")) prec
         (Lean.PrettyPrinter.Parenthesizer.parenthesizeCategoryCore $(quote name) prec))
 
+/-- The elaboration function for `declare_embedded` -/
 @[command_elab declareEmbedded] def elabDeclareEmbedded : CommandElab := fun stx => do
   -- parsing
-  let (catId,quotPrefix,quotSuffix,antiquotPrefix,antiquotSuffix) ←
+  let (doc, catId,quotPrefix,quotSuffix,antiquotPrefix,antiquotSuffix) ←
     match stx with
-    | `(declare_embedded $quotPrefix:str $catId:ident $quotSuffix:str) =>
-      pure (catId, quotPrefix, quotSuffix, quote "~", quote "")
-    | `(declare_embedded $quotPrefixStr:str $catId:ident $quotSuffixStr:str
+    | `($[$docString]? declare_embedded $quotPrefix:str $catId:ident $quotSuffix:str) =>
+      pure (docString, catId, quotPrefix, quotSuffix, quote "~", quote "")
+    | `($[$docString]? declare_embedded $quotPrefixStr:str $catId:ident $quotSuffixStr:str
       (antiquotation := $antiquotPrefix:str $[,$antiquotSuffix?:str]?)) =>
       match antiquotSuffix? with
       | some antiquotRight =>
-        pure (catId, quotPrefixStr, quotSuffixStr, antiquotPrefix, antiquotRight)
-      | none => pure (catId, quotPrefixStr, quotSuffixStr, antiquotPrefix, quote "")
+        pure (docString, catId, quotPrefixStr, quotSuffixStr, antiquotPrefix, antiquotRight)
+      | none => pure (docString, catId, quotPrefixStr, quotSuffixStr, antiquotPrefix, quote "")
     | _ => throwErrorAt stx "expected a quotation string or a pair of quotation strings"
   -- validity check
   let quotPrefixIsEmpty := quotPrefix.getString.all Char.isWhitespace
@@ -230,30 +239,31 @@ private def mkParenthesizerTemplate (cat : Ident) (catKind parens : SyntaxNodeKi
   let quotTemplate ←
     if !quotPrefixIsEmpty then
       if !quotSuffixIsEmpty then
-        `(syntax:max $quotPrefix:str $(← `(stx| $catId:ident)):stx $quotSuffix:str : term)
+        `($[$doc:docComment]? syntax:max $quotPrefix:str
+            $(← `(stx| $catId:ident)):stx $quotSuffix:str : term)
       else
-        `(syntax:max $quotPrefix:str $(← `(stx| $catId:ident)):stx : term)
+        `($[$doc:docComment]? syntax:max $quotPrefix:str $(← `(stx| $catId:ident)):stx : term)
     else
       if !quotSuffixIsEmpty then
-        `(syntax:max $(← `(stx| $catId:ident)):stx $quotSuffix:str : term)
+        `($[$doc:docComment]? syntax:max $(← `(stx| $catId:ident)):stx $quotSuffix:str : term)
       else
         throwErrorAt stx "a quotation needs at least one nonempty delimiter"
   let antiquotTemplate ←
     if !antiquotPrefixIsEmpty then
       if !antiquotSuffixIsEmpty then
-        `(syntax:max $antiquotPrefix:str term:max $antiquotSuffix:str : $catId)
+        `($[$doc:docComment]? syntax:max $antiquotPrefix:str term:max $antiquotSuffix:str : $catId)
       else
-        `(syntax:max $antiquotPrefix:str term:max : $catId)
+        `($[$doc:docComment]? syntax:max $antiquotPrefix:str term:max : $catId)
     else
       if !antiquotSuffixIsEmpty then
-        `(syntax:max term:max $antiquotSuffix:str : $catId)
+        `($[$doc:docComment]? syntax:max term:max $antiquotSuffix:str : $catId)
       else
         throwErrorAt stx "an antiquotation needs at least one nonempty delimiter"
   let catName := catId.getId.eraseMacroScopes
   if (embeddingEnv.getState (← getEnv)).contains catName then
     throwErrorAt catId "embedded category '{catName}' is already declared"
   -- declare syntax category
-  elabCommand (← `(declare_syntax_cat $catId))
+  elabCommand (← `($[$doc:docComment]?declare_syntax_cat $catId))
   let quotationKind ← elabSyntax quotTemplate
   let antiquotationKind ← elabSyntax antiquotTemplate
   let embedding : EmbeddingSyntaxStructure := {
@@ -265,18 +275,19 @@ private def mkParenthesizerTemplate (cat : Ident) (catKind parens : SyntaxNodeKi
     antiquotationSuffix := if antiquotSuffixIsEmpty then "" else antiquotSuffix.getString
   }
   modifyEnv fun env => embeddingEnv.addEntry env (catName, embedding)
-  -- declare anttiquotation syntax
+  -- declare antiquotation syntax
   let antiquotationBody := ⟨mkAntiquotNode `term (mkIdent `tautology) (isPseudoKind := true)⟩
   let antiquotationPattern := ⟨embedding.quote (embedding.antiquote antiquotationBody)⟩
   elabCommand (← `(macro_rules | `($antiquotationPattern) => `($antiquotationBody)))
   -- declare parentheses syntax
-  let parenthesesKind ← elabSyntax (← `(syntax:max "(" $(← `(stx| $catId:ident)) ")" : $catId))
+  let parenthesesKind ← elabSyntax
+    (← `($[$doc:docComment]? syntax:max "(" $(← `(stx| $catId:ident)) ")" : $catId))
   let parenthesesPattern : Term := ⟨embedding.quote (mkNode parenthesesKind #[
     mkAtom "(", mkAntiquotNode catName (mkIdent `body) (isPseudoKind := true), mkAtom ")"])⟩
   let parenthesesBody : Term :=
     ⟨embedding.quote (mkAntiquotNode catName (mkIdent `body) (isPseudoKind := true))⟩
   elabCommand (← `(macro_rules | `($parenthesesPattern) => ``($parenthesesBody)))
-  elabCommand (← mkParenthesizerTemplate catId catName parenthesesKind)
+  elabCommand (← mkParenthesizerTemplate doc catId catName parenthesesKind)
 
 /-- Wrap all occurrences of the given `ident` nodes in antiquotations -/
 private def mkMacroBody (vars : Array VarCapture) (stx : Syntax) : Syntax :=
@@ -408,6 +419,9 @@ private def EmbeddedNotationItem.toUnexpanderPattern
       liftMacroM <| strLitToPattern stx[1]
   | .unboundParser _ _ => return none
 
+/--
+The elaboration for embedded_notation command.
+-/
 @[command_elab embeddedNotation] def elabEmbeddedNotation : CommandElab := fun stx =>
   match stx with
   | `($[$doc:docComment]? $[@[$attrs,*]]? $attrKind:attrKind
@@ -440,12 +454,18 @@ private def EmbeddedNotationItem.toUnexpanderPattern
     | none => throwErrorAt cat "unknown embedded category '{name}', use declare_embedded first"
   | _ => throwUnsupportedSyntax
 
+/-- The analogue embedded version of `prefix` -/
 def embeddedPrefix := leading_parser "embedded_prefix"
+/-- The analogue embedded version of `infix` -/
 def embeddedInfix := leading_parser "embedded_infix"
+/-- The analogue embedded version of `infixl` -/
 def embeddedInfixl := leading_parser "embedded_infixl"
+/-- The analogue embedded version of `infixr` -/
 def embeddedInfixr := leading_parser "embedded_infixr"
+/-- The analogue embedded version of `postfix` -/
 def embeddedPostfix := leading_parser "embedded_postfix"
 
+/-- The syntax for mixfix -/
 def embeddedMixfixKind :=
   embeddedPrefix <|> embeddedInfix <|> embeddedInfixl <|>
     embeddedInfixr <|> embeddedPostfix
@@ -458,6 +478,9 @@ This is an analogue version of Lean default Mixfix.lean
   precedence >> optNamedName >> optNamedPrio >> ppSpace >> embeddedNotationItem >>
   atomic (" : " >> Parser.ident) >> darrow >> termParser
 
+/--
+The elaboration for mixfix definitions.
+-/
 @[macro embeddedMixfix] def expandEmbeddedMixfix : Macro := fun stx =>
   withAttrKindGlobal stx fun stx => do
     match stx with

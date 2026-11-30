@@ -69,7 +69,9 @@ inductive Term (Var : Type*)
   /-- Case matching on a sum. -/
   | case : Term Var → Term Var → Term Var → Term Var
 
+/-- Syntax Category for polymorphic typed terms -/
 declare_embedded "⟪" polymorphicTypeTerm "⟫ₜ"
+/-- Syntax Category for polymorphic lambda terms -/
 declare_embedded "⟪" polymorphicLambdaTerm "⟫ₘ"
 
 @[inherit_doc] scoped embedded_notation:max "⊤" : polymorphicTypeTerm => Ty.top
