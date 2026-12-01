@@ -174,6 +174,9 @@ theorem ofCycles_conv (g : Set (Cycle α β)) (x : IntegralAtom α β) :
 @[simp]
 theorem mem_ofCycles_id {x : IntegralAtom α β} : x ∈ (ofCycles g).id ↔ x = one := .rfl
 
+instance [DecidableEq α] [DecidableEq β] {x : IntegralAtom α β} : Decidable (x ∈ (ofCycles g).id) :=
+  inferInstanceAs (Decidable (x = one))
+
 @[simp]
 theorem mem_ofCycles_cycles : c ∈ (ofCycles g).cycles ↔ CycleClosure g c := .rfl
 

@@ -5,6 +5,7 @@ Authors: Chris Henson
 -/
 
 import Cslib.Foundations.RelationAlgebra.IntegralCycles
+import Cslib.Foundations.RelationAlgebra.Representation
 
 /-! Tests for the `integral_cycles%` elaborator and its diagnostics. -/
 
@@ -67,10 +68,45 @@ private theorem lawful_in_theorem : True := by
 -- a structure that is not associative still elaborates, but is not lawful
 /--
 error: Tactic `decide` proved that the proposition
-  IntegralAtom.checkAssoc ∅ = true
+  LawfulAtomStructure (IntegralAtom.ofCycles ↑∅)
 is false
 -/
 #guard_msgs in
 example : LawfulAtomStructure (integral_cycles% (symm := [a, b])) := by integral_cycles_lawful
+
+-- a more "real" example from the literature
+-- some API is suboptimal, but this is good as a reference point
+
+/-- The atom structure of the integral relation algebra $14_{37}$. This is the first example
+(by size, not historically) of a non-representable RA. -/
+abbrev ra14 : AtomStructure (IntegralAtom (Fin 1) (Fin 1)) :=
+  integral_cycles% (symm := a) (nsymm := r) (r, r, r) (a, r, r) (r, a, r) (r, a, a)
+
+instance : LawfulAtomStructure ra14 := by integral_cycles_lawful
+
+open SetRel in
+theorem not_representable_ra14 : ¬ Representable (ComplexAlgebra ra14) := by
+  rintro ⟨ι, β, ⟨f, hf⟩⟩
+  -- TODO: make atom names automatically from `integral_cycles%`?
+  let a : ComplexAlgebra ra14 := {.symm 0}
+  let r : ComplexAlgebra ra14 := {.nsymm 0 false}
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp (map_bot f ▸ hf.ne (by decide : r ≠ ⊥))
+  let g := (Cslib.RelationAlgebraHom.eval _ i).comp f
+  obtain ⟨⟨x, y⟩, hxy⟩ : (g r).Nonempty := Set.ne_empty_iff_nonempty.mp hi
+  have : IsRelSymm a := ⟨by decide⟩
+  have : IsRelTrans r := ⟨by decide⟩
+  have : (g a).IsSymm := (SetRel.isSymm_iff_isRelSymm _).mpr inferInstance
+  have : (g r).IsTrans := (SetRel.isTrans_iff_isRelTrans _).mpr inferInstance
+  have h₁ : g r ≤ g a * g a := by simpa using g.mono (by decide : r ≤ a * a)
+  have h₂ : g r ≤ g a * g r := by simpa using g.mono (by decide : r ≤ a * r)
+  have h₃ : g a * g a ≤ 1 ⊔ (g r ⊔ star (g r)) := by
+    simpa [map_star] using g.mono (by decide : a * a ≤ 1 ⊔ (r ⊔ star r))
+  have h₄ : Disjoint (g a) (g r) := .map g (by decide)
+  have h₅ {x y z} (h : x ~[g a] y) (h' : y ~[g a] z) : x = z ∨ x ~[g r] z ∨ z ~[g r] x :=
+    h₃ (SetRel.prodMk_mem_comp h h')
+  obtain ⟨z, hxz, hzy⟩ := h₁ hxy
+  obtain ⟨w, hxw, hwy⟩ := h₂ hxy
+  obtain ⟨v, hwv, hvy⟩ := h₁ hwy
+  grind [Set.disjoint_left.mp h₄, SetRel.symm (g a), SetRel.trans (g r)]
 
 end CslibTests

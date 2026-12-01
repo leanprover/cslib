@@ -44,6 +44,9 @@ theorem memCycles_iff {g : Finset (Cycle α β)} :
   · grind [cycleClosure_one_conv]
   · grind [cycleClosure_iff_of_isDiversity]
 
+instance (g : Finset (Cycle α β)) (c : Cycle α β) : Decidable (c ∈ (ofCycles g).cycles) :=
+  decidable_of_iff _ memCycles_iff
+
 variable [Fintype α] [Fintype β]
 
 /-- A slightly optimized check for cycle associativity. -/
@@ -54,18 +57,31 @@ def checkAssoc (g : Finset (Cycle α β)) : Bool :=
   (diversity ×ˢ diversity ×ˢ diversity).inf fun (r, u, t) =>
     (product u t).inf fun q => (product r q).inf (memLeftProduct r u t)
 
-theorem lawfulAtomStructure_of_checkAssoc (g : Finset (Cycle α β)) (ha : checkAssoc g = true) :
-    LawfulAtomStructure (ofCycles (g : Set (Cycle α β))) := by
-  apply lawfulAtomStructure_ofCycles
-  intro r q p u t hd hrq hut
-  have hassoc := (Finset.inf_eq_top_iff _ _).mp ha (r, u, t) (by simpa using hd)
-  simp [↓Finset.inf_eq_top_iff, ↓Finset.sup_eq_top_iff, memCycles_iff] at hassoc
-  simpa [and_comm] using hassoc q hut p hrq
+private theorem inf_eq_true {ι : Type*} {s : Finset ι} {f : ι → Bool} :
+    s.inf f = true ↔ ∀ i ∈ s, f i = true :=
+  Finset.inf_eq_top_iff f s
+
+private theorem sup_eq_true {ι : Type*} {s : Finset ι} {f : ι → Bool} :
+    s.sup f = true ↔ ∃ i ∈ s, f i = true :=
+  Finset.sup_eq_top_iff
+
+theorem checkAssoc_iff {g : Finset (Cycle α β)} :
+    checkAssoc g = true ↔ LawfulAtomStructure (ofCycles (g : Set (Cycle α β))) := by
+  constructor
+  · simp [checkAssoc, inf_eq_true, sup_eq_true, memCycles_iff]
+    grind [lawfulAtomStructure_ofCycles]
+  · rintro ⟨assoc, -, -, -⟩
+    simp [checkAssoc, inf_eq_true, sup_eq_true, memCycles_iff] at assoc ⊢
+    grind
+
+instance (g : Finset (Cycle α β)) :
+    Decidable (LawfulAtomStructure (ofCycles (g : Set (Cycle α β)))) :=
+  decidable_of_bool (checkAssoc g) checkAssoc_iff
 
 /-- A tactic to automate proofs of `LawfulAtomStructure`. This is a lightly optimized default that
 downstream users may choose to overwrite with an alternative since this is a macro. -/
 macro (name := integralCyclesLawful) "integral_cycles_lawful" : tactic =>
-  `(tactic| exact lawfulAtomStructure_of_checkAssoc _ (by decide +kernel))
+  `(tactic| (change LawfulAtomStructure (ofCycles _); decide +kernel))
 
 end
 
