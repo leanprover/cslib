@@ -48,7 +48,8 @@ def depth : Term Var → ℕ
 
 set_option linter.tacticAnalysis.verifyGrindOnly false in
 @[elab_as_elim]
-lemma strong_ind_on_depth (P : Term Var → Prop) (bvar : ∀ i, P (bvar i)) (fvar : ∀ x, P (fvar x))
+protected lemma strong_ind_on_depth
+    (P : Term Var → Prop) (bvar : ∀ i, P (bvar i)) (fvar : ∀ x, P (fvar x))
     (app : ∀ M N, P M → P N → P (app M N))
     (abs : ∀ M, P M → (∀ N, N.depth ≤ M.depth → P N) → P M.abs)
     (M : Term Var) : P M := by
