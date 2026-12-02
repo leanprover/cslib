@@ -187,8 +187,9 @@ theorem isBisimulation_satisfies_iff (hrb : m₁.lts.IsBisimulation m₂.lts r)
     (φ : HML.Proposition Label Atom) : ⇓HML[m₁,s₁ ⊨ φ] ↔ ⇓HML[m₂,s₂ ⊨ φ] := by
   induction φ generalizing s₁ s₂ with
   | triangle =>
-    rw [Proposition.triangle_def, Proposition.unary_triangle_eq_dynDiamond]
-    grind [IsBisimulation, Satisfies.hml_dynDiamond_iff_exists]
+    -- grind is slow without the `only` here
+    grind only [IsBisimulation, Satisfies.hml_dynDiamond_iff_exists, Proposition.triangle_def,
+      Proposition.unary_triangle_eq_dynDiamond]
   | _ => grind
 
 /-- States related by a bisimulation `r`, whose valuations agree at all pairs related by `r`, have
