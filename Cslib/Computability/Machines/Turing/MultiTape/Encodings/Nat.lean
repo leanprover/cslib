@@ -102,29 +102,19 @@ open Cslib.Encoding Cslib.Automata
 
 /-! ### Machines -/
 
-/-- The state records the carry, which propagates in reading order. -/
-private def succStep : Bool → Bool → List Bool × Bool
-  | true, true => ([false], true)
-  | true, false => ([true], false)
-  | false, b => ([b], false)
-
-private def succFinal : Bool → List Bool
-  | true => [true]
-  | false => []
-
 /-- The successor on codes as a subsequential transducer with the carry as its state. -/
 private def succTransducer : SubsequentialTransducer Bool Bool Bool where
   start := true
-  tr q a := (succStep q a).2
-  emit q a := (succStep q a).1
-  finalOut := succFinal
+  tr c b := c && b
+  emit c b := [c ^^ b]
+  finalOut c := if c then [true] else []
 
 private lemma evalFrom_succTransducer :
-    succTransducer.evalFrom = fun q w => if q then bitsSucc w else w := by
+    succTransducer.evalFrom = fun c w => if c then bitsSucc w else w := by
   apply SubsequentialTransducer.evalFrom_unique
-  · intro q; cases q <;> simp [succTransducer, succFinal, bitsSucc]
-  · intro q a w
-    cases q <;> cases a <;> simp [succTransducer, succStep, bitsSucc]
+  · intro c; cases c <;> simp [succTransducer]
+  · intro c b w
+    cases c <;> cases b <;> simp [succTransducer]
 
 private lemma eval_succTransducer (w : List Bool) :
     succTransducer.eval w = bitsSucc w := by
@@ -133,14 +123,13 @@ private lemma eval_succTransducer (w : List Bool) :
 
 /-- `bitsSucc` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_bitsSucc :
-    ComputableInTimeAndSpace bitsSucc encBits encBits (fun w => 2 * w.length + 2) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength bitsSucc encBits encBits (2 * · + 2) 0 :=
   (computableInTimeAndSpace_of_subsequential succTransducer bitsSucc eval_succTransducer).mono
-    (fun w => by lia [length_bitsSucc_le]) fun _ => le_rfl
+    (fun w => by simp only [encBits_apply, id_eq]; lia [length_bitsSucc_le]) fun _ => le_rfl
 
 /-- The successor is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_nat_succ :
-    ComputableInTimeAndSpace (· + 1) encNat encNat (fun n => 2 * (encNat n).length + 2)
-      (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength (· + 1) encNat encNat (2 * · + 2) 0 :=
   computableInTimeAndSpace_bitsSucc.of_realizes bitsSucc_encNat
 
 /-- Borrowing, owing a `false` that is dropped if the input ends, or copying. -/
@@ -179,29 +168,26 @@ private lemma evalFrom_predTransducer : predTransducer.evalFrom = predFrom := by
 
 /-- `bitsPred` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_bitsPred :
-    ComputableInTimeAndSpace bitsPred encBits encBits (fun w => 2 * w.length + 1) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength bitsPred encBits encBits (2 * · + 1) 0 :=
   (computableInTimeAndSpace_of_subsequential predTransducer bitsPred
     (fun w => congrFun₂ evalFrom_predTransducer _ w)).mono
-    (fun w => by lia [length_bitsPred_le]) fun _ => le_rfl
+    (fun w => by simp only [encBits_apply, id_eq]; lia [length_bitsPred_le]) fun _ => le_rfl
 
 /-- The predecessor is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_nat_pred :
-    ComputableInTimeAndSpace (· - 1) encNat encNat (fun n => 2 * (encNat n).length + 1)
-      (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength (· - 1) encNat encNat (2 * · + 1) 0 :=
   computableInTimeAndSpace_bitsPred.of_realizes bitsPred_encNat
 
 /-- Halving is computable in linear time and zero space: it drops the least significant bit. -/
 theorem computableInTimeAndSpace_nat_div_two :
-    ComputableInTimeAndSpace (· / 2) encNat encNat (fun n => 2 * (encNat n).length + 1)
-      (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength (· / 2) encNat encNat (2 * · + 1) 0 :=
   ((computableInTimeAndSpace_headCases [] (fun _ => []) fun _ => true).of_realizes fun n => by
     rw [encNat_apply, encNat_apply, ← Nat.div2_val, Nat.div2_bits_eq_tail]
     cases n.bits <;> simp).mono (fun _ => by simp) fun _ => le_rfl
 
 /-- The parity is computable in linear time and zero space: it is the least significant bit. -/
 theorem computableInTimeAndSpace_nat_bodd :
-    ComputableInTimeAndSpace Nat.bodd encNat encBool (fun n => 2 * (encNat n).length + 2)
-      (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength Nat.bodd encNat encBool (2 * · + 2) 0 :=
   ((computableInTimeAndSpace_headCases [false] (fun b => [b]) fun _ => false).of_realizes
     fun n => by
       rw [encNat_apply, Nat.bodd_eq_bits_head]
@@ -210,8 +196,8 @@ theorem computableInTimeAndSpace_nat_bodd :
 /-- The test for zero is computable in constant time and zero space, since it is constant except
 on zero. -/
 theorem computableInTimeAndSpace_nat_decide_eq_zero :
-    ComputableInTimeAndSpace (fun n : ℕ => decide (n = 0)) encNat encBool
-      (fun _ => 4) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength (fun n : ℕ => decide (n = 0)) encNat encBool
+      (fun _ => 4) 0 :=
   (computableInTimeAndSpace_almostConstTime _ {0} [false] fun n hn => by simp_all).mono
     (fun _ => by simp [almostConstTime]) fun _ => le_rfl
 
