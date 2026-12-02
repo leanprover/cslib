@@ -214,6 +214,37 @@ theorem star_rightResidual {a b : α} :
   push star
   rfl
 
+lemma leftResidual_mul_le {a b : α} : leftResidual a b * a ≤ b := le_leftResidual_iff.mp le_rfl
+
+lemma le_leftResidual_mul {a b : α} : a ≤ leftResidual b (a * b) := le_leftResidual_iff.mpr le_rfl
+
+lemma mul_rightResidual_le {a b : α} : a * rightResidual a b ≤ b := le_rightResidual_iff.mp le_rfl
+
+lemma le_rightResidual_mul {a b : α} : a ≤ rightResidual b (b * a) :=
+  le_rightResidual_iff.mpr le_rfl
+
+@[gcongr]
+lemma leftResidual_mono_right {a b c : α} (h : b ≤ c) : leftResidual a b ≤ leftResidual a c := by
+  grw [leftResidual, h, leftResidual]
+
+@[gcongr]
+lemma rightResidual_mono_right {a b c : α} (h : b ≤ c) : rightResidual a b ≤ rightResidual a c := by
+  grw [rightResidual, h, rightResidual]
+
+@[gcongr]
+lemma leftResidual_anti_left {a b c : α} (h : a ≤ b) : leftResidual b c ≤ leftResidual a c := by
+  grw [leftResidual, ← h, leftResidual]
+
+@[gcongr]
+lemma rightResidual_anti_left {a b c : α} (h : a ≤ b) : rightResidual b c ≤ rightResidual a c := by
+  grw [rightResidual, ← h, rightResidual]
+
+lemma leftResidual_one (a : α) : leftResidual 1 a = a :=
+  eq_of_forall_le_iff <| by simp [le_leftResidual_iff]
+
+lemma rightResidual_one (a : α) : rightResidual 1 a = a :=
+  eq_of_forall_le_iff <| by simp [le_rightResidual_iff]
+
 theorem mul_sSup {α : Type*} [CompleteRelationAlgebra α] {a : α} {s : Set α} :
     a * sSup s = ⨆ b ∈ s, a * b := by
   apply eq_of_forall_ge_iff

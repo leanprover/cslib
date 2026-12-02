@@ -236,20 +236,30 @@ lemma le_transGen (a : α) : a ≤ transGen a := by
 lemma transGen_mul_self_le (a : α) : transGen a * a ≤ transGen a :=
   le_sup_right.trans_eq (transGenStep a).map_lfp
 
+lemma transGen_mul_transGen_eq (a : α) : transGen a * transGen a = transGen a * a := by
+  refine le_antisymm ?_ (mul_le_mul_right (le_transGen a) _)
+  apply (transGenStep a).lfp_induction (p := (transGen a * · ≤ transGen a * a))
+  · intro b hb _
+    grw [transGenStep_coe, mul_sup, ← mul_assoc, hb]
+    exact sup_le le_rfl (mul_le_mul_left (transGen_mul_self_le a) _)
+  · simp [mul_sSup]
+
+lemma self_transGen_comm (a : α) : a * transGen a = transGen a * a := by
+  apply (transGenStep a).lfp_induction (p := (fun b ↦ a * b = b * a))
+  · intro b hb _
+    simp [mul_sup, sup_mul, ← mul_assoc, hb]
+  · simp +contextual [mul_sSup, sSup_mul]
+
 lemma transGen_le [IsRelTrans b] : transGen a ≤ b ↔ a ≤ b := by
   refine ⟨le_transGen a |>.trans, fun h ↦ ?_⟩
   apply (transGenStep a).lfp_le
   grw [transGenStep_coe, h, mul_self_le_of_trans b, sup_idem]
 
 instance : IsRelTrans (transGen a) where
-  mul_self_le := by
-    refine (transGenStep a).lfp_induction (p := (transGen a * · ≤ transGen a)) ?_ ?_
-    · intro x hx _
-      grw [transGenStep_coe, mul_sup, ← mul_assoc, hx, transGen_mul_self_le, sup_idem]
-    · simp [mul_sSup]
+  mul_self_le := (transGen_mul_transGen_eq a).le.trans (transGen_mul_self_le a)
 
 lemma self_mul_transGen_le (a : α) : a * transGen a ≤ transGen a :=
-  (mul_le_mul_left (le_transGen a) (transGen a)).trans <| mul_self_le_of_trans (transGen a)
+  (self_transGen_comm a).le.trans (transGen_mul_self_le a)
 
 @[gcongr] lemma transGen_mono (h : a ≤ b) : transGen a ≤ transGen b :=
   transGen_le.mpr (h.trans <| le_transGen b)
@@ -451,17 +461,21 @@ lemma relDom_mul_top : relDom a * ⊤ = a * ⊤ := by
 lemma top_mul_relCod : ⊤ * relCod a = ⊤ * a := star_injective <| by
   simpa [star_eq_of_symm, ← relDom_star] using relDom_mul_top
 
+lemma relDom_le_relDom_iff : relDom a ≤ relDom b ↔ a * ⊤ ≤ b * ⊤ := by
+  constructor <;> intro h
+  · grw [← relDom_mul_top, h, relDom_mul_top]
+  · exact inf_le_inf_right 1 h
+
+lemma relCod_le_relCod_iff : relCod a ≤ relCod b ↔ ⊤ * a ≤ ⊤ * b := by
+  constructor <;> intro h
+  · grw [← top_mul_relCod, h, top_mul_relCod]
+  · exact inf_le_inf_right 1 h
+
 lemma relDom_eq_relDom_iff : relDom a = relDom b ↔ a * ⊤ = b * ⊤ := by
-  constructor
-  · intro h
-    rw [← relDom_mul_top, h, relDom_mul_top]
-  · simp +contextual [relDom]
+  simp [le_antisymm_iff, relDom_le_relDom_iff]
 
 lemma relCod_eq_relCod_iff : relCod a = relCod b ↔ ⊤ * a = ⊤ * b := by
-  constructor
-  · intro h
-    rw [← top_mul_relCod, h, top_mul_relCod]
-  · simp +contextual [relCod]
+  simp [le_antisymm_iff, relCod_le_relCod_iff]
 
 lemma relDom_mul_relDom : relDom (a * relDom b) = relDom (a * b) := by
   rw [relDom_eq_relDom_iff, mul_assoc, relDom_mul_top, mul_assoc]
@@ -530,6 +544,107 @@ lemma relCod_eq_one_iff : relCod a = 1 ↔ ⊤ * a = ⊤ := by
 @[simp] lemma relCod_transGen {α : Type*} [CompleteRelationAlgebra α] (a : α) :
     relCod (transGen a) = relCod a := by
   rw [← relDom_star, star_transGen, relDom_transGen, relDom_star]
+
+/-- Well-founded elements of a relation algebra. -/
+def IsRelWF (a : α) : Prop := ∀ b, b ≤ b * a → b ≤ ⊥
+
+/-- Equivalent conditions for well-foundedness in a relation algebra. Each comes in a dual forms,
+the first analogous to `wellFounded_iff_isEmpty_descending_chain`, and the other an induction
+principle. Of each form, there is a plain statement for all relations, a restriction to "ideal
+elements" useful as an introduction rule, and a version for coreflexives. -/
+theorem isRelWF_tfae (a : α) :
+    [IsRelWF a, ∀ b, rightResidual a b ≤ b → ⊤ ≤ b,
+    ∀ b, ⊤ * b = b → b ≤ b * a → b ≤ ⊥, ∀ b, b * ⊤ = b → rightResidual a b ≤ b → ⊤ ≤ b,
+    ∀ b, b ≤ relCod (b * a) → b ≤ ⊥,
+    ∀ (b : α) [IsRelCorefl b], rightResidual a (b * ⊤) ⊓ 1 ≤ b → b = 1].TFAE := by
+  tfae_have 1 → 2 := fun ha b hb ↦ by
+    rw [← compl_le_compl_iff_le, compl_top, ← star_le_star_iff, star_bot]
+    rw [rightResidual, compl_le_iff_compl_le, ← star_le_star_iff, star_mul, star_star] at hb
+    exact ha (star bᶜ) hb
+  tfae_have 2 → 1 := fun ha b hb ↦ by
+    grw [le_mul_right (a := b) (b := ⊤), ← le_rightResidual_iff]
+    apply ha
+    nth_grw 1 [le_rightResidual_iff, hb, mul_assoc, mul_rightResidual_le, mul_rightResidual_le]
+  tfae_have 1 → 3 := fun ha b _ hb ↦ ha b hb
+  tfae_have 2 → 4 := fun ha b _ hb ↦ ha b hb
+  tfae_have 3 → 1 := fun ha b hb ↦ by
+    refine le_mul_left.trans <| ha (⊤ * b) ?_ ?_
+    · rw [← mul_assoc, mul_self_eq]
+    · grw [hb, mul_assoc]
+  tfae_have 4 → 2 := fun ha b hb ↦ by
+    refine (ha (leftResidual ⊤ b) (le_antisymm ?_ le_mul_right) ?_).trans ?_
+    · grw [le_leftResidual_iff, mul_assoc, mul_self_eq, leftResidual_mul_le]
+    · grw [← hb]
+      simp [leftResidual, rightResidual, mul_assoc]
+    · grw [← le_top (a := 1), leftResidual_one]
+  tfae_have 1 → 5 := fun ha b hb ↦ by
+    have : IsRelCorefl b := ⟨hb.trans <| le_one_of_corefl _⟩
+    refine le_mul_left.trans <| ha (⊤ * b) ?_
+    rwa [mul_assoc, ← relCod_le_relCod_iff, relCod_of_isRelCorefl]
+  tfae_have 5 → 1 := fun ha b hb ↦ by
+    grw [le_bot_iff, ← relCod_eq_bot_iff, ← le_bot_iff]
+    apply ha
+    grw [relCod_relCod_mul, hb]
+  tfae_have 2 → 6 := fun ha b _ hb ↦ by
+    rw [← relDom_of_isRelCorefl b, relDom_eq_one_iff, ← top_le_iff]
+    refine ha _ <| le_mul_right.trans <| relDom_le_relDom_iff.mp ?_
+    grw [relDom_of_isRelCorefl b, ← hb, relDom]
+    gcongr
+    grw [le_rightResidual_iff, ← mul_assoc, mul_rightResidual_le, mul_assoc, mul_self_eq ⊤]
+  tfae_have 6 → 4 := fun ha b hb hb' ↦ by
+    rw [← one_mul ⊤, ← hb, ← relDom_mul_top (a := b), ha (relDom b) ?_]
+    grw [relDom_mul_top, hb, hb', relDom, hb]
+  tfae_finish
+
+/-- An equivalent statement of wellfoundedness in terms of an induction principle. -/
+lemma isRelWF_iff_ind : IsRelWF a ↔ ∀ b, rightResidual a b ≤ b → ⊤ ≤ b :=
+  (isRelWF_tfae a).out 1 2
+
+alias ⟨IsRelWF.ind, _⟩ := isRelWF_iff_ind
+
+lemma isRelWF_iff_le_bot_of_le_relCod : IsRelWF a ↔ ∀ b, b ≤ relCod (b * a) → b ≤ ⊥ :=
+  (isRelWF_tfae a).out 1 5
+
+alias ⟨IsRelWF.le_bot_of_le_relCod, _⟩ := isRelWF_iff_le_bot_of_le_relCod
+
+lemma isRelWF_of_ideal (h : ∀ b, ⊤ * b = b → b ≤ b * a → b ≤ ⊥) : IsRelWF a :=
+  (isRelWF_tfae a).out 3 1 |>.mp h
+
+lemma isRelWF_of_ind_ideal (h : ∀ b, b * ⊤ = b → rightResidual a b ≤ b → ⊤ ≤ b) : IsRelWF a :=
+  (isRelWF_tfae a).out 4 1 |>.mp h
+
+/-- For `SetRel`, the right-hand-side of the following equivalence unfolds to
+  `WellFounded.induction`, see the proof of `SetRel.isRelWF_iff`. -/
+lemma isRelWF_iff_ind_corefl :
+    IsRelWF a ↔ ∀ (b : α) [IsRelCorefl b], rightResidual a (b * ⊤) ⊓ 1 ≤ b → b = 1 :=
+  (isRelWF_tfae a).out 1 6
+
+alias ⟨IsRelWF.ind_corefl, _⟩ := isRelWF_iff_ind_corefl
+
+lemma IsRelWF.anti (hy : IsRelWF b) (h : a ≤ b) : IsRelWF a :=
+  fun c hc ↦ hy c <| hc.trans <| mul_le_mul_right h c
+
+protected lemma IsRelWF.transGen {α : Type*} [CompleteRelationAlgebra α] {a : α} (h : IsRelWF a) :
+    IsRelWF (transGen a) := by
+  intro y hy
+  refine hy.trans (h _ ?_)
+  grw [hy, mul_assoc, mul_assoc, transGen_mul_transGen_eq]
+
+theorem isRelWF_transGen_iff {α : Type*} [CompleteRelationAlgebra α] (a : α) :
+  IsRelWF (transGen a) ↔ IsRelWF a := ⟨fun h ↦ h.anti <| le_transGen a, fun h ↦ h.transGen⟩
+
+lemma isRelWF_bot : IsRelWF (⊥ : α) := fun _ ↦ by simp
+
+lemma isRelWF_isRelCorefl_iff [IsRelCorefl a] : IsRelWF a ↔ a = ⊥ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ isRelWF_bot⟩
+  simpa [mul_eq_inf] using h a
+
+lemma IsRelWF.inf_one_eq (h : IsRelWF a) : a ⊓ 1 = ⊥ :=
+  have : IsRelCorefl (a ⊓ 1) := ⟨inf_le_right⟩
+  isRelWF_isRelCorefl_iff.mp <| h.anti inf_le_left
+
+lemma IsRelWF.le_one_compl (h : IsRelWF a) : a ≤ 1ᶜ := by
+  rw [le_compl_iff_disjoint_right, disjoint_iff, h.inf_one_eq]
 
 end Cslib.RelationAlgebra
 
@@ -613,6 +728,8 @@ theorem isRelCorefl_iff_eq_ofSet (r : SetRel α α) : IsRelCorefl r ↔ ∃ s, r
   · rw [isRelCorefl_iff]
     rintro ⟨s, rfl⟩ ⟨x, y⟩ ⟨(rfl : x = y), -⟩
     exact mem_one.mpr rfl
+
+instance (s : Set α) : IsRelCorefl (ofSet s) := (ofSet s).isRelCorefl_iff_eq_ofSet.mpr ⟨s, rfl⟩
 
 theorem rightEuclidean_iff : Relation.RightEuclidean (· ~[r] ·) ↔ star r * r ⊆ r :=
   ⟨fun ⟨h⟩ ⟨_, _⟩ ⟨_, hb, ha ⟩ ↦ h hb ha, fun h ↦ ⟨fun hb ha ↦ h ⟨_, hb, ha⟩⟩⟩
@@ -727,5 +844,16 @@ theorem ofSet_core_eq {s : Set α} :
     ofSet (r.core s) = rightResidual (star r) (ofSet s * ⊤) ⊓ 1 := by
   ext ⟨a, b⟩
   simp [mem_rightResidual, and_comm]
+
+theorem isWellFounded_iff : r.IsWellFounded ↔ IsRelWF r := by
+  constructor
+  · intro h s hs ⟨x, y⟩ hxy
+    induction y using h.induction with | _ y ih
+    obtain ⟨z, hxz, hzy⟩ := hs hxy
+    exact ih z hzy hxz
+  · intro h
+    refine ⟨Set.eq_univ_iff_forall (s := {x | Acc _ x}) |>.mp (ofSet_eq_id_iff.mp ?_)⟩
+    apply h.ind_corefl (ofSet {a | Acc (· ~[r] ·) a})
+    simpa [Set.subset_def, mem_rightResidual] using Acc.intro
 
 end SetRel
