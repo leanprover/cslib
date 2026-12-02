@@ -32,6 +32,7 @@ In general, most relational properties have RA equivalents, translating universa
 
 - [S. Givant, *Introduction to Relation Algebras: Relation Algebras, Volume 1*][Givant2017a],
 chapter 5.
+- [Doornbos et al, "A calculational approach to mathematical induction"][Doornbos1997]
 -/
 
 @[expose] public section
@@ -855,5 +856,8 @@ theorem isWellFounded_iff : r.IsWellFounded ↔ IsRelWF r := by
     refine ⟨Set.eq_univ_iff_forall (s := {x | Acc _ x}) |>.mp (ofSet_eq_id_iff.mp ?_)⟩
     apply h.ind_corefl (ofSet {a | Acc (· ~[r] ·) a})
     simpa [Set.subset_def, mem_rightResidual] using Acc.intro
+
+theorem terminating_iff : Relation.Terminating (· ~[r] ·) ↔ IsRelWF (star r) :=
+  r.inv.isWellFounded_iff
 
 end SetRel

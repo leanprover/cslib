@@ -214,6 +214,8 @@ theorem star_rightResidual {a b : α} :
   push star
   rfl
 
+-- TODO: the following 10 results hold for any multiplicative residual, see Mathlib PR #46713
+
 lemma leftResidual_mul_le {a b : α} : leftResidual a b * a ≤ b := le_leftResidual_iff.mp le_rfl
 
 lemma le_leftResidual_mul {a b : α} : a ≤ leftResidual b (a * b) := le_leftResidual_iff.mpr le_rfl
