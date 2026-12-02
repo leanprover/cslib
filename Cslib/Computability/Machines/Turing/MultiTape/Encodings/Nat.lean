@@ -62,7 +62,7 @@ theorem bitsSucc_encNat (n : ℕ) : bitsSucc (encNat n) = encNat (n + 1) := by
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
     · rcases eq_or_ne k 0 with rfl | hk <;> simp [*]
     · have := ih k (by lia)
-      simp_all [show 2 * k + 1 + 1 = 2 * (k + 1) by lia]
+      simpa [show 2 * k + 1 + 1 = 2 * (k + 1) by lia] using this
 
 /-! ### The predecessor on codes -/
 
@@ -119,7 +119,7 @@ private lemma evalFrom_succTransducer :
 private lemma eval_succTransducer (w : List Bool) :
     succTransducer.eval w = bitsSucc w := by
   change succTransducer.evalFrom true w = bitsSucc w
-  rw [evalFrom_succTransducer]; simp
+  simp [evalFrom_succTransducer]
 
 /-- `bitsSucc` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_bitsSucc :
