@@ -338,6 +338,51 @@ def Program.eval {gateCount : Nat}
       program.eval interpretation input gate := by
   simp [Program.eval]
 
+/-- Evaluate every gate in a program into a vector in a single pass. -/
+def Program.evalVector {gateCount : Nat}
+    (p : Program σ inputCount gateCount)
+    (i : Interpretation σ U)
+    (x : Fin inputCount → U) : Vector U gateCount :=
+  match p with
+  | .empty => #v[]
+  | .gate p line =>
+      let prior := p.evalVector i x
+      prior.push (line.eval i x fun k => prior[k])
+
+/-- Indexing into `Program.evalVector` agrees with `Program.eval`. -/
+@[simp] theorem Program.evalVector_getElem {gateCount : Nat}
+    (p : Program σ inputCount gateCount)
+    (i : Interpretation σ U)
+    (x : Fin inputCount → U)
+    (j : Fin gateCount) :
+    (p.evalVector i x)[j] = p.eval i x j := by
+  induction p with
+  | empty => exact j.elim0
+  | gate p line ih =>
+    cases j using Fin.lastCases with
+    | last =>
+      simp only [Program.evalVector, Fin.getElem_fin, Fin.val_last, Vector.getElem_push_eq,
+        Program.eval_gate_last]
+      congr 1
+      funext k
+      exact ih k
+    | cast j =>
+      simp only [Program.evalVector, Fin.getElem_fin, Fin.val_castSucc,
+        Vector.getElem_push_lt j.isLt, Program.eval_gate_castSucc]
+      exact ih j
+
+/-- Single-pass implementation of `Program.eval` used by compiled code via `@[csimp]`. -/
+def Program.evalFast {gateCount : Nat}
+    (p : Program σ inputCount gateCount)
+    (i : Interpretation σ U)
+    (x : Fin inputCount → U) : Fin gateCount → U :=
+  let vals := p.evalVector i x
+  fun j => vals[j]
+
+@[csimp] theorem Program.eval_eq_evalFast : @Program.eval = @Program.evalFast := by
+  funext σ inputCount U gateCount p i x j
+  exact (p.evalVector_getElem i x j).symm
+
 /-- Evaluating a program with relabeled inputs precomposes its input valuation. -/
 @[simp] theorem Program.eval_mapInputs {inputCount' : ℕ}
     (program : Program σ inputCount gateCount) (f : Fin inputCount → Fin inputCount')
@@ -357,6 +402,47 @@ def Program.depths {gateCount : Nat} (p : Program σ inputCount gateCount) : Fin
       let wireDepths := Wire.elim (fun _ => 0) prior
       Fin.lastCases (line.depth wireDepths) prior
 
+/-- Compute the depth of every gate in a program into a vector in a single pass. -/
+def Program.depthsVector {gateCount : Nat}
+    (p : Program σ inputCount gateCount) : Vector Nat gateCount :=
+  match p with
+  | .empty => #v[]
+  | .gate p line =>
+      let prior := p.depthsVector
+      let wireDepths := Wire.elim (fun _ => 0) fun k => prior[k]
+      prior.push (line.depth wireDepths)
+
+/-- Indexing into `Program.depthsVector` agrees with `Program.depths`. -/
+@[simp] theorem Program.depthsVector_getElem {gateCount : Nat}
+    (p : Program σ inputCount gateCount) (j : Fin gateCount) :
+    (p.depthsVector)[j] = p.depths j := by
+  induction p with
+  | empty => exact j.elim0
+  | gate p line ih =>
+    cases j using Fin.lastCases with
+    | last =>
+      simp only [Program.depthsVector, Fin.getElem_fin, Fin.val_last, Vector.getElem_push_eq,
+        Program.depths, Fin.lastCases_last]
+      congr 1
+      funext w
+      cases w with
+      | input _ => rfl
+      | gate k => exact ih k
+    | cast j =>
+      simp only [Program.depthsVector, Fin.getElem_fin, Fin.val_castSucc,
+        Vector.getElem_push_lt j.isLt, Program.depths, Fin.lastCases_castSucc]
+      exact ih j
+
+/-- Single-pass implementation of `Program.depths` used by compiled code via `@[csimp]`. -/
+def Program.depthsFast {gateCount : Nat}
+    (p : Program σ inputCount gateCount) : Fin gateCount → Nat :=
+  let ds := p.depthsVector
+  fun j => ds[j]
+
+@[csimp] theorem Program.depths_eq_depthsFast : @Program.depths = @Program.depthsFast := by
+  funext σ inputCount gateCount p j
+  exact (p.depthsVector_getElem j).symm
+
 /-- The depth of every input or gate wire in a program. -/
 def Program.wireDepths (p : Program σ inputCount gateCount) : Wire inputCount gateCount → Nat :=
   Wire.elim (fun _ => 0) p.depths
@@ -364,6 +450,15 @@ def Program.wireDepths (p : Program σ inputCount gateCount) : Wire inputCount g
 /-- The maximum depth of any gate in a program. -/
 def Program.depth (p : Program σ inputCount gateCount) : Nat :=
   Fin.foldl gateCount (fun depth k => max depth (p.depths k)) 0
+
+/-- Single-pass implementation of `Program.depth` used by compiled code via `@[csimp]`. -/
+def Program.depthFast (p : Program σ inputCount gateCount) : Nat :=
+  let ds := p.depthsVector
+  Fin.foldl gateCount (fun depth k => max depth ds[k]) 0
+
+@[csimp] theorem Program.depth_eq_depthFast : @Program.depth = @Program.depthFast := by
+  funext σ inputCount gateCount p
+  simp only [Program.depth, Program.depthFast, Program.depthsVector_getElem]
 
 /-- Evaluating a program commutes with a homomorphism. -/
 theorem Program.map_eval

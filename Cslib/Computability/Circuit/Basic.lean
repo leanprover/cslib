@@ -140,6 +140,22 @@ def Circuit.outputDepths (c : Circuit σ inputCount outputCount) : Fin outputCou
 def Circuit.depth (c : Circuit σ inputCount outputCount) : Nat :=
   Fin.foldl outputCount (fun depth k => max depth (c.outputDepths k)) 0
 
+/-- Single-pass implementation of `Circuit.depth` used by compiled code via `@[csimp]`. -/
+def Circuit.depthFast (c : Circuit σ inputCount outputCount) : Nat :=
+  let ds := c.program.depthsVector
+  Fin.foldl outputCount
+    (fun depth k => max depth (Wire.elim (fun _ => 0) (fun j => ds[j]) (c.outputs k))) 0
+
+@[csimp] theorem Circuit.depth_eq_depthFast : @Circuit.depth = @Circuit.depthFast := by
+  funext σ inputCount outputCount c
+  simp only [Circuit.depth, Circuit.depthFast, Circuit.outputDepths, Program.wireDepths,
+    Function.comp_apply]
+  congr 1
+  funext depth k
+  cases c.outputs k with
+  | input _ => rfl
+  | gate j => simp only [Wire.elim_gate, Program.depthsVector_getElem]
+
 @[simp] theorem Circuit.outputDepths_wiring (select : Fin outputCount → Fin inputCount) :
     (Circuit.wiring σ select).outputDepths = fun _ => 0 := rfl
 

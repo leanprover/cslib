@@ -174,4 +174,38 @@ example {σ : Signature} {n g : Nat} (line : Line σ n g) (h : σ.Arity line.op 
     exact (Fin.cast h j).elim0
   · exact line.depth_pos depths
 
+/-! ### Regression test for linear-time compiled `Program.eval` and `Program.depths` -/
+
+private inductive AddOp where
+  | add
+
+private abbrev addSignature : Signature where
+  Op := AddOp
+  Arity := fun _ => 2
+
+private def addInterpretation : Interpretation addSignature Nat
+  | .add, input => input 0 + input 1
+
+/-- Fibonacci DAG program: gate `0` adds inputs `0` and `1`, gate `1` adds input `1` and gate `0`,
+and gate `k + 2` adds gates `k` and `k + 1`. Every earlier gate is shared by two later gates. -/
+private def fibProgram : (n : Nat) → Program addSignature 2 (n + 2)
+  | 0 =>
+      let l0 : Line addSignature 2 0 :=
+        ⟨.add, Fin.cases (.input 0) fun _ => .input 1⟩
+      let l1 : Line addSignature 2 1 :=
+        ⟨.add, Fin.cases (.input 1) fun _ => .gate 0⟩
+      .gate (.gate .empty l0) l1
+  | n + 1 =>
+      let prev := fibProgram n
+      let lk : Line addSignature 2 (n + 2) :=
+        ⟨.add, Fin.cases (.gate ⟨n, by omega⟩) fun _ => .gate ⟨n + 1, by omega⟩⟩
+      .gate prev lk
+
+/-- info: (165580141, 40, 40) -/
+#guard_msgs in
+#eval
+  let p := fibProgram 38
+  let last : Fin 40 := ⟨39, by omega⟩
+  (p.eval addInterpretation (Fin.cases 0 fun _ => 1) last, p.depths last, p.depth)
+
 end CslibTests.Circuits
