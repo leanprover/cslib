@@ -100,6 +100,9 @@ instance instIsRelCoreflMap [One α] [LE α] [One β] [LE β] (F : Type*) [FunLi
     IsRelCorefl (f a) where
   le_one := map_one f ▸ RelHomClass.map_rel f (le_one_of_corefl a)
 
+/-- Well-founded elements of a relation algebra. -/
+def IsRelWF [Mul α] [LE α] [Bot α] (a : α) : Prop := ∀ b, b ≤ b * a → b ≤ ⊥
+
 variable [RelationAlgebra α]
 
 /-! ### Reflexive elements -/
@@ -245,11 +248,17 @@ lemma transGen_mul_transGen_eq (a : α) : transGen a * transGen a = transGen a *
     exact sup_le le_rfl (mul_le_mul_left (transGen_mul_self_le a) _)
   · simp [mul_sSup]
 
-lemma self_transGen_comm (a : α) : a * transGen a = transGen a * a := by
-  apply (transGenStep a).lfp_induction (p := (fun b ↦ a * b = b * a))
-  · intro b hb _
-    simp [mul_sup, sup_mul, ← mul_assoc, hb]
+lemma _root_.Commute.transGen_right (h : Commute a b) : Commute a (transGen b) := by
+  refine (transGenStep b).lfp_induction (p := (fun c ↦ a * c = c * a ∧ b * c = c * b)) ?_ ?_ |>.1
+  · simp [transGenStep_coe, mul_sup, sup_mul]
+    grind
   · simp +contextual [mul_sSup, sSup_mul]
+
+lemma _root_.Commute.transGen_transGen (h : Commute a b) : Commute (transGen a) (transGen b) :=
+  h.symm.transGen_right.symm.transGen_right
+
+lemma self_transGen_commute (a : α) : Commute a (transGen a) :=
+  (Commute.refl a).transGen_right
 
 lemma transGen_le [IsRelTrans b] : transGen a ≤ b ↔ a ≤ b := by
   refine ⟨le_transGen a |>.trans, fun h ↦ ?_⟩
@@ -260,7 +269,7 @@ instance : IsRelTrans (transGen a) where
   mul_self_le := (transGen_mul_transGen_eq a).le.trans (transGen_mul_self_le a)
 
 lemma self_mul_transGen_le (a : α) : a * transGen a ≤ transGen a :=
-  (self_transGen_comm a).le.trans (transGen_mul_self_le a)
+  (self_transGen_commute a).le.trans (transGen_mul_self_le a)
 
 @[gcongr] lemma transGen_mono (h : a ≤ b) : transGen a ≤ transGen b :=
   transGen_le.mpr (h.trans <| le_transGen b)
@@ -546,9 +555,6 @@ lemma relCod_eq_one_iff : relCod a = 1 ↔ ⊤ * a = ⊤ := by
     relCod (transGen a) = relCod a := by
   rw [← relDom_star, star_transGen, relDom_transGen, relDom_star]
 
-/-- Well-founded elements of a relation algebra. -/
-def IsRelWF (a : α) : Prop := ∀ b, b ≤ b * a → b ≤ ⊥
-
 /-- Equivalent conditions for well-foundedness in a relation algebra. Each comes in a dual forms,
 the first analogous to `wellFounded_iff_isEmpty_descending_chain`, and the other an induction
 principle. Of each form, there is a plain statement for all relations, a restriction to "ideal
@@ -625,11 +631,13 @@ alias ⟨IsRelWF.ind_corefl, _⟩ := isRelWF_iff_ind_corefl
 lemma IsRelWF.anti (hy : IsRelWF b) (h : a ≤ b) : IsRelWF a :=
   fun c hc ↦ hy c <| hc.trans <| mul_le_mul_right h c
 
+lemma IsRelWF.of_mul_self_le_mul (ha : IsRelWF b) (h : a * a ≤ a * b) : IsRelWF a := by
+  intro c hc
+  refine hc.trans (ha _ ?_)
+  grw [hc, mul_assoc, h, mul_assoc]
+
 protected lemma IsRelWF.transGen {α : Type*} [CompleteRelationAlgebra α] {a : α} (h : IsRelWF a) :
-    IsRelWF (transGen a) := by
-  intro y hy
-  refine hy.trans (h _ ?_)
-  grw [hy, mul_assoc, mul_assoc, transGen_mul_transGen_eq]
+    IsRelWF (transGen a) := h.of_mul_self_le_mul (transGen_mul_transGen_eq a).le
 
 theorem isRelWF_transGen_iff {α : Type*} [CompleteRelationAlgebra α] (a : α) :
   IsRelWF (transGen a) ↔ IsRelWF a := ⟨fun h ↦ h.anti <| le_transGen a, fun h ↦ h.transGen⟩

@@ -214,7 +214,7 @@ theorem star_rightResidual {a b : α} :
   push star
   rfl
 
--- TODO: the following 10 results hold for any multiplicative residual, see Mathlib PR #46713
+-- TODO: the following 12 results hold for any multiplicative residual, see Mathlib PR #46713
 
 lemma leftResidual_mul_le {a b : α} : leftResidual a b * a ≤ b := le_leftResidual_iff.mp le_rfl
 
@@ -226,20 +226,26 @@ lemma le_rightResidual_mul {a b : α} : a ≤ rightResidual b (b * a) :=
   le_rightResidual_iff.mpr le_rfl
 
 @[gcongr]
-lemma leftResidual_mono_right {a b c : α} (h : b ≤ c) : leftResidual a b ≤ leftResidual a c := by
-  grw [leftResidual, h, leftResidual]
+theorem leftResidual_mono {a b c d : α} (hab : a ≤ b) (hcd : c ≤ d) :
+    leftResidual b c ≤ leftResidual a d := by
+  grw [leftResidual, leftResidual, hab, hcd]
 
 @[gcongr]
-lemma rightResidual_mono_right {a b c : α} (h : b ≤ c) : rightResidual a b ≤ rightResidual a c := by
-  grw [rightResidual, h, rightResidual]
+theorem rightResidual_mono {a b c d : α} (hab : a ≤ b) (hcd : c ≤ d) :
+    rightResidual b c ≤ rightResidual a d := by
+  grw [rightResidual, rightResidual, hab, hcd]
 
-@[gcongr]
-lemma leftResidual_anti_left {a b c : α} (h : a ≤ b) : leftResidual b c ≤ leftResidual a c := by
-  grw [leftResidual, ← h, leftResidual]
+lemma leftResidual_mono_right {a b c : α} (h : b ≤ c) : leftResidual a b ≤ leftResidual a c :=
+  leftResidual_mono le_rfl h
 
-@[gcongr]
-lemma rightResidual_anti_left {a b c : α} (h : a ≤ b) : rightResidual b c ≤ rightResidual a c := by
-  grw [rightResidual, ← h, rightResidual]
+lemma rightResidual_mono_right {a b c : α} (h : b ≤ c) : rightResidual a b ≤ rightResidual a c :=
+  rightResidual_mono le_rfl h
+
+lemma leftResidual_anti_left {a b c : α} (h : a ≤ b) : leftResidual b c ≤ leftResidual a c :=
+  leftResidual_mono h le_rfl
+
+lemma rightResidual_anti_left {a b c : α} (h : a ≤ b) : rightResidual b c ≤ rightResidual a c :=
+  rightResidual_mono h le_rfl
 
 lemma leftResidual_one (a : α) : leftResidual 1 a = a :=
   eq_of_forall_le_iff <| by simp [le_leftResidual_iff]
