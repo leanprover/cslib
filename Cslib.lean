@@ -216,6 +216,7 @@ public import Cslib.Foundations.RelationAlgebra.Group
 public import Cslib.Foundations.RelationAlgebra.Hom
 public import Cslib.Foundations.RelationAlgebra.Integral
 public import Cslib.Foundations.RelationAlgebra.IntegralAtomStructure
+public import Cslib.Foundations.RelationAlgebra.IntegralCycles
 public import Cslib.Foundations.RelationAlgebra.Pi
 public import Cslib.Foundations.RelationAlgebra.Relativization
 public import Cslib.Foundations.RelationAlgebra.Representation
@@ -290,8 +291,10 @@ public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.MultiSubst
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.Properties
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.StandardReduction
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.StrongNorm
+public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquiv
+public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquivVariants
 public import Cslib.Languages.LambdaCalculus.Named.Untyped.Basic
-public import Cslib.Languages.LambdaCalculus.Named.Untyped.Properties
+public import Cslib.Languages.LambdaCalculus.Named.Untyped.Rename
 public import Cslib.Languages.Mech.Choreography.Basic
 public import Cslib.Languages.Mech.Common.Basic
 public import Cslib.Languages.Mech.Common.Expr.Basic
