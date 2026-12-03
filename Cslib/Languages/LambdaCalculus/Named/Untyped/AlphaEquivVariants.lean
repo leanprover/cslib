@@ -199,7 +199,7 @@ lemma alphaEquiv_of_alphaEquivP1 {m n : Term Var} (h : AlphaEquivP1 m n) : m =α
       _ =α ((m.swap a u).abs u) := AlphaEquiv.abs_swap (by grind [vars_eq_fv_union_bv])
       _ =α ((m'.swap b u).abs u) := ih.abs_congr
       _ =α _ := (AlphaEquiv.abs_swap (by grind [vars_eq_fv_union_bv])).symm
-  | app _ _ ih1 ih2 => exact AlphaEquiv.app ih1 ih2
+  | app _ _ ih1 ih2 => exact .app ih1 ih2
 
 /-- **Theorem 4.2** [Crole2012]: `∼p` and `∼¹p` are the same relation. -/
 theorem alphaEquiv_iff_alphaEquivP1 (m n : Term Var) : m =α n ↔ AlphaEquivP1 m n :=

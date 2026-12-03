@@ -61,9 +61,9 @@ example : (abs x (abs y (app (var x) (var y)))) =α (abs y (abs x (app (var y) (
 weakened to "the new atom differs from the two binders". -/
 private inductive AlphaEquivP2 : Term ℕ → Term ℕ → Prop where
   | var {x : ℕ} : AlphaEquivP2 (var x) (var x)
-  | abs {y x1 x2 : ℕ} {m1 m2} :
-    y ∉ ({x1, x2} : Finset ℕ) →
-    AlphaEquivP2 (m1.swap x1 y) (m2.swap x2 y) →
+  | abs {u x1 x2 : ℕ} {m1 m2} :
+    u ∉ ({x1, x2} : Finset ℕ) →
+    AlphaEquivP2 (m1.swap x1 u) (m2.swap x2 u) →
     AlphaEquivP2 (abs x1 m1) (abs x2 m2)
   | app {m1 n1 m2 n2} :
     AlphaEquivP2 m1 n1 → AlphaEquivP2 m2 n2 → AlphaEquivP2 (app m1 m2) (app n1 n2)
@@ -71,8 +71,8 @@ private inductive AlphaEquivP2 : Term ℕ → Term ℕ → Prop where
 /-- `∼³p` from Proposition 4.3 [Crole2012]: `=α` with no side condition on the new atom. -/
 private inductive AlphaEquivP3 : Term ℕ → Term ℕ → Prop where
   | var {x : ℕ} : AlphaEquivP3 (var x) (var x)
-  | abs {y x1 x2 : ℕ} {m1 m2} :
-    AlphaEquivP3 (m1.swap x1 y) (m2.swap x2 y) →
+  | abs {u x1 x2 : ℕ} {m1 m2} :
+    AlphaEquivP3 (m1.swap x1 u) (m2.swap x2 u) →
     AlphaEquivP3 (abs x1 m1) (abs x2 m2)
   | app {m1 n1 m2 n2} :
     AlphaEquivP3 m1 n1 → AlphaEquivP3 m2 n2 → AlphaEquivP3 (app m1 m2) (app n1 n2)
@@ -82,7 +82,7 @@ left, it relates `λx. x z` and `λy. y x`. -/
 example : ¬ ∀ m n, AlphaEquivP2 m n ↔ m =α n := by
   intro h
   have hP2 : AlphaEquivP2 (abs x (app (var x) (var z))) (abs y (app (var y) (var x))) := by
-    refine .abs (y := z) (by decide) ?_
+    refine .abs (u := z) (by decide) ?_
     rw [show (app (var x) (var z)).swap x z = app (var z) (var x) by decide,
       show (app (var y) (var x)).swap y z = app (var z) (var x) by decide]
     exact .app .var .var
@@ -96,7 +96,7 @@ relates `λx. y x` and `λy. x y`. -/
 example : ¬ ∀ m n, AlphaEquivP3 m n ↔ m =α n := by
   intro h
   have hP3 : AlphaEquivP3 (abs x (app (var y) (var x))) (abs y (app (var x) (var y))) := by
-    refine .abs (y := y) ?_
+    refine .abs (u := y) ?_
     rw [show (app (var y) (var x)).swap x y = app (var x) (var y) by decide,
       show (app (var x) (var y)).swap y y = app (var x) (var y) by decide]
     exact .app .var .var
