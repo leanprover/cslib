@@ -131,6 +131,9 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Transducer
 public import Cslib.Computability.Machines.Turing.SingleTape.Defs
 public import Cslib.Computability.Machines.Turing.SingleTape.Deterministic
 public import Cslib.Computability.Machines.Turing.SingleTape.NonDeterministic
+public import Cslib.Computability.Machines.WordRAM.Defs
+public import Cslib.Computability.Machines.WordRAM.Execution
+public import Cslib.Computability.Machines.WordRAM.Operations
 public import Cslib.Computability.QueryComplexity.Defs
 public import Cslib.Computability.QueryComplexity.Measures
 public import Cslib.Computability.URM.Basic
