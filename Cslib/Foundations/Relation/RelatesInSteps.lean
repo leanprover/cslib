@@ -158,6 +158,17 @@ lemma RelatesInSteps.map {α α' : Type*}
   | tail t' t'' m _ hstep ih =>
     exact .tail (g _) (g t') (g t'') m ih (hg t' t'' hstep)
 
+/-- If `r` is right-unique (deterministic), then `RelatesInSteps r · · n` is right-unique. -/
+lemma RelatesInSteps.rightUnique (hr : Relator.RightUnique r) :
+    Relator.RightUnique fun a b => RelatesInSteps r a b n := by
+  intro a b₁ b₂ h₁ h₂
+  induction h₁ generalizing b₂ with
+  | refl => exact h₂.zero
+  | tail _ _ _ _ hstep ih =>
+    obtain ⟨c, h₂', hstep'⟩ := h₂.succ
+    obtain rfl := ih h₂'
+    exact hr hstep hstep'
+
 /-! ## Translating between `RelatesInSteps` and chains (`List.IsChainFromTo`) -/
 
 /-- If `b` is related to `a` via `r` in `n` steps, then there is an `r`-chain of `n + 1` elements
