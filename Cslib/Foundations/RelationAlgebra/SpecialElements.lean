@@ -615,7 +615,7 @@ lemma isRelWF_of_ind_ideal (h : ∀ b, b * ⊤ = b → rightResidual a b ≤ b �
   (isRelWF_tfae a).out 4 1 |>.mp h
 
 /-- For `SetRel`, the right-hand-side of the following equivalence unfolds to
-  `WellFounded.induction`, see the proof of `SetRel.isRelWF_iff`. -/
+  `WellFounded.induction`, see the proof of `SetRel.isWellFounded_iff`. -/
 lemma isRelWF_iff_ind_corefl :
     IsRelWF a ↔ ∀ (b : α) [IsRelCorefl b], rightResidual a (b * ⊤) ⊓ 1 ≤ b → b = 1 :=
   (isRelWF_tfae a).out 1 6
