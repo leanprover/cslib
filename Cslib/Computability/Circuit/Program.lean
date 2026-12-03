@@ -355,19 +355,19 @@ def Program.evalVector {gateCount : Nat}
     (i : Interpretation σ U)
     (x : Fin inputCount → U)
     (j : Fin gateCount) :
-    (p.evalVector i x)[j] = p.eval i x j := by
+    (p.evalVector i x)[j.val] = p.eval i x j := by
   induction p with
   | empty => exact j.elim0
   | gate p line ih =>
     cases j using Fin.lastCases with
     | last =>
-      simp only [Program.evalVector, Fin.getElem_fin, Fin.val_last, Vector.getElem_push_eq,
+      simp only [Program.evalVector, Fin.val_last, Vector.getElem_push_eq,
         Program.eval_gate_last]
       congr 1
       funext k
       exact ih k
     | cast j =>
-      simp only [Program.evalVector, Fin.getElem_fin, Fin.val_castSucc,
+      simp only [Program.evalVector, Fin.val_castSucc,
         Vector.getElem_push_lt j.isLt, Program.eval_gate_castSucc]
       exact ih j
 
@@ -415,13 +415,13 @@ def Program.depthsVector {gateCount : Nat}
 /-- Indexing into `Program.depthsVector` agrees with `Program.depths`. -/
 @[simp] theorem Program.depthsVector_getElem {gateCount : Nat}
     (p : Program σ inputCount gateCount) (j : Fin gateCount) :
-    (p.depthsVector)[j] = p.depths j := by
+    p.depthsVector[j.val] = p.depths j := by
   induction p with
   | empty => exact j.elim0
   | gate p line ih =>
     cases j using Fin.lastCases with
     | last =>
-      simp only [Program.depthsVector, Fin.getElem_fin, Fin.val_last, Vector.getElem_push_eq,
+      simp only [Program.depthsVector, Fin.val_last, Vector.getElem_push_eq,
         Program.depths, Fin.lastCases_last]
       congr 1
       funext w
@@ -429,7 +429,7 @@ def Program.depthsVector {gateCount : Nat}
       | input _ => rfl
       | gate k => exact ih k
     | cast j =>
-      simp only [Program.depthsVector, Fin.getElem_fin, Fin.val_castSucc,
+      simp only [Program.depthsVector, Fin.val_castSucc,
         Vector.getElem_push_lt j.isLt, Program.depths, Fin.lastCases_castSucc]
       exact ih j
 
@@ -458,7 +458,7 @@ def Program.depthFast (p : Program σ inputCount gateCount) : Nat :=
 
 @[csimp] theorem Program.depth_eq_depthFast : @Program.depth = @Program.depthFast := by
   funext σ inputCount gateCount p
-  simp only [Program.depth, Program.depthFast, Program.depthsVector_getElem]
+  simp only [Program.depth, Program.depthFast, Fin.getElem_fin, Program.depthsVector_getElem]
 
 /-- Evaluating a program commutes with a homomorphism. -/
 theorem Program.map_eval

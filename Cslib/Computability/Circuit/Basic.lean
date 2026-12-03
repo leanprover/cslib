@@ -154,7 +154,7 @@ def Circuit.depthFast (c : Circuit σ inputCount outputCount) : Nat :=
   funext depth k
   cases c.outputs k with
   | input _ => rfl
-  | gate j => simp only [Wire.elim_gate, Program.depthsVector_getElem]
+  | gate j => simp only [Wire.elim_gate, Fin.getElem_fin, Program.depthsVector_getElem]
 
 @[simp] theorem Circuit.outputDepths_wiring (select : Fin outputCount → Fin inputCount) :
     (Circuit.wiring σ select).outputDepths = fun _ => 0 := rfl
