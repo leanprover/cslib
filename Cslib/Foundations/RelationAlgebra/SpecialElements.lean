@@ -240,13 +240,21 @@ lemma le_transGen (a : α) : a ≤ transGen a := by
 lemma transGen_mul_self_le (a : α) : transGen a * a ≤ transGen a :=
   le_sup_right.trans_eq (transGenStep a).map_lfp
 
+theorem mul_transGen_eq_mul_iff {a b : α} : a * transGen b = a * b ↔ a * b * b ≤ a * b := by
+  constructor <;> intro h
+  · grw [← h, mul_assoc, transGen_mul_self_le]
+  · refine le_antisymm ?_ (mul_le_mul_right (le_transGen b) a)
+    apply (transGenStep b).lfp_induction (p := (a * · ≤ a * b))
+    · intro c hc _
+      grw [transGenStep_coe, mul_sup, ← mul_assoc, hc, h, sup_idem]
+    · simp +contextual [mul_sSup]
+
 lemma transGen_mul_transGen_eq (a : α) : transGen a * transGen a = transGen a * a := by
-  refine le_antisymm ?_ (mul_le_mul_right (le_transGen a) _)
-  apply (transGenStep a).lfp_induction (p := (transGen a * · ≤ transGen a * a))
-  · intro b hb _
-    grw [transGenStep_coe, mul_sup, ← mul_assoc, hb]
-    exact sup_le le_rfl (mul_le_mul_left (transGen_mul_self_le a) _)
-  · simp [mul_sSup]
+  grw [mul_transGen_eq_mul_iff, transGen_mul_self_le]
+
+lemma transGen_mul_transGen_eq_mul_right_of_le {a b : α} (h : b ≤ transGen a) :
+    transGen a * transGen b = transGen a * b := by
+  nth_grw 1 [mul_transGen_eq_mul_iff, h, transGen_mul_transGen_eq, transGen_mul_self_le]
 
 lemma _root_.Commute.transGen_right (h : Commute a b) : Commute a (transGen b) := by
   refine (transGenStep b).lfp_induction (p := (fun c ↦ a * c = c * a ∧ b * c = c * b)) ?_ ?_ |>.1
@@ -271,6 +279,23 @@ instance : IsRelTrans (transGen a) where
 lemma self_mul_transGen_le (a : α) : a * transGen a ≤ transGen a :=
   (self_transGen_commute a).le.trans (transGen_mul_self_le a)
 
+@[simp, push] lemma star_transGen (a : α) : star (transGen a) = transGen (star a) := by
+  suffices ∀ b, transGen (star b) ≤ star (transGen b) by
+    refine le_antisymm ?_ (this a)
+    nth_grw 1 [← star_star a, this (star a), star_star]
+  intro b
+  grw [transGen_le, le_transGen b]
+
+theorem transGen_mul_eq_mul_iff {a b : α} : transGen a * b = a * b ↔ a * a * b ≤ a * b := by
+  rw [← star_inj, ← star_le_star_iff]
+  simpa [← mul_assoc] using mul_transGen_eq_mul_iff
+
+lemma transGen_mul_transGen_eq_mul_left_of_le {a b : α} (h : a ≤ transGen b) :
+    transGen a * transGen b = a * transGen b := star_injective <| by
+  push star
+  apply transGen_mul_transGen_eq_mul_right_of_le
+  grw [h, star_transGen]
+
 @[gcongr] lemma transGen_mono (h : a ≤ b) : transGen a ≤ transGen b :=
   transGen_le.mpr (h.trans <| le_transGen b)
 
@@ -280,13 +305,6 @@ lemma transGen_eq_self_iff : transGen a = a ↔ IsRelTrans a := by
 
 lemma transGen_of_trans (a : α) [IsRelTrans a] : transGen a = a :=
   transGen_eq_self_iff.mpr inferInstance
-
-@[simp, push] lemma star_transGen (a : α) : star (transGen a) = transGen (star a) := by
-  suffices ∀ b, transGen (star b) ≤ star (transGen b) by
-    refine le_antisymm ?_ (this a)
-    nth_grw 1 [← star_star a, this (star a), star_star]
-  intro b
-  grw [transGen_le, le_transGen b]
 
 lemma transGen_eq_sup (a : α) : transGen a = a ⊔ transGen a * a :=
   (transGenStep a).map_lfp.symm
