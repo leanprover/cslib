@@ -174,7 +174,7 @@ example {σ : Signature} {n g : Nat} (line : Line σ n g) (h : σ.Arity line.op 
     exact (Fin.cast h j).elim0
   · exact line.depth_pos depths
 
-/-! ### Regression test for linear-time compiled `Program.eval` and `Program.depths` -/
+/-! ### Compiled evaluation of shared gates -/
 
 private inductive AddOp where
   | add
@@ -207,5 +207,27 @@ private def fibProgram : (n : Nat) → Program addSignature 2 (n + 2)
   let p := fibProgram 38
   let last : Fin 40 := ⟨39, by omega⟩
   (p.eval addInterpretation (Fin.cases 0 fun _ => 1) last, p.depths last, p.depth)
+
+private def readTracedOutputs (c : Circuit addSignature 2 4) : List Nat :=
+  let tracedAdd : Interpretation addSignature Nat := fun op args =>
+    dbgTrace "add" fun _ => addInterpretation op args
+  List.ofFn (c.eval tracedAdd (Fin.cases 0 fun _ => 1))
+
+-- Four outputs read the same gate. Each gate is evaluated once.
+/--
+info: add
+add
+add
+add
+---
+info: [5, 5, 5, 5]
+-/
+#guard_msgs in
+#eval readTracedOutputs ⟨fibProgram 2, fun _ => .gate 3⟩
+
+-- Direct inputs can be read without forcing any gates.
+/-- info: [1, 1, 1, 1] -/
+#guard_msgs in
+#eval readTracedOutputs ⟨fibProgram 2, fun _ => .input 1⟩
 
 end CslibTests.Circuits

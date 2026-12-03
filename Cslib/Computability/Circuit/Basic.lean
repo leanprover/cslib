@@ -133,28 +133,14 @@ instance Circuit.instDecidableFanInAtMost
     (r : Nat) : (Circuit.wiring σ select).FanInAtMost r := trivial
 
 /-- The depth of every designated output wire in a circuit. -/
-def Circuit.outputDepths (c : Circuit σ inputCount outputCount) : Fin outputCount → Nat :=
+@[macro_inline] def Circuit.outputDepths (c : Circuit σ inputCount outputCount) :
+    Fin outputCount → Nat :=
   c.program.wireDepths ∘ c.outputs
 
 /-- The maximum depth of a designated output wire in a circuit. -/
 def Circuit.depth (c : Circuit σ inputCount outputCount) : Nat :=
-  Fin.foldl outputCount (fun depth k => max depth (c.outputDepths k)) 0
-
-/-- Single-pass implementation of `Circuit.depth` used by compiled code via `@[csimp]`. -/
-def Circuit.depthFast (c : Circuit σ inputCount outputCount) : Nat :=
-  let ds := c.program.depthsVector
-  Fin.foldl outputCount
-    (fun depth k => max depth (Wire.elim (fun _ => 0) (fun j => ds[j]) (c.outputs k))) 0
-
-@[csimp] theorem Circuit.depth_eq_depthFast : @Circuit.depth = @Circuit.depthFast := by
-  funext σ inputCount outputCount c
-  simp only [Circuit.depth, Circuit.depthFast, Circuit.outputDepths, Program.wireDepths,
-    Function.comp_apply]
-  congr 1
-  funext depth k
-  cases c.outputs k with
-  | input _ => rfl
-  | gate j => simp only [Wire.elim_gate, Fin.getElem_fin, Program.depthsVector_getElem]
+  let depths := c.outputDepths
+  Fin.foldl outputCount (fun depth k => max depth (depths k)) 0
 
 @[simp] theorem Circuit.outputDepths_wiring (select : Fin outputCount → Fin inputCount) :
     (Circuit.wiring σ select).outputDepths = fun _ => 0 := rfl
@@ -169,7 +155,7 @@ def Circuit.depthFast (c : Circuit σ inputCount outputCount) : Nat :=
   | succ outputCount ih => simpa only [Fin.foldl_succ] using ih
 
 /-- Read the designated output wires after evaluating the program. -/
-def Circuit.eval
+@[macro_inline] def Circuit.eval
     (c : Circuit σ inputCount outputCount)
     (i : Interpretation σ U)
     (x : Fin inputCount → U) : Fin outputCount → U :=
@@ -272,17 +258,19 @@ theorem Circuit.map_eval
   exact congrFun (c.program.map_trace h x) (c.outputs k)
 
 /-- All internal-gate values followed by the designated output values. -/
-def Circuit.computation
+@[macro_inline] def Circuit.computation
     (c : Circuit σ inputCount outputCount)
     (i : Interpretation σ U)
     (x : Fin inputCount → U) : Fin (c.size + outputCount) → U :=
-  Fin.addCases (c.program.eval i x) (c.eval i x)
+  let gates := c.program.eval i x
+  Fin.addCases gates (Wire.elim x gates ∘ c.outputs)
 
 /-- The input and internal-gate values followed by the designated outputs. -/
-def Circuit.trace
+@[macro_inline] def Circuit.trace
     (c : Circuit σ inputCount outputCount)
     (i : Interpretation σ U)
     (x : Fin inputCount → U) : Fin (inputCount + c.size + outputCount) → U :=
-  Fin.addCases (Fin.addCases x (c.program.eval i x)) (c.eval i x)
+  let gates := c.program.eval i x
+  Fin.addCases (Fin.addCases x gates) (Wire.elim x gates ∘ c.outputs)
 
 end Cslib.Circuits
