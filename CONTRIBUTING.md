@@ -82,9 +82,8 @@ parenthetical containing what area of the library the PR is working on.
 
 ## Pull Request Labels
 
-Anyone can add a label to a PR by commenting. For instance, write `awaiting-author` on its own line
-will add this label, or writing `-awaiting-author` will remove it. Any of [these labels](/.github/workflows/labels-from-comment.yml)
-are supported.
+Anyone can add a label to a PR by commenting. For instance, writing `awaiting-author` on its own line
+will add this label, or `-awaiting-author` will remove it. Any of [these labels](/.github/workflows/labels-from-comment.yml) are supported.
 
 ## Testing
 
