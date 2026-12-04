@@ -31,13 +31,13 @@ it must not occur in the term at all, or it must only be *fresh*, that is, not o
   in the abstraction; `∼r#` weakens this to freshness.
 
 A weaker side condition can only relate more terms, so `∼p ⊆ ∼p#`, `∼p ⊆ ∼¹p` and `∼r ⊆ ∼r#`
-are clear. That all five coincide is Section 4 of [Crole2012]. This file proves Theorem 4.1 and
-states the remaining equalities as `theorem_wanted`.
+are clear. That all five coincide is Section 4 of [Crole2012]. This file proves Theorems 4.1 and
+4.2 and states the remaining equalities as `theorem_wanted`.
 
 ## Main results
 
 * `alphaEquiv_iff_alphaEquivPFresh`: Theorem 4.1 of [Crole2012], `∼p = ∼p#`
-* `alphaEquiv_iff_alphaEquivP1`: Theorem 4.2 of [Crole2012], `∼p = ∼¹p` (wanted)
+* `alphaEquiv_iff_alphaEquivP1`: Theorem 4.2 of [Crole2012], `∼p = ∼¹p`
 * `alphaEquiv_iff_alphaEquivR`: Theorem 4.4 of [Crole2012], `∼p = ∼r` (wanted)
 * `alphaEquiv_iff_alphaEquivRFresh`: Theorem 4.5 of [Crole2012], `∼p = ∼r#` (wanted)
 * `alphaEquivR_iff_alphaEquivRFresh`: Theorem 4.6 of [Crole2012], `∼r = ∼r#` (wanted)
@@ -177,8 +177,33 @@ lemma alphaEquiv_of_alphaEquivPFresh {m n : Term Var} (h : AlphaEquivPFresh m n)
 theorem alphaEquiv_iff_alphaEquivPFresh (m n : Term Var) : m =α n ↔ AlphaEquivPFresh m n :=
   ⟨alphaEquivPFresh_of_alphaEquiv, alphaEquiv_of_alphaEquivPFresh⟩
 
+omit [HasFresh Var] in
+/-- `∼p` is contained in `∼¹p`: the side condition of `pi1` is part of that of `pi`. -/
+lemma alphaEquivP1_of_alphaEquiv {m n : Term Var} (h : m =α n) : AlphaEquivP1 m n := by
+  induction h with
+  | var => exact .var
+  | abs hy _ ih => exact .abs (by grind) ih
+  | app _ _ ih1 ih2 => exact .app ih1 ih2
+
+/-- The converse direction: since the witness `u` of the rule `pi1` does not occur in the bodies,
+renaming to it is swapping, and each abstraction is α-equivalent to its body swapped to `u`, by
+Lemma 6.2 part 2 [Crole2012]. This also covers the case that `u` is one of the binders, which
+Crole treats separately with Lemmas 6.1 and 6.2 part 1. -/
+lemma alphaEquiv_of_alphaEquivP1 {m n : Term Var} (h : AlphaEquivP1 m n) : m =α n := by
+  induction h with
+  | var => exact .var
+  | @abs u a b m m' hu _ ih =>
+    rw [← swap_eq_rename_of_notMem_vars (by grind),
+      ← swap_eq_rename_of_notMem_vars (by grind)] at ih
+    calc
+      _ =α ((m.swap a u).abs u) := AlphaEquiv.abs_swap (by grind [vars_eq_fv_union_bv])
+      _ =α ((m'.swap b u).abs u) := ih.abs_congr
+      _ =α _ := (AlphaEquiv.abs_swap (by grind [vars_eq_fv_union_bv])).symm
+  | app _ _ ih1 ih2 => exact .app ih1 ih2
+
 /-- **Theorem 4.2** [Crole2012]: `∼p` and `∼¹p` are the same relation. -/
-theorem_wanted alphaEquiv_iff_alphaEquivP1 (m n : Term Var) : m =α n ↔ AlphaEquivP1 m n
+theorem alphaEquiv_iff_alphaEquivP1 (m n : Term Var) : m =α n ↔ AlphaEquivP1 m n :=
+  ⟨alphaEquivP1_of_alphaEquiv, alphaEquiv_of_alphaEquivP1⟩
 
 /-- **Theorem 4.4** [Crole2012]: `∼p` and `∼r` are the same relation. -/
 theorem_wanted alphaEquiv_iff_alphaEquivR (m n : Term Var) : m =α n ↔ AlphaEquivR m n
