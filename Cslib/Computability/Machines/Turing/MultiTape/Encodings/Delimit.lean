@@ -36,6 +36,9 @@ and `undelimitAll`.
 * `Turing.MultiTapeTM.computableInTimeAndSpace_undelimit` and
   `Turing.MultiTapeTM.computableInTimeAndSpace_undelimitOr` bound the cost of decoding the first
   word, with a configurable default on empty input for `undelimitOr`.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.undelimit` and
+  `Turing.MultiTapeTM.ComputableInTimeAndSpace.dropDelimited`: applying `undelimit` or
+  `dropDelimited` to the output of a computable function does not change the bounds.
 * `Turing.MultiTapeTM.computableInTimeAndSpace_dropDelimited` bounds the cost of copying the
   suffix after the first codeword.
 * `Turing.MultiTapeTM.computableInTimeAndSpace_undelimitAll` bounds the cost of decoding all
@@ -171,6 +174,21 @@ theorem computableInTimeAndSpace_undelimit :
     ComputableInTimeAndSpaceOfLength undelimit encBits encBits (2 * · + 1) 0 := by
   simpa using computableInTimeAndSpace_undelimitOr []
 
+/-- Extracting the word whose delimited code starts the output of a computable function does not
+change the bounds: the output is piped through the transducer for `undelimit`. The resulting
+function and its encoding are specified by `henc`. -/
+theorem ComputableInTimeAndSpace.undelimit {α β γ : Type*} {f : α → β} {f' : α → γ}
+    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
+    (h : ComputableInTimeAndSpace f encIn encOut t s)
+    (henc : ∀ a, undelimit (encOut (f a)) = encOut' (f' a)) :
+    ComputableInTimeAndSpace f' encIn encOut' t s :=
+  (h.transduceOutput (undelimitTransducer []) (m := 1) (l := 0)
+    (fun q b => by cases q <;> simp [undelimitTransducer])
+    (fun q => by cases q <;> simp [undelimitTransducer])
+    fun a => by
+      rw [← henc a, ← undelimitOr_nil_left]
+      exact congrFun₂ (evalFrom_undelimit []) _ _).mono (fun _ => by simp) fun _ => le_rfl
+
 /-! ### What follows the first delimited code -/
 
 /-- About to skip a tag, about to skip a data bit, or copying what follows the delimiter. -/
@@ -211,6 +229,21 @@ theorem computableInTimeAndSpace_dropDelimited :
   (computableInTimeAndSpace_of_sequential dropDelimitedTransducer dropDelimited
     (fun w => congrFun₂ evalFrom_dropDelimited _ w)).mono
     (fun _ => by simp only [encBits_apply, id_eq]; lia [length_dropDelimited_le]) fun _ => le_rfl
+
+/-- Dropping the delimited code that starts the output of a computable function does not change
+the bounds: the output is piped through the transducer for `dropDelimited`. The resulting function
+and its encoding are specified by `henc`. -/
+theorem ComputableInTimeAndSpace.dropDelimited {α β γ : Type*} {f : α → β} {f' : α → γ}
+    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
+    (h : ComputableInTimeAndSpace f encIn encOut t s)
+    (henc : ∀ a, dropDelimited (encOut (f a)) = encOut' (f' a)) :
+    ComputableInTimeAndSpace f' encIn encOut' t s :=
+  (h.transduceOutput dropDelimitedTransducer.toSubsequential (m := 1) (l := 0)
+    (fun q b => by cases q <;> simp [dropDelimitedTransducer])
+    (fun q => by simp)
+    fun a => by
+      rw [← henc a]
+      exact congrFun₂ evalFrom_dropDelimited _ _).mono (fun _ => by simp) fun _ => le_rfl
 
 /-! ### All delimited codes -/
 

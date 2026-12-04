@@ -29,6 +29,19 @@ example : ComputableInTimeAndSpace (fun x : ℕ ⊕ Bool => (x.isLeft, x.swap)) 
   (computableInTimeAndSpace_sum_isLeft.prod_mk computableInTimeAndSpace_sum_swap).mono
     (fun _ => by lia) fun _ => by simp
 
+-- Reversing a quintuple: every component is reached by projections, which do not add to the
+-- cost of the first one, and the four pairings account for the factor.
+example : ComputableInTimeAndSpaceOfLength
+    (fun x : ℕ × Bool × ℕ × Bool × ℕ => (x.2.2.2.2, x.2.2.2.1, x.2.2.1, x.2.1, x.1))
+    (encProd encNat (encProd encBool (encProd encNat (encProd encBool encNat))))
+    (encProd encNat (encProd encBool (encProd encNat (encProd encBool encNat))))
+    (34 * · + 33) 0 :=
+  have snd := computableInTimeAndSpace_prod_snd (enc₁ := encNat)
+    (enc₂ := encProd encBool (encProd encNat (encProd encBool encNat)))
+  (snd.prod_snd.prod_snd.prod_snd.prod_mk <| snd.prod_snd.prod_snd.prod_fst.prod_mk <|
+    snd.prod_snd.prod_fst.prod_mk <| snd.prod_fst.prod_mk computableInTimeAndSpace_prod_fst).mono
+    (fun _ => by lia) fun _ => by simp
+
 /-! ### Sums and options -/
 
 example : ComputableInTimeAndSpace (fun x : ℕ ⊕ Bool => (x.getLeft?, x.getRight?))

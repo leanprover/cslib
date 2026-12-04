@@ -23,6 +23,9 @@ is formed from two machines that compute its components from the same input.
   `Turing.MultiTapeTM.computableInTimeAndSpace_prod_snd`: the components of a pair.
 * `Turing.MultiTapeTM.computableInTimeAndSpace_sigma_fst`: the first component of a dependent
   pair.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.prod_fst`,
+  `Turing.MultiTapeTM.ComputableInTimeAndSpace.prod_snd`: the components of a computable pair,
+  within the bounds of the pair.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.prod_mk`: pairing two computable functions.
 -/
 
@@ -48,6 +51,18 @@ theorem computableInTimeAndSpace_prod_snd :
 theorem computableInTimeAndSpace_sigma_fst {δ : α → Type*} {encδ : ∀ a, δ a ↪ List Bool} :
     ComputableInTimeAndSpaceOfLength Sigma.fst (encSigma enc₁ encδ) enc₁ (2 * · + 1) 0 :=
   computableInTimeAndSpace_undelimit.of_realizes fun _ => by simp
+
+/-- The first component of a computable pair is computable within the same bounds. -/
+theorem ComputableInTimeAndSpace.prod_fst {f : γ → α × β} {encIn : γ ↪ List Bool} {t s : γ → ℕ}
+    (h : ComputableInTimeAndSpace f encIn (encProd enc₁ enc₂) t s) :
+    ComputableInTimeAndSpace (fun x => (f x).1) encIn enc₁ t s :=
+  h.undelimit fun _ => by simp
+
+/-- The second component of a computable pair is computable within the same bounds. -/
+theorem ComputableInTimeAndSpace.prod_snd {f : γ → α × β} {encIn : γ ↪ List Bool} {t s : γ → ℕ}
+    (h : ComputableInTimeAndSpace f encIn (encProd enc₁ enc₂) t s) :
+    ComputableInTimeAndSpace (fun x => (f x).2) encIn enc₂ t s :=
+  h.dropDelimited fun _ => by simp
 
 /-- Pairing two computable functions is computable in time `4 * t₁ + t₂ + 4` and space
 `3 * (s₁ + s₂)`: the first machine runs with its output delimited, the input is rewound, and the
