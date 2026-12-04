@@ -18,9 +18,6 @@ public import Cslib.Foundations.Relation.RelatesInSteps
 Defines the space used by a run path of a multi-tape Turing machine. Space usage counts the
 positions visited by each work-tape head along the path and sums over the tapes.
 
-`MultiTapeNTM.RunPath.InWindow` says that every head of a run path stays within the window
-`[-s, s]`, which bounds the space of the path.
-
 `MultiTapeNTM.RunsWithin` says that the machine runs from one configuration to another within a
 number of steps, every head staying within given cells. It is `Relation.RelatesWithinSteps` for
 the steps that stay within the cells, so runs compose by its lemmas.
@@ -122,12 +119,6 @@ lemma visitedByTapeHead_snoc (p : ntm.RunPath input) (c : Cfg k Symbol State inp
     visitedByTapeHead (p.snoc c h) i = insert (c.workTapePos i) (p.visitedByTapeHead i) := by
   ext z
   simp [RelSeries.mem_snoc, or_and_right, exists_or, eq_comm, or_comm]
-
-/-! ### Windows -/
-
-/-- Every head stays within the window `[-s, s]` along the path. -/
-def InWindow (p : ntm.RunPath input) (s : ℕ) : Prop :=
-  ∀ c ∈ p, ∀ i, c.workTapePos i ∈ window s
 
 /-! ### Mapped paths -/
 

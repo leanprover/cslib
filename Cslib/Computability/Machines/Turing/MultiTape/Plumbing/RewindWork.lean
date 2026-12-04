@@ -32,8 +32,7 @@ tape are then untouched by construction.
 * `Turing.MultiTapeTM.rewindWork`: the one-tape machine that rewinds its head to the start of its
   word.
 * `Turing.MultiTapeTM.transformsWithin_rewindWork`: its run from the initial state, with the head
-  staying within `[-1, p]`, and the special cases
-  `Turing.MultiTapeTM.transformsWithin_rewindWork_none` (nothing is written) and
+  staying within `[-1, p]`, and the special case
   `Turing.MultiTapeTM.transformsWithin_rewindWork_erase` (the whole word is erased).
 -/
 
@@ -141,14 +140,6 @@ public theorem transformsWithin_rewindWork (write : Option (Option Symbol))
       rw [hw, show z = (z.toNat : ℤ) by lia, tapeOfList_ofNat]
       exact (List.getElem?_eq_getElem (by lia)).trans_ne (Option.some_ne_none _))
     (by simp [hw]; rfl)
-
-/-- **Rewinding without writing** changes nothing but the position of the head. -/
-public theorem transformsWithin_rewindWork_none (ip : Fin (input.length + 2))
-    (t : ℤ → Option Symbol) (out : List Symbol) {w : List Symbol} (hw : t = tapeOfList w) {p : ℕ}
-    (hp : p ≤ w.length) :
-    (rewindWork Symbol).TransformsWithin ⟨ip, fun _ => t, fun _ => p, out⟩
-      ⟨ip, fun _ => t, fun _ => 0, out⟩ (p + 2) fun _ => Finset.Icc (-1) (p : ℤ) := by
-  simpa using transformsWithin_rewindWork none ip t out hw hp
 
 /-- **Rewinding while erasing** from the frontier of the word leaves the tape blank. -/
 public theorem transformsWithin_rewindWork_erase (ip : Fin (input.length + 2)) (w : List Symbol)
