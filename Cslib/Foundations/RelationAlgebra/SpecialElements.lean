@@ -240,14 +240,22 @@ lemma le_transGen (a : α) : a ≤ transGen a := by
 lemma transGen_mul_self_le (a : α) : transGen a * a ≤ transGen a :=
   le_sup_right.trans_eq (transGenStep a).map_lfp
 
+theorem transGen_induction (p : α → Prop) {a : α} (ha : p a)
+    (hstep : ∀ b, p b → b ≤ transGen a → p (b * a))
+    (hsup : ∀ s, (∀ b ∈ s, p b) → p (sSup s)) : p (transGen a) := by
+  refine (transGenStep a).lfp_induction ?_ hsup
+  intro b hb (hle : b ≤ transGen a)
+  rw [transGenStep_coe, ← sSup_pair]
+  apply hsup
+  simp [ha, hstep b hb hle]
+
 theorem mul_transGen_eq_mul_iff {a b : α} : a * transGen b = a * b ↔ a * b * b ≤ a * b := by
   constructor <;> intro h
   · grw [← h, mul_assoc, transGen_mul_self_le]
   · refine le_antisymm ?_ (mul_le_mul_right (le_transGen b) a)
-    apply (transGenStep b).lfp_induction (p := (a * · ≤ a * b))
-    · intro c hc _
-      grw [transGenStep_coe, mul_sup, ← mul_assoc, hc, h, sup_idem]
-    · simp +contextual [mul_sSup]
+    refine transGen_induction (a * · ≤ a * b) le_rfl ?_ (by simp [mul_sSup])
+    intro c hc  _
+    grw [← mul_assoc, hc, h]
 
 lemma transGen_mul_transGen_eq (a : α) : transGen a * transGen a = transGen a * a := by
   grw [mul_transGen_eq_mul_iff, transGen_mul_self_le]
@@ -257,9 +265,9 @@ lemma transGen_mul_transGen_eq_mul_right_of_le {a b : α} (h : b ≤ transGen a)
   nth_grw 1 [mul_transGen_eq_mul_iff, h, transGen_mul_transGen_eq, transGen_mul_self_le]
 
 lemma _root_.Commute.transGen_right (h : Commute a b) : Commute a (transGen b) := by
-  refine (transGenStep b).lfp_induction (p := (fun c ↦ a * c = c * a ∧ b * c = c * b)) ?_ ?_ |>.1
-  · simp [transGenStep_coe, mul_sup, sup_mul]
-    grind
+  apply transGen_induction (fun c ↦ a * c = c * a ∧ b * c = c * b) ?_ ?_ ?_ |>.1
+  · simpa
+  · grind
   · simp +contextual [mul_sSup, sSup_mul]
 
 lemma _root_.Commute.transGen_transGen (h : Commute a b) : Commute (transGen a) (transGen b) :=
@@ -342,6 +350,17 @@ lemma reflTransGen_le [IsRelRefl b] [IsRelTrans b] : reflTransGen a ≤ b ↔ a 
 instance : IsRelRefl (reflTransGen a) := inferInstanceAs <| IsRelRefl (reflGen _)
 
 instance : IsRelTrans (reflTransGen a) := inferInstanceAs <| IsRelTrans (reflGen _)
+
+theorem reflTransGen_induction (p : α → Prop) {a : α} (hone : p 1)
+    (hstep : ∀ b, p b → b ≤ reflTransGen a → p (b * a))
+    (hsup : ∀ s, (∀ b ∈ s, p b) → p (sSup s)) : p (reflTransGen a) := by
+  suffices p (transGen a) by
+    have := hsup {1, transGen a}
+    simp_all [reflTransGen, reflGen]
+  refine transGen_induction p ?_ ?_ hsup
+  · simpa using hstep 1 hone (one_le_of_refl _)
+  · intro b hb hle
+    exact hstep b hb (hle.trans <| le_reflGen _)
 
 @[gcongr] lemma reflTransGen_mono (h : a ≤ b) : reflTransGen a ≤ reflTransGen b := by
   grw [reflTransGen, reflTransGen, h]
