@@ -93,11 +93,10 @@ private lemma evalFrom_headCases (e : List Bool) (g : Bool → List Bool) (keep 
 /-- `headCases e g keep` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_headCases (e : List Bool) (g : Bool → List Bool)
     (keep : Bool → Bool) :
-    ComputableInTimeAndSpace (headCases e g keep) encBits encBits
-      (fun w => 2 * w.length + max e.length (max (g false).length (g true).length) + 1)
-      (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength (headCases e g keep) encBits encBits
+      (2 * · + max e.length (max (g false).length (g true).length) + 1) 0 :=
   (computableInTimeAndSpace_of_subsequential (headCasesTransducer e g keep)
     (headCases e g keep) fun w => congrFun₂ (evalFrom_headCases e g keep) _ w).mono
-    (fun _ => by lia [length_headCases_le]) fun _ => le_rfl
+    (fun _ => by simp only [encBits_apply, id_eq]; lia [length_headCases_le]) fun _ => le_rfl
 
 end Turing.MultiTapeTM

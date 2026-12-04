@@ -112,14 +112,6 @@ theorem evalFrom_unique {spec : State → List InSymbol → List OutSymbol}
   | nil => exact (hfinal q).symm
   | cons a w ih => rw [evalFrom, ih, hstep]
 
-/-- The output on `x ++ y` consists of the transition outputs on `x` and the output on `y` from
-the state reached after `x`. -/
-theorem evalFrom_append (q : State) (x y : List InSymbol) :
-    transducer.evalFrom q (x ++ y) =
-      transducer.toSequentialTransducer.toSubsequential.evalFrom q x ++
-        transducer.evalFrom (transducer.mtr q x) y := by
-  induction x generalizing q <;> simp_all [FLTS.mtr]
-
 /-- The output on a complete input word. -/
 abbrev eval (transducer : SubsequentialTransducer State InSymbol OutSymbol) :=
   transducer.evalFrom transducer.start
@@ -160,5 +152,20 @@ instance {InSymbol OutSymbol : Type v} :
   Translates transducer w out := transducer.eval w = out
 
 end SequentialTransducer
+
+namespace SubsequentialTransducer
+
+variable {State InSymbol OutSymbol : Type*}
+variable (transducer : SubsequentialTransducer State InSymbol OutSymbol)
+
+/-- The output on `x ++ y` consists of the transition outputs on `x` and the output on `y` from
+the state reached after `x`. -/
+theorem evalFrom_append (q : State) (x y : List InSymbol) :
+    transducer.evalFrom q (x ++ y) =
+      transducer.toSequentialTransducer.evalFrom q x ++
+        transducer.evalFrom (transducer.mtr q x) y := by
+  induction x generalizing q <;> simp_all [FLTS.mtr]
+
+end SubsequentialTransducer
 
 end Cslib.Automata

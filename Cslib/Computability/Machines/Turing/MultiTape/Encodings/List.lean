@@ -69,28 +69,28 @@ theorem ComputableInTimeAndSpace.list_singleton {f : γ → α} {t s : γ → �
 
 /-- The tail of a list is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_list_tail :
-    ComputableInTimeAndSpace (List.tail : List α → List α) (encList enc) (encList enc)
-      (fun l => 2 * (encList enc l).length + 1) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength (List.tail : List α → List α) (encList enc) (encList enc)
+      (2 * · + 1) 0 :=
   computableInTimeAndSpace_dropDelimited.of_realizes fun l => by cases l <;> simp
 
 /-- The head of a list with a fixed default `d` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_list_headD (d : α) :
-    ComputableInTimeAndSpace (List.headD · d : List α → α) (encList enc) enc
-      (fun l => 2 * (encList enc l).length + (enc d).length + 1) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength (List.headD · d : List α → α) (encList enc) enc
+      (2 * · + (enc d).length + 1) 0 :=
   (computableInTimeAndSpace_undelimitOr (enc d)).of_realizes fun l => by cases l <;> simp
 
 /-- The emptiness test is computable in constant time and zero space, since it is constant except
 on the empty list. -/
 theorem computableInTimeAndSpace_list_isEmpty :
-    ComputableInTimeAndSpace (List.isEmpty : List α → Bool) (encList enc) encBool
-      (fun _ => 4) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength (List.isEmpty : List α → Bool) (encList enc) encBool
+      (fun _ => 4) 0 :=
   (computableInTimeAndSpace_almostConstTime List.isEmpty {[]} [false]
     fun l hl => by cases l <;> simp_all).mono (fun _ => by simp [almostConstTime]) fun _ => le_rfl
 
 /-- Concatenating a list of lists is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_list_flatten :
-    ComputableInTimeAndSpace (List.flatten : List (List α) → List α) (encList (encList enc))
-      (encList enc) (fun l => 2 * (encList (encList enc) l).length + 1) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength (List.flatten : List (List α) → List α)
+      (encList (encList enc)) (encList enc) (2 * · + 1) 0 :=
   computableInTimeAndSpace_undelimitAll.of_realizes fun l => by induction l <;> simp [*]
 
 end Turing.MultiTapeTM

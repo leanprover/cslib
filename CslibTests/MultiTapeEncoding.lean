@@ -27,7 +27,7 @@ example : ComputableInTimeAndSpace (fun x : ℕ ⊕ Bool => (x.isLeft, x.swap)) 
     (encProd encBool (encSum encBool encNat))
     (fun x => 10 * (encSum encNat encBool x).length + 14) (fun _ => 0) :=
   (computableInTimeAndSpace_sum_isLeft.prod_mk computableInTimeAndSpace_sum_swap).mono
-    (fun _ => by lia) fun _ => by lia
+    (fun _ => by lia) fun _ => by simp
 
 /-! ### Sums and options -/
 
@@ -35,7 +35,7 @@ example : ComputableInTimeAndSpace (fun x : ℕ ⊕ Bool => (x.getLeft?, x.getRi
     (encSum encNat encBool) (encProd (encOption encNat) (encOption encBool))
     (fun x => 10 * (encSum encNat encBool x).length + 14) (fun _ => 0) :=
   (computableInTimeAndSpace_sum_getLeft?.prod_mk computableInTimeAndSpace_sum_getRight?).mono
-    (fun _ => by lia) fun _ => by lia
+    (fun _ => by lia) fun _ => by simp
 
 example : ComputableInTimeAndSpace (fun o : Option ℕ => (o.isSome, o.isNone)) (encOption encNat)
     (encProd encBool encBool) (fun _ => 29) (fun _ => 0) :=

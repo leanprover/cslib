@@ -36,20 +36,17 @@ variable {α β γ : Type*} {enc₁ : α ↪ List Bool} {enc₂ : β ↪ List Bo
 
 /-- The first projection is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_prod_fst :
-    ComputableInTimeAndSpace Prod.fst (encProd enc₁ enc₂) enc₁
-      (fun p => 2 * (encProd enc₁ enc₂ p).length + 1) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength Prod.fst (encProd enc₁ enc₂) enc₁ (2 * · + 1) 0 :=
   computableInTimeAndSpace_undelimit.of_realizes fun _ => by simp
 
 /-- The second projection is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_prod_snd :
-    ComputableInTimeAndSpace Prod.snd (encProd enc₁ enc₂) enc₂
-      (fun p => 2 * (encProd enc₁ enc₂ p).length + 1) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength Prod.snd (encProd enc₁ enc₂) enc₂ (2 * · + 1) 0 :=
   computableInTimeAndSpace_dropDelimited.of_realizes fun _ => by simp
 
 /-- The first component of a dependent pair is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_sigma_fst {δ : α → Type*} {encδ : ∀ a, δ a ↪ List Bool} :
-    ComputableInTimeAndSpace Sigma.fst (encSigma enc₁ encδ) enc₁
-      (fun x => 2 * (encSigma enc₁ encδ x).length + 1) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength Sigma.fst (encSigma enc₁ encδ) enc₁ (2 * · + 1) 0 :=
   computableInTimeAndSpace_undelimit.of_realizes fun _ => by simp
 
 /-- Pairing two computable functions is computable in time `4 * t₁ + t₂ + 4` and space

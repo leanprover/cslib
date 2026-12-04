@@ -105,17 +105,17 @@ private lemma evalFrom_delimit (w : List Bool) : delimitTransducer.evalFrom () w
 
 /-- Writing a delimited code is computable in linear time and zero work space. -/
 theorem computableInTimeAndSpace_delimit :
-    ComputableInTimeAndSpace delimit encBits encBits (fun w => 3 * w.length + 2) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength delimit encBits encBits (3 * · + 2) 0 :=
   (computableInTimeAndSpace_of_subsequential delimitTransducer delimit evalFrom_delimit).mono
-    (fun _ => by lia [length_delimit]) fun _ => le_rfl
+    (fun _ => by simp only [encBits_apply, id_eq]; lia [length_delimit]) fun _ => le_rfl
 
 /-- A function computable with some output encoding is computable with the delimited output
 encoding, in at most twice the time plus one step, and in the same space. -/
 theorem ComputableInTimeAndSpace.delimit {α β : Type*} {f : α → β} {encIn : α ↪ List Bool}
     {encOut : β ↪ List Bool} {t s : α → ℕ} (h : ComputableInTimeAndSpace f encIn encOut t s) :
     ComputableInTimeAndSpace f encIn (encDelimited encOut) (fun a => 2 * t a + 1) s :=
-  h.transduceOutput (g := id) delimitTransducer (m := 2) (l := 1) (by simp [delimitTransducer])
-    (by simp [delimitTransducer]) fun b => evalFrom_delimit _
+  h.transduceOutput delimitTransducer (m := 2) (l := 1) (by simp [delimitTransducer])
+    (by simp [delimitTransducer]) fun _ => evalFrom_delimit _
 
 /-! ### The word whose delimited code starts the input -/
 
@@ -161,16 +161,14 @@ private lemma evalFrom_undelimit (e : List Bool) :
 
 /-- `undelimitOr e` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_undelimitOr (e : List Bool) :
-    ComputableInTimeAndSpace (undelimitOr e) encBits encBits
-      (fun w => 2 * w.length + e.length + 1) (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength (undelimitOr e) encBits encBits (2 * · + e.length + 1) 0 :=
   (computableInTimeAndSpace_of_subsequential (undelimitTransducer e) (undelimitOr e)
     (fun w => congrFun₂ (evalFrom_undelimit e) _ w)).mono
-    (fun _ => by lia [length_undelimitOr_le]) fun _ => le_rfl
+    (fun _ => by simp only [encBits_apply, id_eq]; lia [length_undelimitOr_le]) fun _ => le_rfl
 
 /-- `undelimit` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_undelimit :
-    ComputableInTimeAndSpace undelimit encBits encBits (fun w => 2 * w.length + 1)
-      (fun _ => 0) := by
+    ComputableInTimeAndSpaceOfLength undelimit encBits encBits (2 * · + 1) 0 := by
   simpa using computableInTimeAndSpace_undelimitOr []
 
 /-! ### What follows the first delimited code -/
@@ -209,11 +207,10 @@ private lemma evalFrom_dropDelimited :
 
 /-- `dropDelimited` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_dropDelimited :
-    ComputableInTimeAndSpace dropDelimited encBits encBits (fun w => 2 * w.length + 1)
-      (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength dropDelimited encBits encBits (2 * · + 1) 0 :=
   (computableInTimeAndSpace_of_sequential dropDelimitedTransducer dropDelimited
     (fun w => congrFun₂ evalFrom_dropDelimited _ w)).mono
-    (fun _ => by lia [length_dropDelimited_le]) fun _ => le_rfl
+    (fun _ => by simp only [encBits_apply, id_eq]; lia [length_dropDelimited_le]) fun _ => le_rfl
 
 /-! ### All delimited codes -/
 
@@ -238,10 +235,9 @@ private lemma evalFrom_undelimitAll :
 
 /-- `undelimitAll` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_undelimitAll :
-    ComputableInTimeAndSpace undelimitAll encBits encBits (fun w => 2 * w.length + 1)
-      (fun _ => 0) :=
+    ComputableInTimeAndSpaceOfLength undelimitAll encBits encBits (2 * · + 1) 0 :=
   (computableInTimeAndSpace_of_sequential undelimitAllTransducer undelimitAll
     (fun w => congrFun₂ evalFrom_undelimitAll _ w)).mono
-    (fun _ => by lia [length_undelimitAll_le]) fun _ => le_rfl
+    (fun _ => by simp only [encBits_apply, id_eq]; lia [length_undelimitAll_le]) fun _ => le_rfl
 
 end Turing.MultiTapeTM

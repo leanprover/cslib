@@ -24,7 +24,8 @@ words, and this function realizes the function on values in the sense of `Cslib.
   on Boolean words computes every function realized by it, within the same bounds.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.of_realizes`: a function realized by a computable
   function on Boolean words is computable within the same bounds.
-* `Turing.MultiTapeTM.ComputableInTimeAndSpace.congr_out`: the output type and encoding of a
+* `Turing.MultiTapeTM.ComputesFunInTimeAndSpace.congr_out`,
+  `Turing.MultiTapeTM.ComputableInTimeAndSpace.congr_out`: the output type and encoding of a
   computable function can be replaced by ones that yield the same code words.
 * `Turing.MultiTapeTM.computableInTimeAndSpace_const`: constant functions are computable in
   constant time and zero space.
@@ -56,6 +57,16 @@ theorem ComputableInTimeAndSpace.of_realizes (hg : ComputableInTimeAndSpace g en
   obtain ⟨k, State, hfinite, tm, htm⟩ := hg
   exact ⟨k, State, hfinite, tm, htm.of_realizes h⟩
 
+/-- A machine that computes `f` computes every `f'` whose values have the same code words,
+possibly with another output type and encoding, within the same bounds. -/
+theorem ComputesFunInTimeAndSpace.congr_out {k : ℕ} {Symbol State : Type*}
+    {tm : MultiTapeTM k Symbol State} {encIn : α ↪ List Symbol} {encOut : β ↪ List Symbol}
+    {encOut' : γ ↪ List Symbol} {f : α → β} {f' : α → γ} {t s : α → ℕ}
+    (h : tm.ComputesFunInTimeAndSpace encIn encOut f t s)
+    (henc : ∀ a, encOut' (f' a) = encOut (f a)) :
+    tm.ComputesFunInTimeAndSpace encIn encOut' f' t s :=
+  fun a => by rw [henc a]; exact h a
+
 /-- If `f` is computable, then so is every `f'` whose values have the same code words, possibly
 with another output type and encoding, within the same bounds. -/
 theorem ComputableInTimeAndSpace.congr_out {f : α → β} {f' : α → γ} {encOut' : γ ↪ List Bool}
@@ -63,7 +74,7 @@ theorem ComputableInTimeAndSpace.congr_out {f : α → β} {f' : α → γ} {enc
     (henc : ∀ a, encOut' (f' a) = encOut (f a)) :
     ComputableInTimeAndSpace f' encIn encOut' t s := by
   obtain ⟨k, State, hfinite, tm, htm⟩ := h
-  exact ⟨k, State, hfinite, tm, fun a => by rw [henc a]; exact htm a⟩
+  exact ⟨k, State, hfinite, tm, htm.congr_out henc⟩
 
 /-- A constant function is computable in the length of the code of its value plus two steps, and
 in zero space, relative to every input encoding. -/
