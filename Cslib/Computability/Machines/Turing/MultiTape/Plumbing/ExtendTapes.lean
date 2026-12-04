@@ -34,7 +34,6 @@ maps to a run path of the larger machine.
 
 ## Main results
 
-* `Turing.MultiTapeTM.space_map_embedHom_le`: the space bound for a mapped path.
 * `Turing.MultiTapeNTM.TransformsWithin.extendTapes`: a transformation of some of the tapes, run
   inside the machine with extended tapes.
 * `Turing.MultiTapeTM.TransformsTapes.tapeEmb`: a one-tape specification, read on tape `i`.
@@ -160,17 +159,6 @@ agrees with the adapter defining `extendTapes`. -/
       refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> simp only [Action.apply, embed] <;>
         cases partialInv e l <;> simp
 
-section Space
-
-/-- **Space bound for a reindexed path.** The embedded tapes visit what the original path visits,
-while each of the remaining `k' - k` tapes never moves and contributes one cell. -/
-public lemma space_map_embedHom_le (tm : MultiTapeTM k Symbol State) (e : Fin k ↪ Fin k')
-    (extraTapes : Fin k' → ℤ → Option Symbol) (extraPos : Fin k' → ℤ) (p : tm.RunPath input) :
-    (p.map (embedHom tm e extraTapes extraPos)).space ≤ p.space + (k' - k) := by
-  simpa [Finset.card_compl] using p.space_map_le _ e (fun l => {extraPos l})
-    (fun c _ => embed_workTapePos_embed e c extraTapes extraPos)
-    fun c _ l hl => by simp [hl]
-
 /-- The tapes selected by `e`. -/
 @[expose, simps -fullyApplied]
 public def _root_.Turing.Tapes.restrict (e : Fin k ↪ Fin k') (d : Tapes k' Symbol input) :
@@ -199,8 +187,6 @@ public theorem _root_.Turing.MultiTapeNTM.TransformsWithin.extendTapes
       first | simp [f, hl, hD l hl] | (obtain ⟨j, rfl⟩ := hl; simp [f])
   rwa [hD', embedHom_apply, embed_eq_of_forall_embed e _ (fun _ => rfl) fun _ => rfl] at h'
 
-end Space
-
 /-! ### Placing a one-tape machine on a single work tape -/
 
 section OneTape
@@ -219,22 +205,6 @@ public lemma range_tapeEmb (i : Fin k) : Set.range (tapeEmb i) = {i} := by
   ext l
   simp [eq_comm]
 
-/-- Tape `i` is the image of the only tape of a one-tape machine, and no other tape is. -/
-@[simp]
-public lemma partialInv_tapeEmb (i l : Fin k) :
-    partialInv (tapeEmb i) l = if l = i then some 0 else none := by
-  split_ifs with h
-  · exact h ▸ partialInv_embed (tapeEmb i) 0
-  · exact partialInv_eq_none _ (by simp [h])
-
-/-- A one-tape configuration placed on tape `i` leaves every other tape as it was. -/
-public lemma embed_tapeEmb (i : Fin k) (cfg : Cfg 1 Symbol State input)
-    (tapes : Fin k → ℤ → Option Symbol) (heads : Fin k → ℤ) :
-    embed (tapeEmb i) cfg tapes heads =
-      ⟨cfg.state, cfg.inputPos, Function.update tapes i (cfg.workTapes 0),
-        Function.update heads i (cfg.workTapePos 0), cfg.output⟩ := by
-  refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> by_cases hl : l = i <;> simp [embed, hl]
-
 /-- **A one-tape specification on tape `i`.** A one-tape machine placed on tape `i` transforms the
 word on that tape as it did on its own tape and leaves every other word alone; each remaining tape
 costs one cell. -/
@@ -249,17 +219,16 @@ public theorem TransformsTapes.tapeEmb {tm : MultiTapeTM 1 Symbol State}
         ∃ v, Q input (fun _ => ws i) v emitted ∧ ws' = Function.update ws i (v 0))
       t (s + (k - 1)) := by
   intro input ws out hP
-  obtain ⟨v, emitted, hQ, p, hhead, hlast, htime, hspace⟩ := h input (fun _ => ws i) out hP
-  -- the path of the placed machine is the one-tape path, placed on tape `i`
-  have hplace (q : Option State) (v : Fin 1 → List Symbol) (o : List Symbol) :
-      embed (MultiTapeTM.tapeEmb i) (wordsCfg input q v o) (fun l => tapeOfList (ws l))
-        (fun _ => 0) = wordsCfg input q (Function.update ws i (v 0)) o := by
-    rw [embed_tapeEmb]
-    refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> by_cases hl : l = i <;> simp [hl, wordsCfg]
-  exact ⟨Function.update ws i (v 0), emitted, ⟨v, hQ, rfl⟩,
-    p.map (embedHom tm (MultiTapeTM.tapeEmb i) (fun l => tapeOfList (ws l)) fun _ => 0),
-    by simp [hhead, hplace], by simp [hlast, hplace], htime,
-    (space_map_embedHom_le ..).trans (Nat.add_le_add_right hspace _)⟩
+  obtain ⟨v, emitted, S, hQ, h0, hs, h⟩ := h input (fun _ => ws i) out hP
+  refine ⟨Function.update ws i (v 0), emitted, Function.update (fun _ => {0}) i (S 0),
+    ⟨v, hQ, rfl⟩, fun l => ?_, ?_, .extendTapes _ ?_ (fun l hl => ?_) fun l hl => ?_⟩
+  · by_cases hl : l = i <;> simp [hl, h0 0]
+  · simpa [Function.update_apply, apply_ite Finset.card, Finset.sum_ite, Finset.filter_ne',
+      Finset.filter_eq'] using hs
+  · rw [eq_const_of_unique v, eq_const_of_unique S] at h
+    simpa [Tapes.restrict, Tapes.words, ← Function.const_def] using h
+  · simp [Tapes.words, Function.update_of_ne (show l ≠ i by simpa using hl)]
+  · simp [Function.update_of_ne (show l ≠ i by simpa using hl)]
 
 end OneTape
 

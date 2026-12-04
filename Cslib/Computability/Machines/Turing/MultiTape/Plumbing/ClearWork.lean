@@ -55,12 +55,11 @@ public theorem transformsTapes_clearWork (w : List Symbol) :
   intro input ws out hws
   obtain rfl : ws = fun _ => w := funext fun x => Fin.fin_one_eq_zero x ▸ hws
   -- the forward pass takes `w.length + 1` steps, the erasing rewind `w.length + 2`
-  obtain ⟨p, hh, hl, ht, hS⟩ := MultiTapeNTM.RunsWithin.exists_runPath
-    (((transformsWithin_forwardWork (input := input) 1 w out (p := 0) (zero_add _)).mono le_rfl
-      fun _ => Finset.Icc_subset_Icc_left (by simp)).seq
-        (transformsWithin_rewindWork_erase 1 w out)) (by simp)
-  exact ⟨fun _ => [], [], ⟨rfl, rfl⟩, p, hh, hl.trans (by simp [wordsCfg, Tapes.cfg]),
-    ht.trans (by lia), (p.space_le_sum_card hS).trans (by simp; lia)⟩
+  exact ⟨fun _ => [], [], fun _ => .Icc (-1) w.length, ⟨rfl, rfl⟩, by simp, by simp; lia, by
+    simpa [clearWork, Tapes.words] using
+      (((transformsWithin_forwardWork (input := input) 1 w out (p := 0) (zero_add _)).mono le_rfl
+        fun _ => Finset.Icc_subset_Icc_left (by simp)).seq
+          (transformsWithin_rewindWork_erase 1 w out)).mono (by lia) fun _ => subset_rfl⟩
 
 /-! ### Clearing one of several work tapes -/
 

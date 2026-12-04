@@ -68,11 +68,12 @@ lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Pr
       (wordsCfg input (some (.inl tm.q₀)) w out)
       (wordsCfg input (if w' i = [] then none else some (.inl tm.q₀)) w' (out ++ e)) (t + 1)
       fun _ => window s := by
-  obtain ⟨w', e, hQ, p, hhead, hlast, htime, hspace⟩ := h input w out hP
+  obtain ⟨w', e, S, hQ, h0, hs, h⟩ := h input w out hP
   -- the heads of `tm` stay within `[-s, s]`, and reading tape `i` moves none of them
+  obtain ⟨p, hhead, hlast, htime, hS⟩ := MultiTapeNTM.RunsWithin.exists_runPath h h0
   have hrun : tm.RunsWithin _ _ t fun _ => window s := Relation.RelatesWithinSteps.mono htime <|
-    hlast ▸ hhead ▸ p.runsWithin
-      (MultiTapeNTM.RunPath.inWindow_of_space_le (by simp [hhead]) hspace)
+    hlast ▸ hhead ▸ p.runsWithin (MultiTapeNTM.RunPath.inWindow_of_space_le (by simp [hhead])
+      ((p.space_le_sum_card hS).trans hs))
   let f : (tm.runningStepRel input).Hom ((repeatUntilBlank i tm).stepRel input) :=
     combineLeftHom (handOver_some _)
   exact ⟨w', e, hQ, (hrun.running.map f fun _ _ h => ⟨f.map_rel h.1, h.2⟩).trans
@@ -117,9 +118,7 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
   obtain ⟨wsLast, acc, hrun, hPlast⟩ := hrec rounds le_rfl
   obtain ⟨ws', e, hQ, hlast⟩ := exists_round (hstop acc) (out ++ acc) hPlast
   rw [ite_eq_left hQ.2, List.append_assoc] at hlast
-  obtain ⟨p, hhead, hlast, htime, hwin⟩ :=
-    MultiTapeNTM.RunsWithin.exists_runPath (hrun.trans hlast) (by simp [mem_window])
-  exact ⟨ws', acc ++ e, hQ.1, p, hhead, hlast, by simp [MultiTapeNTM.RunPath.time]; lia,
-    (MultiTapeNTM.RunPath.InWindow.space_le hwin).trans (by lia)⟩
+  exact ⟨ws', acc ++ e, fun _ => window s, hQ.1, by simp [mem_window], by simp; lia,
+    Relation.RelatesWithinSteps.mono (by lia) (hrun.trans hlast)⟩
 
 end Turing.MultiTapeTM

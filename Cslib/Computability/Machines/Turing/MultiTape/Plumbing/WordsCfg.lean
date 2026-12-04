@@ -19,6 +19,7 @@ at the start.
 
 * `Turing.tapeOfList`: the tape holding exactly a given word.
 * `Turing.wordsCfg`: the configuration whose tapes hold given words.
+* `Turing.Tapes.words`: its tapes.
 -/
 
 @[expose] public section
@@ -70,6 +71,17 @@ start, whose input head is at the start of the input, in state `q` with output `
 def wordsCfg (input : List Symbol) (q : Option State)
     (ws : Fin k → List Symbol) (out : List Symbol) : Cfg k Symbol State input :=
   ⟨q, 1, fun i => tapeOfList (ws i), fun _ => 0, out⟩
+
+/-- The tapes of `wordsCfg`: work tape `i` holds exactly the word `ws i` with its head at the
+start, the input head is at the start of the input and the output is `out`. -/
+@[simps -fullyApplied]
+def Tapes.words (input : List Symbol) (ws : Fin k → List Symbol) (out : List Symbol) :
+    Tapes k Symbol input :=
+  ⟨1, fun i => tapeOfList (ws i), fun _ => 0, out⟩
+
+@[simp]
+lemma Tapes.cfg_words (input : List Symbol) (q : Option State) (ws : Fin k → List Symbol)
+    (out : List Symbol) : (Tapes.words input ws out).cfg q = wordsCfg input q ws out := rfl
 
 /-- Remapping the state of a `wordsCfg` remaps its state and leaves the words alone. -/
 @[simp]

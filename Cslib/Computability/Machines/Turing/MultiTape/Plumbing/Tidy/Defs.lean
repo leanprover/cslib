@@ -32,8 +32,8 @@ notions below add tidiness to `Turing.MultiTapeTM.ComputesInTimeAndSpace`,
 
 ## Main results
 
-* `Turing.MultiTapeTM.computesTidily_iff`: a tidy computation is a single run path between
-  `Turing.MultiTapeTM.wordsCfg` configurations within the time and space bounds.
+* `Turing.MultiTapeTM.computesTidily_iff`: a tidy computation is a single transformation of blank
+  work tapes into blank work tapes within the time and space bounds.
 -/
 
 @[expose] public section
@@ -52,18 +52,18 @@ abbrev ComputesTidilyInTimeAndSpace (tm : MultiTapeTM k Symbol State)
   TransformsTapes tm (fun inp ws => inp = input ∧ ws = fun _ => [])
     (fun _ _ ws' emitted => ws' = (fun _ => []) ∧ emitted = output) t s
 
-/-- A tidy computation is a single run path between `Turing.MultiTapeTM.wordsCfg` configurations
-with blank work tapes, which emits the output, within the time and space bounds. -/
+/-- A tidy computation is a single transformation of blank work tapes into blank work tapes,
+which emits the output, within the time and space bounds. -/
 theorem computesTidily_iff {input output : List Symbol} :
     tm.ComputesTidilyInTimeAndSpace input output t s ↔
-      ∃ p : tm.RunPath input, p.head = wordsCfg input (some tm.q₀) (fun _ => []) [] ∧
-        p.last = wordsCfg input none (fun _ => []) output ∧ p.time ≤ t ∧ p.space ≤ s := by
+      ∃ S, (∀ i, 0 ∈ S i) ∧ ∑ i, (S i).card ≤ s ∧ tm.TransformsWithin
+        (.words input (fun _ => []) []) (.words input (fun _ => []) output) t S := by
   rw [ComputesTidilyInTimeAndSpace, transformsTapes_iff_nil_output]
-  refine ⟨fun h => ?_, fun hp inp ws ⟨hinp, hws⟩ => ?_⟩
-  · obtain ⟨_, _, ⟨rfl, rfl⟩, hp⟩ := h input (fun _ => []) ⟨rfl, rfl⟩
-    exact hp
+  refine ⟨fun h => ?_, fun ⟨S, hS⟩ inp ws ⟨hinp, hws⟩ => ?_⟩
+  · obtain ⟨_, _, S, ⟨rfl, rfl⟩, hS⟩ := h input (fun _ => []) ⟨rfl, rfl⟩
+    exact ⟨S, hS⟩
   · subst hinp hws
-    exact ⟨fun _ => [], output, ⟨rfl, rfl⟩, hp⟩
+    exact ⟨fun _ => [], output, S, ⟨rfl, rfl⟩, hS⟩
 
 /-- Resource bounds can be weakened. -/
 theorem ComputesTidilyInTimeAndSpace.mono {input output : List Symbol} {t' s' : ℕ}

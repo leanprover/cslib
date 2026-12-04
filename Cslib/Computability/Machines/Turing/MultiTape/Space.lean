@@ -129,11 +129,6 @@ lemma visitedByTapeHead_snoc (p : ntm.RunPath input) (c : Cfg k Symbol State inp
 def InWindow (p : ntm.RunPath input) (s : ℕ) : Prop :=
   ∀ c ∈ p, ∀ i, c.workTapePos i ∈ window s
 
-/-- A path whose heads stay within `[-s, s]` visits at most `2 * s + 1` cells on each tape. -/
-lemma InWindow.space_le {p : ntm.RunPath input} {s : ℕ} (h : p.InWindow s) :
-    p.space ≤ k * (2 * s + 1) := by
-  simpa using p.space_le_sum_card h
-
 /-! ### Mapped paths -/
 
 /-- If the head of tape `i'` of a mapped path follows the head of tape `i` of the source path, the
