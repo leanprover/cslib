@@ -211,6 +211,42 @@ theorem ncard_preimage_singleton {S : Set (ComplexAlgebra A)} (hS : ∀ x ∈ S,
   Set.ncard_preimage_of_injective_subset_range (singleton_injective A)
     fun x hx => (isAtom_iff.mp (hS x hx)).imp fun _ => Eq.symm
 
+instance [DecidableEq α] {b : α} : Decidable (b ∈ ({a} : ComplexAlgebra A)) :=
+  inferInstanceAs (Decidable (b = a))
+
+instance : Decidable (a ∈ (⊥ : ComplexAlgebra A)) := isFalse id
+
+instance : Decidable (a ∈ (⊤ : ComplexAlgebra A)) := isTrue trivial
+
+instance [Decidable (a ∈ x)] [Decidable (a ∈ y)] : Decidable (a ∈ x ⊔ y) :=
+  inferInstanceAs (Decidable (a ∈ x ∨ a ∈ y))
+
+instance [Decidable (a ∈ x)] [Decidable (a ∈ y)] : Decidable (a ∈ x ⊓ y) :=
+  inferInstanceAs (Decidable (a ∈ x ∧ a ∈ y))
+
+instance [Decidable (a ∈ x)] : Decidable (a ∈ xᶜ) :=
+  inferInstanceAs (Decidable (a ∉ x))
+
+instance [Decidable (a ∈ A.id)] : Decidable (a ∈ (1 : ComplexAlgebra A)) :=
+  inferInstanceAs (Decidable (a ∈ A.id))
+
+instance [Fintype α] [DecidablePred (· ∈ x)] [DecidablePred (· ∈ y)]
+    [DecidablePred (· ∈ A.cycles)] : Decidable (a ∈ x * y) :=
+  decidable_of_iff _ mem_mul.symm
+
+instance [LawfulAtomStructure A] [DecidablePred (· ∈ x)] : Decidable (a ∈ star x) :=
+  decidable_of_iff _ mem_star.symm
+
+instance [Fintype α] [DecidablePred (· ∈ x)] [DecidablePred (· ∈ y)] : Decidable (x ≤ y) :=
+  inferInstanceAs (Decidable (∀ a, a ∈ x → a ∈ y))
+
+instance [Fintype α] [DecidablePred (· ∈ x)] [DecidablePred (· ∈ y)] : Decidable (x = y) :=
+  decidable_of_iff (∀ a, a ∈ x ↔ a ∈ y) SetLike.ext_iff.symm
+
+instance [Fintype α] [DecidablePred (· ∈ x)] [DecidablePred (· ∈ y)] : Decidable (Disjoint x y) :=
+  decidable_of_iff (∀ a, a ∈ x → a ∉ y) <|
+    Set.disjoint_left.symm.trans (disjoint_map_orderIso_iff (f := orderIsoSet A))
+
 end
 
 variable [LawfulAtomStructure A]
