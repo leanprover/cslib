@@ -365,30 +365,6 @@ lemma runsInTime_of_halted {input : List Symbol} {t : ℕ}
   rw [computationPath_last_eq_runFrom p, runFrom_eq_of_halt _ _ hp h]
   exact h
 
-/-- In `t` steps the input head moves at most `t` positions to the right. -/
-lemma inputPos_runFrom_le (tm : MultiTapeTM k Symbol State)
-    (cfg : Cfg k Symbol State input) (t : ℕ) :
-    ((tm.runFrom cfg t).inputPos : ℕ) ≤ (cfg.inputPos : ℕ) + t := by
-  induction t with
-  | zero => simp [runFrom]
-  | succ t ih =>
-    rw [runFrom, Function.iterate_succ_apply', ← runFrom]
-    by_cases hq : (tm.runFrom cfg t).state = none
-    · rw [step_of_halt hq]
-      omega
-    · obtain ⟨q, hq⟩ := Option.ne_none_iff_exists'.mp hq
-      have h : ((tm.step (tm.runFrom cfg t)).inputPos : ℕ) ≤
-          ((tm.runFrom cfg t).inputPos : ℕ) + 1 := by
-        rw [step_inputPos_of_state hq]
-        exact val_moveInputPos_le _ _
-      omega
-
-/-- Along a run path the input head moves at most one position to the right per step. -/
-lemma inputPos_last_runPath_le (p : tm.RunPath input) :
-    (p.last.inputPos : ℕ) ≤ (p.head.inputPos : ℕ) + p.length := by
-  rw [runPath_last_eq_runFrom]
-  exact inputPos_runFrom_le ..
-
 /-- The machine eventually halts on `input` with the given `output`. -/
 def Computes (tm : MultiTapeTM k Symbol State) (input output : List Symbol) : Prop :=
   ∃ u, (tm.runFrom (tm.initCfg input) u).Halted ∧
@@ -427,6 +403,33 @@ theorem computesInTimeAndSpace_iff_exists_runPath {output : List Symbol} {t s : 
     · exact ⟨⟨n, Nat.lt_succ_of_le h⟩, by rw [runPath_apply_eq_runFrom, hhead]⟩
     · rw [runFrom_eq_of_halt tm _ h.le hh, hr]
       exact p.last_mem
+
+/-- A deterministic machine transforms `d` into `d'` if its run from `d` is halted on `d'` after
+`t` steps and keeps its heads within `S`. -/
+lemma _root_.Turing.MultiTapeNTM.TransformsWithin.of_runFrom {d d' : Tapes k Symbol input} {t : ℕ}
+    {S : Fin k → Finset ℤ} (h : tm.runFrom (d.cfg (some tm.q₀)) t = d'.cfg none)
+    (hS : ∀ n i, (tm.runFrom (d.cfg (some tm.q₀)) n).workTapePos i ∈ S i) :
+    tm.TransformsWithin d d' t S := by
+  rw [MultiTapeNTM.TransformsWithin, ← h]
+  exact (MultiTapeNTM.RunPath.ofDeterministic tm _ t).runsWithin fun _ ⟨n, hn⟩ i => hn ▸ hS n i
+
+/-- A machine computes `output` from `input` in time `t` and space `s` exactly when it transforms
+its initial tapes into tapes with that output in at most `t` steps, within cells that contain the
+starting cells and are at most `s` in total. -/
+theorem computesInTimeAndSpace_iff_transformsWithin {output : List Symbol} {t s : ℕ} :
+    tm.ComputesInTimeAndSpace input output t s ↔
+      ∃ d' S, tm.TransformsWithin (.init k input) d' t S ∧ d'.output = output ∧
+        (∀ i, 0 ∈ S i) ∧ ∑ i, (S i).card ≤ s := by
+  rw [computesInTimeAndSpace_iff_exists_runPath]
+  constructor
+  · rintro ⟨p, hh, hl, rfl, ht, hs⟩
+    have h := p.runsWithin fun c hc i => p.mem_visitedByTapeHead.mpr ⟨c, hc, rfl⟩
+    rw [hh, show p.last = p.last.tapes.cfg none from Cfg.ext hl rfl rfl rfl rfl] at h
+    exact ⟨_, _, Relation.RelatesWithinSteps.mono ht h, rfl,
+      fun i => p.mem_visitedByTapeHead.mpr ⟨_, p.head_mem, by rw [hh]; rfl⟩, hs⟩
+  · rintro ⟨d', S, h, rfl, h0, hs⟩
+    obtain ⟨p, hh, hl, ht, hS⟩ := h.exists_runPath h0
+    exact ⟨p, hh, by rw [hl]; rfl, by rw [hl]; rfl, ht, (p.space_le_sum_card hS).trans hs⟩
 
 /-- The machine computes `f` relative to given encodings within the given time and space bounds. -/
 def ComputesFunInTimeAndSpace {α β : Type*} (tm : MultiTapeTM k Symbol State)

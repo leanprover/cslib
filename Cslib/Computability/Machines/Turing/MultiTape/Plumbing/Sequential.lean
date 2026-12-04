@@ -65,6 +65,13 @@ theorem _root_.Turing.MultiTapeNTM.RunsWithin.seq {c c' : Cfg k Symbol State₀ 
     simp [f, g, Cfg.mapState, Cfg.withState, hc']] at h₁'
   exact h₀'.trans h₁'
 
+/-- **Sequential composition of transformations.** If `tm₀` transforms `d` into `d'` and `tm₁`
+transforms `d'` into `d''`, then `seq` transforms `d` into `d''`. The times add. -/
+theorem _root_.Turing.MultiTapeNTM.TransformsWithin.seq {d d' d'' : Tapes k Symbol input}
+    {t₀ t₁ : ℕ} {S : Fin k → Finset ℤ} (h₀ : tm₀.TransformsWithin d d' t₀ S)
+    (h₁ : tm₁.TransformsWithin d' d'' t₁ S) : (tm₀.seq tm₁).TransformsWithin d d'' (t₀ + t₁) S :=
+  MultiTapeNTM.RunsWithin.seq h₀ rfl h₁
+
 /-- **Sequential composition of run paths.** A run path of `tm₀` to a halted configuration and a
 run path of `tm₁` started where `tm₀` halted combine into a run path of `seq`. Time and space are
 bounded by the sums of the component bounds, and the composed path visits only cells that they

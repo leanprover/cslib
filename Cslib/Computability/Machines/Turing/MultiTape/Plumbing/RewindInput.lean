@@ -15,8 +15,8 @@ A two-state machine that, when started in its initial state at any input-head po
 head to position 1 (the first input symbol when the input is nonempty, otherwise the right boundary)
 and halts there. It has no work tapes at all and never outputs, so running it in between two phases
 of a computation re-normalizes the input head without disturbing anything else: place it inside a
-machine with `k` work tapes with `Turing.MultiTapeTM.noTapes` and transport its run with
-`Turing.MultiTapeTM.runFrom_noTapes`, which leaves every work tape and work head where it was.
+machine with `k` work tapes with `Turing.MultiTapeTM.noTapes`, where it leaves every work tape and
+work head where it was (`Turing.MultiTapeTM.transformsWithin_rewindInput`).
 
 In its initial state `start` the machine moves the input head one cell left and enters state `walk`.
 The input head is clamped at the left boundary, so this has no effect if the head already is at
@@ -31,8 +31,8 @@ From position `p` the run halts after `p + 1` steps, or after `2` steps if `p = 
 
 * `Turing.MultiTapeTM.rewindInput`: the machine that rewinds the input head.
 * `Turing.MultiTapeTM.runFrom_rewindInput`: its run from the initial state.
-* `Turing.MultiTapeTM.runsWithin_rewindInput`: its run inside a machine with `k` work tapes,
-  started on any configuration.
+* `Turing.MultiTapeTM.transformsWithin_rewindInput`: its run inside a machine with `k` work
+  tapes, started on any tapes.
 -/
 
 namespace Turing.MultiTapeTM
@@ -107,24 +107,15 @@ public theorem runFrom_rewindInput (p : Fin (input.length + 2))
   simp only [rewindInput, tr_ofTr]
   exact Rewind.runFrom_walk (moveInputPos p .neg) (by omega)
 
-/-- **Rewinding the input inside a machine with `k` work tapes.** Started on any configuration, the
+/-- **Rewinding the input inside a machine with `k` work tapes.** Started on any tapes, the
 rewinding machine halts after `p - 1 + 2` steps, where `p` is the position of the input head. The
 input head ends at position `1`; the work tapes, their heads and the output are unchanged. -/
-public theorem runsWithin_rewindInput {k : ℕ} {State : Type*} (c : Cfg k Symbol State input)
-    {S : Fin k → Finset ℤ} (hS : ∀ i, c.workTapePos i ∈ S i) :
-    ((rewindInput Symbol).extendTapes (noTapes k)).RunsWithin
-      (c.withState (some (rewindInput Symbol).q₀)) ⟨none, 1, c.workTapes, c.workTapePos, c.output⟩
-      (c.inputPos.val - 1 + 2) S := by
-  let p := MultiTapeNTM.RunPath.ofDeterministic (rewindInput Symbol)
-    ⟨some (rewindInput Symbol).q₀, c.inputPos, nofun, nofun, c.output⟩ (c.inputPos.val - 1 + 2)
-  have hp : p.last = ⟨none, 1, nofun, nofun, c.output⟩ :=
-    runFrom_rewindInput c.inputPos nofun nofun c.output
-  have h : (rewindInput Symbol).RunsWithin
-      ⟨some (rewindInput Symbol).q₀, c.inputPos, nofun, nofun, c.output⟩
-      ⟨none, 1, nofun, nofun, c.output⟩ (c.inputPos.val - 1 + 2) Fin.elim0 :=
-    hp ▸ p.runsWithin fun _ _ i => i.elim0
-  let f := embedHom (input := input) (rewindInput Symbol) (noTapes k) c.workTapes c.workTapePos
-  simpa [f, embed_noTapes, Cfg.withState] using
-    h.map f fun _ _ h => ⟨f.map_rel h.1, by simpa [f, embed_noTapes] using hS⟩
+public theorem transformsWithin_rewindInput {k : ℕ} (d : Tapes k Symbol input)
+    {S : Fin k → Finset ℤ} (hS : ∀ i, d.workTapePos i ∈ S i) :
+    ((rewindInput Symbol).extendTapes (noTapes k)).TransformsWithin d
+      ⟨1, d.workTapes, d.workTapePos, d.output⟩ (d.inputPos.val - 1 + 2) S :=
+  .extendTapes (noTapes k)
+    (.of_runFrom (runFrom_rewindInput d.inputPos _ _ d.output) fun _ i => i.elim0)
+    (fun _ _ => ⟨rfl, rfl⟩) fun l _ => hS l
 
 end Turing.MultiTapeTM

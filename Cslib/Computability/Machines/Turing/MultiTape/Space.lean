@@ -216,7 +216,48 @@ lemma running (h : ntm.RunsWithin c c' t S) :
       exact Relation.RelatesWithinSteps.mono (Nat.le_succ m) ih
     · exact ih.trans (.single ⟨⟨hb, hstep.1⟩, hstep.2⟩)
 
+/-- The time bound and the cells of a run can be increased. -/
+lemma mono {t' : ℕ} {S' : Fin k → Finset ℤ} (h : ntm.RunsWithin c c' t S) (ht : t ≤ t')
+    (hS : ∀ i, S i ⊆ S' i) : ntm.RunsWithin c c' t' S' :=
+  Relation.RelatesWithinSteps.mono ht <| h.map id fun _ _ hc => ⟨hc.1, fun i => hS i (hc.2 i)⟩
+
+/-- Along a run the input head moves at most one position to the right per step. -/
+lemma inputPos_le (h : ntm.RunsWithin c c' t S) : (c'.inputPos : ℕ) ≤ c.inputPos + t :=
+  h.apply_le_apply_add (fun c => c.inputPos) fun a b hab => by
+    obtain ⟨hab, -⟩ := hab
+    unfold Step at hab
+    split at hab
+    · exact hab ▸ Nat.le_succ _
+    · obtain ⟨action, -, rfl⟩ := hab
+      exact val_moveInputPos_le _ _
+
 end RunsWithin
+
+/-- `ntm` transforms the tapes `d` into the tapes `d'`: it runs from its initial state on `d` to a
+halted configuration on `d'` in at most `t` steps, every step leading to heads within `S`. -/
+def TransformsWithin (ntm : MultiTapeNTM k Symbol State) (d d' : Tapes k Symbol input) (t : ℕ)
+    (S : Fin k → Finset ℤ) : Prop :=
+  ntm.RunsWithin (d.cfg (some ntm.q₀)) (d'.cfg none) t S
+
+/-- The time bound and the cells of a transformation can be increased. -/
+lemma TransformsWithin.mono {d d' : Tapes k Symbol input} {t' : ℕ} {S' : Fin k → Finset ℤ}
+    (h : ntm.TransformsWithin d d' t S) (ht : t ≤ t') (hS : ∀ i, S i ⊆ S' i) :
+    ntm.TransformsWithin d d' t' S' :=
+  RunsWithin.mono h ht hS
+
+/-- A machine never reads its output, so a transformation can start with a word already on it. -/
+lemma TransformsWithin.prependOutput {d d' : Tapes k Symbol input}
+    (h : ntm.TransformsWithin d d' t S) (pre : List Symbol) :
+    ntm.TransformsWithin ⟨d.inputPos, d.workTapes, d.workTapePos, pre ++ d.output⟩
+      ⟨d'.inputPos, d'.workTapes, d'.workTapePos, pre ++ d'.output⟩ t S :=
+  h.map (ntm.prependOutputHom pre) fun _ _ hc => ⟨(ntm.prependOutputHom pre).map_rel hc.1, hc.2⟩
+
+/-- The heads end within the cells of a transformation, since it takes at least one step. -/
+lemma TransformsWithin.workTapePos_mem {d d' : Tapes k Symbol input}
+    (h : ntm.TransformsWithin d d' t S) (i : Fin k) : d'.workTapePos i ∈ S i := by
+  obtain ⟨m, -, h⟩ := h
+  cases h with
+  | tail _ _ _ _ hstep => exact hstep.2 i
 
 /-- The number of positions visited by the head of work tape `i` along a computation path. -/
 def ComputationPath.spaceUsedByTape (p : ntm.ComputationPath input) (i : Fin k) : ℕ :=
