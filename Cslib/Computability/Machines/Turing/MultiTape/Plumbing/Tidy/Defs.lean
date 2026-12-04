@@ -17,7 +17,8 @@ This means tidy computations can easily be iterated and when applied to a subset
 a combinator can run a tidy machine as a subroutine and rely on nothing but the word it emits.
 
 A tidy computation is defined as a `Turing.MultiTapeTM.TransformsTapes` from blank work tapes to
-blank work tapes, so the lemmas about tape transformations apply to it directly. The three
+blank work tapes, within cells that respect the space bound, so the lemmas about tape
+transformations apply to it directly. The three
 notions below add tidiness to `Turing.MultiTapeTM.ComputesInTimeAndSpace`,
 `Turing.MultiTapeTM.ComputesFunInTimeAndSpace` and `Turing.MultiTapeTM.ComputableInTimeAndSpace`.
 
@@ -47,29 +48,31 @@ variable {k : ℕ} {Symbol State : Type*} {tm : MultiTapeTM k Symbol State} {t s
 /-- `ComputesTidilyInTimeAndSpace tm input output t s`: started on `input` with blank work tapes,
 `tm` halts within `t` steps and `s` work-tape cells, having emitted `output`, with every work tape
 blank and every head back at its starting cell. -/
-abbrev ComputesTidilyInTimeAndSpace (tm : MultiTapeTM k Symbol State)
+def ComputesTidilyInTimeAndSpace (tm : MultiTapeTM k Symbol State)
     (input output : List Symbol) (t s : ℕ) : Prop :=
-  TransformsTapes tm (fun inp ws => inp = input ∧ ws = fun _ => [])
-    (fun _ _ ws' emitted => ws' = (fun _ => []) ∧ emitted = output) t s
+  ∃ S, ∑ i, (S i).card ≤ s ∧ TransformsTapes tm (fun inp ws => inp = input ∧ ws = fun _ => [])
+    (fun _ _ ws' emitted => ws' = (fun _ => []) ∧ emitted = output) t S
 
 /-- A tidy computation is a single transformation of blank work tapes into blank work tapes,
-which emits the output, within the time and space bounds. -/
+which emits the output, within the time bound and within cells that respect the space bound. -/
 theorem computesTidily_iff {input output : List Symbol} :
     tm.ComputesTidilyInTimeAndSpace input output t s ↔
-      ∃ S, (∀ i, 0 ∈ S i) ∧ ∑ i, (S i).card ≤ s ∧ tm.TransformsWithin
+      ∃ S, ∑ i, (S i).card ≤ s ∧ tm.TransformsWithin
         (.words input (fun _ => []) []) (.words input (fun _ => []) output) t S := by
-  rw [ComputesTidilyInTimeAndSpace, transformsTapes_iff_nil_output]
-  refine ⟨fun h => ?_, fun ⟨S, hS⟩ inp ws ⟨hinp, hws⟩ => ?_⟩
-  · obtain ⟨_, _, S, ⟨rfl, rfl⟩, hS⟩ := h input (fun _ => []) ⟨rfl, rfl⟩
-    exact ⟨S, hS⟩
+  simp only [ComputesTidilyInTimeAndSpace, transformsTapes_iff_nil_output]
+  refine exists_congr fun S => and_congr_right fun _ =>
+    ⟨fun h => ?_, fun h inp ws ⟨hinp, hws⟩ => ?_⟩
+  · obtain ⟨_, _, ⟨rfl, rfl⟩, r⟩ := h input (fun _ => []) ⟨rfl, rfl⟩
+    exact r
   · subst hinp hws
-    exact ⟨fun _ => [], output, S, ⟨rfl, rfl⟩, hS⟩
+    exact ⟨fun _ => [], output, ⟨rfl, rfl⟩, h⟩
 
 /-- Resource bounds can be weakened. -/
 theorem ComputesTidilyInTimeAndSpace.mono {input output : List Symbol} {t' s' : ℕ}
     (h : tm.ComputesTidilyInTimeAndSpace input output t s) (ht : t ≤ t') (hs : s ≤ s') :
     tm.ComputesTidilyInTimeAndSpace input output t' s' :=
-  TransformsTapes.mono h ht hs
+  let ⟨S, hS, h⟩ := h
+  ⟨S, hS.trans hs, h.mono ht fun _ => subset_rfl⟩
 
 /-! ### Tidily computing a function -/
 

@@ -17,7 +17,7 @@ started in its initial state on the tapes as `tm₀` left them. The state space 
 of the second, so the handoff costs no extra step.
 
 At the specification level this is `transformsTapes_seq`: transformations compose, with the time
-and space bounds adding. The postcondition of `TransformsTapes` is what makes the proof direct:
+bounds adding. The postcondition of `TransformsTapes` is what makes the proof direct:
 the first machine halts in a full `wordsCfg`, which is exactly a starting configuration for the
 second.
 
@@ -26,7 +26,7 @@ second.
 * `Turing.MultiTapeTM.seq`: the composed machine.
 * `Turing.MultiTapeNTM.RunsWithin.seq`: runs compose, the times adding.
 * `Turing.MultiTapeNTM.TransformsWithin.seq`: so do transformations of tapes.
-* `Turing.MultiTapeTM.transformsTapes_seq`: transformations compose, bounds adding.
+* `Turing.MultiTapeTM.transformsTapes_seq`: transformations compose, the times adding.
 -/
 
 @[expose] public section
@@ -73,28 +73,22 @@ theorem _root_.Turing.MultiTapeNTM.TransformsWithin.seq {d d' d'' : Tapes k Symb
 
 /-- **Sequential composition of transformations.** If the postcondition of the first
 transformation implies the precondition of the second, the composed machine performs the two
-transformations one after the other, with the time and space bounds adding and the emitted words
+transformations one after the other, with the time bounds adding and the emitted words
 concatenating. -/
 theorem transformsTapes_seq
     {P₀ P₁ : (input : List Symbol) → (Fin k → List Symbol) → Prop}
     {Q₀ Q₁ : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
       List Symbol → Prop}
-    {t₀ s₀ t₁ s₁ : ℕ}
-    (h₀ : TransformsTapes tm₀ P₀ Q₀ t₀ s₀) (h₁ : TransformsTapes tm₁ P₁ Q₁ t₁ s₁)
+    {t₀ t₁ : ℕ} {S : Fin k → Finset ℤ}
+    (h₀ : TransformsTapes tm₀ P₀ Q₀ t₀ S) (h₁ : TransformsTapes tm₁ P₁ Q₁ t₁ S)
     (hmid : ∀ input ws ws' e, P₀ input ws → Q₀ input ws ws' e → P₁ input ws') :
     TransformsTapes (tm₀.seq tm₁) P₀
       (fun input ws ws'' e => ∃ ws' e₀ e₁, Q₀ input ws ws' e₀ ∧ Q₁ input ws' ws'' e₁ ∧
         e = e₀ ++ e₁)
-      (t₀ + t₁) (s₀ + s₁) := by
+      (t₀ + t₁) S := by
   intro input ws out hP₀
-  obtain ⟨ws', e₀, S₀, hQ₀, h0₀, hs₀, r₀⟩ := h₀ input ws out hP₀
-  obtain ⟨ws'', e₁, S₁, hQ₁, h0₁, hs₁, r₁⟩ :=
-    h₁ input ws' (out ++ e₀) (hmid input ws ws' e₀ hP₀ hQ₀)
-  exact ⟨ws'', e₀ ++ e₁, fun i => S₀ i ∪ S₁ i, ⟨ws', e₀, e₁, hQ₀, hQ₁, rfl⟩,
-    fun i => Finset.mem_union_left _ (h0₀ i),
-    (Finset.sum_le_sum fun _ _ => Finset.card_union_le _ _).trans
-      (Finset.sum_add_distrib.trans_le (Nat.add_le_add hs₀ hs₁)),
-    List.append_assoc out e₀ e₁ ▸ (r₀.mono le_rfl fun _ => Finset.subset_union_left).seq
-      (r₁.mono le_rfl fun _ => Finset.subset_union_right)⟩
+  obtain ⟨ws', e₀, hQ₀, r₀⟩ := h₀ input ws out hP₀
+  obtain ⟨ws'', e₁, hQ₁, r₁⟩ := h₁ input ws' (out ++ e₀) (hmid input ws ws' e₀ hP₀ hQ₀)
+  exact ⟨ws'', e₀ ++ e₁, ⟨ws', e₀, e₁, hQ₀, hQ₁, rfl⟩, List.append_assoc out e₀ e₁ ▸ r₀.seq r₁⟩
 
 end Turing.MultiTapeTM
