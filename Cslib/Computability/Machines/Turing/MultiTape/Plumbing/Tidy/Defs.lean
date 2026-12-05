@@ -6,7 +6,7 @@ Authors: Christian Reitwiessner
 
 module
 
-public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.TransformsTapes
+public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 
 /-!
 # Tidy computations
@@ -16,10 +16,9 @@ to their initial position.
 This means tidy computations can easily be iterated and when applied to a subset of work tapes,
 a combinator can run a tidy machine as a subroutine and rely on nothing but the word it emits.
 
-A tidy computation is defined as a `Turing.MultiTapeTM.TransformsTapes` from blank work tapes to
-blank work tapes, within cells that respect the space bound, so the lemmas about tape
-transformations apply to it directly. The three
-notions below add tidiness to `Turing.MultiTapeTM.ComputesInTimeAndSpace`,
+A tidy computation is a `Turing.MultiTapeNTM.TransformsWithin` from the initial tapes to the same
+tapes with the output, within cells that respect the space bound. The three notions below add
+tidiness to `Turing.MultiTapeTM.ComputesInTimeAndSpace`,
 `Turing.MultiTapeTM.ComputesFunInTimeAndSpace` and `Turing.MultiTapeTM.ComputableInTimeAndSpace`.
 
 ## Main definitions
@@ -30,11 +29,6 @@ notions below add tidiness to `Turing.MultiTapeTM.ComputesInTimeAndSpace`,
   finitely many states computes a function tidily.
 * `Turing.MultiTapeTM.ComputableTidilyInTimeAndSpaceOfLength`: the same, with bounds on the length
   of the encoded input.
-
-## Main results
-
-* `Turing.MultiTapeTM.computesTidily_iff`: a tidy computation is a single transformation of blank
-  work tapes into blank work tapes within the time and space bounds.
 -/
 
 @[expose] public section
@@ -50,22 +44,8 @@ variable {k : ℕ} {Symbol State : Type*} {tm : MultiTapeTM k Symbol State} {t s
 blank and every head back at its starting cell. -/
 def ComputesTidilyInTimeAndSpace (tm : MultiTapeTM k Symbol State)
     (input output : List Symbol) (t s : ℕ) : Prop :=
-  ∃ S, ∑ i, (S i).card ≤ s ∧ TransformsTapes tm (fun inp ws => inp = input ∧ ws = fun _ => [])
-    (fun _ _ ws' emitted => ws' = (fun _ => []) ∧ emitted = output) t S
-
-/-- A tidy computation is a single transformation of blank work tapes into blank work tapes,
-which emits the output, within the time bound and within cells that respect the space bound. -/
-theorem computesTidily_iff {input output : List Symbol} :
-    tm.ComputesTidilyInTimeAndSpace input output t s ↔
-      ∃ S, ∑ i, (S i).card ≤ s ∧ tm.TransformsWithin
-        (.words input (fun _ => []) []) (.words input (fun _ => []) output) t S := by
-  simp only [ComputesTidilyInTimeAndSpace, transformsTapes_iff_nil_output]
-  refine exists_congr fun S => and_congr_right fun _ =>
-    ⟨fun h => ?_, fun h inp ws ⟨hinp, hws⟩ => ?_⟩
-  · obtain ⟨_, _, ⟨rfl, rfl⟩, r⟩ := h input (fun _ => []) ⟨rfl, rfl⟩
-    exact r
-  · subst hinp hws
-    exact ⟨fun _ => [], output, ⟨rfl, rfl⟩, h⟩
+  ∃ S, ∑ i, (S i).card ≤ s ∧
+    tm.TransformsWithin (.init k input) ⟨1, fun _ _ => none, fun _ => 0, output⟩ t S
 
 /-- Resource bounds can be weakened. -/
 theorem ComputesTidilyInTimeAndSpace.mono {input output : List Symbol} {t' s' : ℕ}

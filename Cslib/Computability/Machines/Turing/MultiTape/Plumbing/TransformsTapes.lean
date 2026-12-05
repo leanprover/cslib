@@ -42,8 +42,6 @@ compose: along a sequence the emitted words concatenate.
 
 * `Turing.MultiTapeTM.TransformsTapes.imp`: strengthen the precondition, weaken the postcondition
   and raise the bounds.
-* `Turing.MultiTapeTM.transformsTapes_iff_nil_output`: the generality in the ambient output is
-  free, so a concrete machine need only be run with no prior output.
 * `Turing.MultiTapeTM.transformsTapes_nop`: `nop` leaves every word as it was, the first machine of
   the interface and the check that the format is inhabited as intended.
 -/
@@ -86,35 +84,6 @@ theorem TransformsTapes.imp {tm : MultiTapeTM k Symbol State}
   intro input ws out hP'
   obtain ⟨ws', emitted, hQ'', h⟩ := h input ws out (hP input ws hP')
   exact ⟨ws', emitted, hQ input ws ws' emitted hP' hQ'', h.mono ht hS⟩
-
-/-- A `TransformsTapes` statement can be read with larger bounds. -/
-theorem TransformsTapes.mono {tm : MultiTapeTM k Symbol State}
-    {P : (input : List Symbol) → (Fin k → List Symbol) → Prop}
-    {Q : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
-      List Symbol → Prop}
-    {t t' : ℕ} {S S' : Fin k → Finset ℤ} (h : TransformsTapes tm P Q t S) (ht : t ≤ t')
-    (hS : ∀ i, S i ⊆ S' i) : TransformsTapes tm P Q t' S' :=
-  h.imp (fun _ _ => id) (fun _ _ _ _ _ => id) ht hS
-
-/-- **The ambient output is a concern of sequencing, not of machines.** A specification holds for
-every prior output as soon as it holds for none, because a machine never reads what it has already
-written. This is where that generality is discharged, once, rather than by every caller: a concrete
-machine enters the interface by proving the right-hand side.
-
-The only consumer of the generality is `Turing.MultiTapeTM.transformsTapes_seq`, which runs the
-second machine after the first has emitted. -/
-theorem transformsTapes_iff_nil_output {tm : MultiTapeTM k Symbol State}
-    {P : (input : List Symbol) → (Fin k → List Symbol) → Prop}
-    {Q : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
-      List Symbol → Prop} {t : ℕ} {S : Fin k → Finset ℤ} :
-    TransformsTapes tm P Q t S ↔ ∀ input ws, P input ws → ∃ ws' emitted, Q input ws ws' emitted ∧
-      tm.TransformsWithin (.words input ws []) (.words input ws' emitted) t S := by
-  constructor
-  · intro h input ws hP
-    simpa using h input ws [] hP
-  · rintro h input ws out hP
-    obtain ⟨ws', emitted, hQ, h⟩ := h input ws hP
-    exact ⟨ws', emitted, hQ, by simpa [Tapes.words] using h.prependOutput out⟩
 
 section Nop
 
