@@ -15,8 +15,12 @@ public import Mathlib.SetTheory.Cardinal.Order
 
 /-! # Comparison Sorting Lower Bound
 
-`IsSort.lowerBound_infinite`: any correct comparison sort on an infinite type
-has query complexity at least `⌈log₂(n!)⌉` for every input size `n`.
+`IsSort.exists_linearOrder_clog_factorial_le_countQueries`: any correct comparison sort on an
+infinite type makes at least `⌈log₂(n!)⌉` comparisons on some input of length at most `n`,
+under some linear order.
+
+`IsSort.lowerBound_infinite` restates this as a `LowerBound`, which records the oracle but not
+that it comes from a linear order.
 
 The proof constructs `n!` distinct total orders on `α` (one per permutation of `n`
 embedded elements), shows they produce distinct sorted outputs, and applies
@@ -79,6 +83,16 @@ private instance (h : ↑n ≤ #α) :
   have : Std.Antisymm (InvImage (· ≤ ·) σ.symm) := σ.symm.injective.antisymm_onFun _
   exact finPrefix_injective h |>.antisymm_onFun _
 
+/-- `PrefixPermOrder` as a linear order. -/
+private noncomputable abbrev prefixPermLinearOrder (h : ↑n ≤ #α)
+    (σ : Equiv.Perm (Fin n)) : LinearOrder α where
+  le := PrefixPermOrder h σ
+  le_refl := Std.Refl.refl
+  le_trans _ _ _ := Trans.trans
+  le_antisymm _ _ := Std.Antisymm.antisymm _ _
+  le_total := Std.Total.total
+  toDecidableLE := inferInstanceAs (DecidableRel (PrefixPermOrder h σ))
+
 /-- `PrefixPermOrder` restricted to embedded values matches `σ⁻¹(·) ≤ σ⁻¹(·)`. -/
 @[grind =]
 private theorem PrefixPermOrder_on_embedded (h : ↑n ≤ #α) {i j : Fin n} :
@@ -111,18 +125,18 @@ private theorem map_finEmbedding_injective (h : ↑n ≤ #α) :
 
 /-! ## Main theorem -/
 
-/-- Any correct comparison sort on an infinite type has query complexity at least `⌈log₂(n!)⌉`
-    for every input size `n`. -/
-theorem IsSort.lowerBound_infinite [Infinite α]
+/-- Any correct comparison sort on an infinite type makes at least `⌈log₂(n!)⌉` comparisons
+    on some input of length at most `n`, under some linear order. -/
+theorem IsSort.exists_linearOrder_clog_factorial_le_countQueries [Infinite α]
     {sort : List α → FreeM (LEQuery α) (List α)}
-    (hs : IsSort sort) :
-    LowerBound sort List.length (fun n => Nat.clog 2 (Nat.factorial n)) := by
-  intro n
+    (hs : IsSort sort) (n : ℕ) :
+    ∃ xs : List α, xs.length ≤ n ∧ ∃ _ : LinearOrder α,
+      Nat.clog 2 (Nat.factorial n) ≤
+        (sort xs).countQueries (LEQuery.oracleOf fun a b => decide (a ≤ b)) := by
   have h : n ≤ #α := by
     grw [Cardinal.natCast_le_aleph0, ← Cardinal.infinite_iff]
     infer_instance
   set ι := finEmbedding h
-  refine ⟨(List.finRange n).map ι, by simp, ?_⟩
   set xs := (List.finRange n).map ι
   have hcard : Fintype.card (Equiv.Perm (Fin n)) = Nat.factorial n := by
     rw [Fintype.card_perm, Fintype.card_fin]
@@ -147,6 +161,15 @@ theorem IsSort.lowerBound_infinite [Infinite α]
   obtain ⟨i, hi⟩ := FreeM.exists_countQueries_ge_clog 2
     LEQuery.cardResponse_le_two
     (sort xs) progOracles (Nat.factorial_pos n) h_inj
-  exact ⟨progOracles i, hi⟩
+  exact ⟨xs, by simp [xs], prefixPermLinearOrder h (e.symm i), hi⟩
+
+/-- Any correct comparison sort on an infinite type has query complexity at least `⌈log₂(n!)⌉`
+    for every input size `n`. -/
+theorem IsSort.lowerBound_infinite [Infinite α]
+    {sort : List α → FreeM (LEQuery α) (List α)}
+    (hs : IsSort sort) :
+    LowerBound sort List.length (fun n => Nat.clog 2 (Nat.factorial n)) := fun n =>
+  have ⟨xs, hxs, _, h⟩ := hs.exists_linearOrder_clog_factorial_le_countQueries n
+  ⟨xs, hxs, _, h⟩
 
 end Cslib.Query
