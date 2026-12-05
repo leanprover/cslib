@@ -14,6 +14,9 @@ public import Cslib.Foundations.Relation.Euclidean
 This module formalises the Modal Cube for basic modal logic, including all the 15 foundational modal
 logics and their relationships.
 
+Each logic is the set of propositions valid in all models whose accessibility relation satisfies
+the frame conditions of the logic. Models range over all types of worlds in the universe of `Atom`.
+
 ## References
 
 * [P. Blackburn, M. de Rijke, Y. Venema, *Modal Logic*][Blackburn2001]
@@ -24,76 +27,88 @@ logics and their relationships.
 
 namespace Cslib.Logic.Modal.Unimodal
 
+universe u
+
 /-- The modal logic K. -/
 @[scoped grind =]
-def K World Atom := logic (Set.univ (α := Model World Atom))
+def K (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic (Set.univ (α := Model World Atom))}
 
 /-- The modal logic T. -/
 @[scoped grind =]
-def T World Atom := logic {m : Model World Atom | Std.Refl m.rel}
+def T (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom | Std.Refl m.rel}}
 
 /-- The modal logic B. -/
 @[scoped grind =]
-def B World Atom := logic {m : Model World Atom | Std.Symm m.rel}
+def B (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom | Std.Symm m.rel}}
 
 /-- The modal logic 4. -/
 @[scoped grind =]
-def Four World Atom := logic {m : Model World Atom | IsTrans World m.rel}
+def Four (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom | IsTrans World m.rel}}
 
 /-- The modal logic 5. -/
 @[scoped grind =]
-def Five World Atom := logic {m : Model World Atom | Relation.RightEuclidean m.rel}
+def Five (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom | Relation.RightEuclidean m.rel}}
 
 /-- The modal logic K45. -/
 @[scoped grind =]
-def K45 World Atom :=
-  logic {m : Model World Atom | IsTrans World m.rel ∧ Relation.RightEuclidean m.rel}
+def K45 (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom |
+    IsTrans World m.rel ∧ Relation.RightEuclidean m.rel}}
 
 /-- The modal logic D. -/
 @[scoped grind =]
-def D World Atom := logic {m : Model World Atom | Relation.Serial m.rel}
+def D (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom | Relation.Serial m.rel}}
 
 /-- The modal logic D4. -/
 @[scoped grind =]
-def D4 World Atom :=
-  logic {m : Model World Atom | Relation.Serial m.rel ∧ IsTrans World m.rel}
+def D4 (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom |
+    Relation.Serial m.rel ∧ IsTrans World m.rel}}
 
 /-- The modal logic D5. -/
 @[scoped grind =]
-def D5 World Atom :=
-  logic {m : Model World Atom | Relation.Serial m.rel ∧ Relation.RightEuclidean m.rel}
+def D5 (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom |
+    Relation.Serial m.rel ∧ Relation.RightEuclidean m.rel}}
 
 /-- The modal logic D45. -/
 @[scoped grind =]
-def D45 World Atom :=
-  logic {m : Model World Atom |
-    Relation.Serial m.rel ∧ IsTrans World m.rel ∧ Relation.RightEuclidean m.rel}
+def D45 (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom |
+    Relation.Serial m.rel ∧ IsTrans World m.rel ∧ Relation.RightEuclidean m.rel}}
 
 /-- The modal logic DB. -/
 @[scoped grind =]
-def DB World Atom :=
-  logic {m : Model World Atom | Relation.Serial m.rel ∧ Std.Symm m.rel}
+def DB (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom | Relation.Serial m.rel ∧ Std.Symm m.rel}}
 
 /-- The modal logic TB. -/
 @[scoped grind =]
-def TB World Atom :=
-  logic {m : Model World Atom | Std.Refl m.rel ∧ Std.Symm m.rel}
+def TB (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom | Std.Refl m.rel ∧ Std.Symm m.rel}}
 
 /-- The modal logic KB5. -/
 @[scoped grind =]
-def KB5 World Atom :=
-  logic {m : Model World Atom | Std.Symm m.rel ∧ Relation.RightEuclidean m.rel}
+def KB5 (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom |
+    Std.Symm m.rel ∧ Relation.RightEuclidean m.rel}}
 
 /-- The modal logic S4. -/
 @[scoped grind =]
-def S4 World Atom :=
-  logic {m : Model World Atom | Std.Refl m.rel ∧ IsTrans World m.rel}
+def S4 (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom | Std.Refl m.rel ∧ IsTrans World m.rel}}
 
 /-- The modal logic S5. -/
 @[scoped grind =]
-def S5 World Atom :=
-  logic {m : Model World Atom |
-    Std.Refl m.rel ∧ IsTrans World m.rel ∧ Relation.RightEuclidean m.rel}
+def S5 (Atom : Type u) : Set (Proposition Atom) :=
+  {φ | ∀ World : Type u, φ ∈ logic {m : Model World Atom |
+    Std.Refl m.rel ∧ IsTrans World m.rel ∧ Relation.RightEuclidean m.rel}}
 
 section Order
 
@@ -106,26 +121,26 @@ follow by forgetting frame conditions in their defining model classes.
 open scoped Proposition
 open Set
 
-theorem k_subset_d : K World Atom ⊆ D World Atom := by
+theorem k_subset_d : K Atom ⊆ D Atom := by
   grind only [subset_def, D, K, = ofPred_true, = logic, mem_ofPred_eq, = Proposition.valid]
 
-theorem k_subset_b : K World Atom ⊆ B World Atom := by
+theorem k_subset_b : K Atom ⊆ B Atom := by
   grind only [subset_def, B, K, = ofPred_true, = logic, mem_ofPred_eq, = Proposition.valid]
 
-theorem k_subset_four : K World Atom ⊆ Four World Atom := by
+theorem k_subset_four : K Atom ⊆ Four Atom := by
   grind only [subset_def, Four, K, = ofPred_true, = logic, mem_ofPred_eq, = Proposition.valid]
 
-theorem k_subset_five : K World Atom ⊆ Five World Atom := by
+theorem k_subset_five : K Atom ⊆ Five Atom := by
   grind only [subset_def, Five, K, = ofPred_true, = logic, mem_ofPred_eq, = Proposition.valid]
 
 open scoped Relation in
-theorem d_subset_t : D World Atom ⊆ T World Atom := by
+theorem d_subset_t : D Atom ⊆ T Atom := by
   grind
 
-theorem k_subset_t : (K World Atom ⊆ T World Atom) := by
+theorem k_subset_t : (K Atom ⊆ T Atom) := by
   calc
-    K World Atom ⊆ D World Atom := k_subset_d
-    D World Atom ⊆ T World Atom := d_subset_t
+    K Atom ⊆ D Atom := k_subset_d
+    D Atom ⊆ T Atom := d_subset_t
 
 end Order
 
@@ -141,12 +156,12 @@ open InferenceSystem
 open scoped Satisfies
 
 /-- The axiom K is valid in the logic K. -/
-theorem K.k_valid : (□(φ₁ → φ₂) → (□φ₁ → □φ₂) : Proposition Atom) ∈ K World Atom := by
+theorem K.k_valid : (□(φ₁ → φ₂) → (□φ₁ → □φ₂) : Proposition Atom) ∈ K Atom := by
   open scoped Proposition in grind
 
 /-- The axiom T is valid in the logic T. -/
-theorem T.t_valid : (φ → ◇φ : Proposition Atom) ∈ T World Atom := by
-  intro _ h
+theorem T.t_valid : (φ → ◇φ : Proposition Atom) ∈ T Atom := by
+  intro _ _ h
   grind [Satisfies.unimodal_t (instRefl := h)]
 
 end Validity
