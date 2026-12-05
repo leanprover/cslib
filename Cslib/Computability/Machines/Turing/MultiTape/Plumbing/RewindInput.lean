@@ -30,7 +30,6 @@ From position `p` the run halts after `p + 1` steps, or after `2` steps if `p = 
 ## Main results
 
 * `Turing.MultiTapeTM.rewindInput`: the machine that rewinds the input head.
-* `Turing.MultiTapeTM.runFrom_rewindInput`: its run from the initial state.
 * `Turing.MultiTapeTM.transformsWithin_rewindInput`: its run inside a machine with `k` work
   tapes, started on any tapes.
 -/
@@ -77,35 +76,27 @@ lemma step_eq {c : Cfg 0 Symbol RewindState input} {q : RewindState} (hc : c.sta
   simp only [rewindInput, tr_ofTr, Action.apply_output]
   split <;> simp
 
-/-- From `walk` at position `p ≤ input.length` the machine halts with the input head at position `1`
-after `p + 1` steps. -/
-lemma runFrom_walk (p : Fin (input.length + 2)) (hp : p.val ≤ input.length) :
-    (rewindInput Symbol).runFrom ⟨some .walk, p, tapes, heads, out⟩ (p.val + 1) =
-      ⟨none, 1, tapes, heads, out⟩ := by
-  induction hj : p.val generalizing p with
+/-- From `walk` at position `j ≤ input.length` the machine halts with the input head at position `1`
+after `j + 1` steps. -/
+lemma runsWithin_walk {S : Fin 0 → Finset ℤ} {j : ℕ} (p : Fin (input.length + 2)) (hj : p.val = j)
+    (hp : j ≤ input.length) :
+    (rewindInput Symbol).RunsWithin ⟨some .walk, p, tapes, heads, out⟩ ⟨none, 1, tapes, heads, out⟩
+      (j + 1) S := by
+  induction j generalizing p with
   | zero =>
     obtain rfl : p = 0 := Fin.ext hj
-    rw [runFrom, Function.iterate_one, step_eq rfl, inputSymbol_eq_none_of_boundary (.inl rfl)]
+    refine .single ⟨step_iff.mpr ?_, nofun⟩
+    rw [step_eq rfl, inputSymbol_eq_none_of_boundary (.inl rfl)]
     simp only [rewindInput, tr_ofTr]
     rfl
   | succ j ih =>
-    rw [runFrom, Function.iterate_succ_apply, ← runFrom, step_eq rfl,
-      inputSymbolInner j (by grind) (by omega)]
+    refine .head ⟨step_iff.mpr ?_, nofun⟩ <|
+      ih (moveInputPos p .neg) (by grind [SignType.cast]) (by omega)
+    rw [step_eq rfl, inputSymbolInner j (by grind) (by omega)]
     simp only [rewindInput, tr_ofTr]
-    exact ih (moveInputPos p .neg) (by grind [SignType.cast]) (by grind [SignType.cast])
+    rfl
 
 end Rewind
-
-/-- From its initial state at input position `p` the machine halts after `p - 1 + 2` steps, with
-the input head at position `1` and everything else unchanged. -/
-public theorem runFrom_rewindInput (p : Fin (input.length + 2))
-    (tapes : Fin 0 → ℤ → Option Symbol) (heads : Fin 0 → ℤ) (out : List Symbol) :
-    (rewindInput Symbol).runFrom ⟨some (rewindInput Symbol).q₀, p, tapes, heads, out⟩
-      (p.val - 1 + 2) = ⟨none, 1, tapes, heads, out⟩ := by
-  have h : (moveInputPos p .neg).val = p.val - 1 := by grind [SignType.cast]
-  rw [runFrom, Function.iterate_succ_apply, Rewind.step_eq rfl, ← runFrom, ← h]
-  simp only [rewindInput, tr_ofTr]
-  exact Rewind.runFrom_walk (moveInputPos p .neg) (by omega)
 
 /-- **Rewinding the input inside a machine with `k` work tapes.** Started on any tapes, the
 rewinding machine halts after `p - 1 + 2` steps, where `p` is the position of the input head. The
@@ -113,9 +104,12 @@ input head ends at position `1`; the work tapes, their heads and the output are 
 public theorem transformsWithin_rewindInput {k : ℕ} (d : Tapes k Symbol input)
     {S : Fin k → Finset ℤ} (hS : ∀ i, d.workTapePos i ∈ S i) :
     ((rewindInput Symbol).extendTapes (noTapes k)).TransformsWithin d
-      ⟨1, d.workTapes, d.workTapePos, d.output⟩ (d.inputPos.val - 1 + 2) S :=
-  .extendTapes (noTapes k)
-    (.of_runFrom (runFrom_rewindInput d.inputPos _ _ d.output) fun _ i => i.elim0)
+      ⟨1, d.workTapes, d.workTapePos, d.output⟩ (d.inputPos.val - 1 + 2) S := by
+  refine .extendTapes (noTapes k) (.head ⟨step_iff.mpr ?_, nofun⟩ <|
+    Rewind.runsWithin_walk (moveInputPos d.inputPos .neg) (by grind [SignType.cast]) (by omega))
     (fun _ _ => ⟨rfl, rfl⟩) fun l _ => hS l
+  rw [Rewind.step_eq rfl]
+  simp only [rewindInput, tr_ofTr]
+  rfl
 
 end Turing.MultiTapeTM

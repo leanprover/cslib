@@ -21,15 +21,15 @@ and the head stays within the cells `p, …, l`.
 
 This is a one-tape machine; to move the head of tape `i` of a `k`-tape machine to the end of its
 word, place it there with `Turing.MultiTapeTM.tapeEmb` and transport its run with
-`Turing.MultiTapeNTM.TransformsWithin.extendTapes`. The input head, the output and every other
-tape are then untouched by construction.
+`Turing.MultiTapeTM.runFrom_tapeEmb`. The input head, the output and every other tape are then
+untouched by construction.
 
 ## Main results
 
 * `Turing.MultiTapeTM.forwardWork`: the one-tape machine that moves its head to the frontier of
   its word.
-* `Turing.MultiTapeTM.transformsWithin_forwardWork`: its run from the initial state, with the head
-  staying within `[p, w.length]`.
+* `Turing.MultiTapeTM.runFrom_forwardWork`: its run from the initial state.
+* `Turing.MultiTapeTM.workTapePos_runFrom_forwardWork`: its head stays within `[p, w.length]`.
 -/
 
 namespace Turing.MultiTapeTM
@@ -44,28 +44,53 @@ public def forwardWork (Symbol : Type*) : MultiTapeTM 1 Symbol Unit :=
     | some _ => ⟨0, fun _ => (none, 1), none, some ()⟩
     | none => ⟨0, fun _ => (none, 0), none, none⟩
 
-/-- **The run of the machine that moves to the end of the word.** Started on a tape holding a
-word `w` with the head at a cell `p` with `p + n = w.length`, the machine halts after `n + 1` steps
-with the head on the frontier `w.length` and nothing else changed. Its head stays within the cells
-`p, …, w.length`. -/
-public theorem transformsWithin_forwardWork (inpos : Fin (input.length + 2)) (w : List Symbol)
-    (out : List Symbol) {p n : ℕ} (hpn : p + n = w.length) :
-    (forwardWork Symbol).TransformsWithin ⟨inpos, fun _ => tapeOfList w, fun _ => p, out⟩
-      ⟨inpos, fun _ => tapeOfList w, fun _ => w.length, out⟩ (n + 1)
-      fun _ => Finset.Icc (p : ℤ) w.length := by
-  induction n generalizing p with
-  | zero =>
-    obtain rfl : p = w.length := by lia
-    refine .single ⟨step_iff.mpr ?_, by simp⟩
-    rw [step_of_state rfl]
-    simp [forwardWork, Action.apply, Cfg.workTapeSymbols, Tapes.cfg]
+namespace ForwardWork
+
+variable {inpos : Fin (input.length + 2)} {out : List Symbol}
+
+/-- Walking right over the word: from cell `p`, after `n` steps with `p + n ≤ w.length` the head
+is at cell `p + n`. -/
+lemma runFrom_walk {w : List Symbol} {p : ℕ} (n : ℕ) (hn : p + n ≤ w.length) :
+    (forwardWork Symbol).runFrom
+        ⟨some (), inpos, fun _ => tapeOfList w, fun _ => (p : ℤ), out⟩ n =
+      ⟨some (), inpos, fun _ => tapeOfList w, fun _ => (p : ℤ) + n, out⟩ := by
+  induction n with
+  | zero => simp [runFrom]
   | succ n ih =>
-    have hsym : tapeOfList w (p : ℤ) = some (w[p]'(by lia)) := by
-      rw [tapeOfList_ofNat]
+    have hsym : tapeOfList w ((p : ℤ) + n) = some (w[p + n]'(by lia)) := by
+      rw [← Nat.cast_add, tapeOfList_ofNat]
       exact List.getElem?_eq_getElem (by lia)
-    refine .head ⟨step_iff.mpr ?_, by simp; lia⟩ <|
-      (ih (p := p + 1) (by lia)).mono le_rfl fun _ => Finset.Icc_subset_Icc (by simp) le_rfl
-    rw [step_of_state rfl]
-    simp [forwardWork, Action.apply, Cfg.workTapeSymbols, Tapes.cfg, hsym]
+    rw [runFrom, Function.iterate_succ_apply', ← runFrom, ih (by lia), step_of_state rfl]
+    simp [forwardWork, Action.apply, Cfg.workTapeSymbols, hsym, add_assoc]
+
+end ForwardWork
+
+open ForwardWork in
+/-- **The run of the machine that moves to the end of the word.** Started with the tape holding a
+word `w` and the head at a cell `p` with `p + n = w.length`, after `n + 1` steps the machine has
+halted with the head on the frontier `w.length` and nothing else changed. -/
+public theorem runFrom_forwardWork (inpos : Fin (input.length + 2)) (w : List Symbol)
+    (out : List Symbol) {p n : ℕ} (hpn : p + n = w.length) :
+    (forwardWork Symbol).runFrom
+        ⟨some (forwardWork Symbol).q₀, inpos, fun _ => tapeOfList w, fun _ => (p : ℤ), out⟩
+        (n + 1) =
+      ⟨none, inpos, fun _ => tapeOfList w, fun _ => (w.length : ℤ), out⟩ := by
+  rw [runFrom, Function.iterate_succ_apply', ← runFrom, runFrom_walk _ hpn.le,
+    show (p : ℤ) + n = w.length by lia, step_of_state rfl]
+  simp [forwardWork, Action.apply, Cfg.workTapeSymbols]
+
+/-- At every step, the head is within `[p, w.length]`. -/
+public theorem workTapePos_runFrom_forwardWork (inpos : Fin (input.length + 2))
+    (w : List Symbol) (out : List Symbol) {p : ℕ} (hp : p ≤ w.length) (m : ℕ) :
+    ((forwardWork Symbol).runFrom
+        ⟨some (forwardWork Symbol).q₀, inpos, fun _ => tapeOfList w, fun _ => (p : ℤ), out⟩
+        m).workTapePos 0 ∈ Set.Icc (p : ℤ) w.length := by
+  rcases Nat.lt_or_ge m (w.length - p + 1) with hlt | hge
+  · rw [ForwardWork.runFrom_walk m (by lia)]
+    simp only [Set.mem_Icc]
+    constructor <;> lia
+  · have hrun := runFrom_forwardWork inpos w out (Nat.add_sub_cancel' hp)
+    rw [runFrom_eq_of_halt _ _ hge (by rw [hrun]), hrun]
+    simp [hp]
 
 end Turing.MultiTapeTM

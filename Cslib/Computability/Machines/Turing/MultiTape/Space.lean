@@ -134,6 +134,11 @@ lemma InWindow.space_le {p : ntm.RunPath input} {s : ℕ} (h : p.InWindow s) :
     p.space ≤ k * (2 * s + 1) := by
   simpa using p.space_le_sum_card h
 
+/-- Joining two paths whose heads stay within `[-s, s]` keeps them there. -/
+lemma InWindow.smash {p q : ntm.RunPath input} {h : p.last = q.head} {s : ℕ}
+    (hp : p.InWindow s) (hq : q.InWindow s) : InWindow (p.smash q h) s :=
+  fun _ hc => (RelSeries.mem_or_mem_of_mem_smash hc).elim (hp _) (hq _)
+
 /-! ### Mapped paths -/
 
 /-- If the head of tape `i'` of a mapped path follows the head of tape `i` of the source path, the

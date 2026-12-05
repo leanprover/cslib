@@ -298,6 +298,14 @@ lemma ComputationPath.spaceUsedByTape_le_of_space_le (p : tm.ComputationPath inp
   exact fun i => ((Finset.sum_eq_sum_iff_of_le fun j _ => hmono hqp j).mp
     (le_antisymm (Finset.sum_le_sum fun j _ => hmono hqp j) h) i (Finset.mem_univ i)).ge
 
+/-- A step-preserving map sends the path of `t` steps from `cfg` to the path of `t` steps from the
+image of `cfg`. -/
+lemma RunPath.map_ofDeterministic {k' : ℕ} {State' : Type*} {input' : List Symbol}
+    {tm' : MultiTapeTM k' Symbol State'} (f : (tm.stepRel input).Hom (tm'.stepRel input'))
+    (cfg : Cfg k Symbol State input) (t : ℕ) :
+    (RunPath.ofDeterministic tm cfg t).map f = .ofDeterministic tm' (f cfg) t :=
+  ((RunPath.ofDeterministic tm cfg t).map f).eq_ofDeterministic
+
 end MultiTapeNTM
 
 namespace MultiTapeTM
@@ -325,6 +333,14 @@ lemma computationPath_last_eq_runFrom (p : tm.ComputationPath input) :
     p.last = tm.runFrom (tm.initCfg input) p.time := by
   rw [p.eq_ofDeterministic]
   rfl
+
+/-- Running from the image of a configuration under a step-preserving map reaches the image of the
+original run. -/
+lemma runFrom_map {k' : ℕ} {State' : Type*} {input' : List Symbol}
+    {tm' : MultiTapeTM k' Symbol State'} (f : (tm.stepRel input).Hom (tm'.stepRel input'))
+    (cfg : Cfg k Symbol State input) (t : ℕ) :
+    tm'.runFrom (f cfg) t = f (tm.runFrom cfg t) :=
+  congrArg RelSeries.last (MultiTapeNTM.RunPath.map_ofDeterministic f cfg t).symm
 
 /-- Nothing changes after the machine has halted. -/
 lemma runFrom_eq_of_halt
@@ -380,15 +396,6 @@ theorem computesInTimeAndSpace_iff_exists_runPath {output : List Symbol} {t s : 
     · exact ⟨⟨n, Nat.lt_succ_of_le h⟩, by rw [runPath_apply_eq_runFrom, hhead]⟩
     · rw [runFrom_eq_of_halt tm _ h.le hh, hr]
       exact p.last_mem
-
-/-- A deterministic machine transforms `d` into `d'` if its run from `d` is halted on `d'` after
-`t` steps and keeps its heads within `S`. -/
-lemma _root_.Turing.MultiTapeNTM.TransformsWithin.of_runFrom {d d' : Tapes k Symbol input} {t : ℕ}
-    {S : Fin k → Finset ℤ} (h : tm.runFrom (d.cfg (some tm.q₀)) t = d'.cfg none)
-    (hS : ∀ n i, (tm.runFrom (d.cfg (some tm.q₀)) n).workTapePos i ∈ S i) :
-    tm.TransformsWithin d d' t S := by
-  rw [MultiTapeNTM.TransformsWithin, ← h]
-  exact (MultiTapeNTM.RunPath.ofDeterministic tm _ t).runsWithin fun _ ⟨n, hn⟩ i => hn ▸ hS n i
 
 /-- A machine computes `output` from `input` in time `t` and space `s` exactly when it transforms
 its initial tapes into tapes with that output in at most `t` steps, within cells that contain the

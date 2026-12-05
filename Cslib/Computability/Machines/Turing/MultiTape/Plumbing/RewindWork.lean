@@ -24,16 +24,17 @@ nothing; with `write := some none` it erases the part of the word it walks over.
 
 This is a one-tape machine; to rewind tape `i` of a `k`-tape machine, place it there with
 `Turing.MultiTapeTM.tapeEmb` and transport its run with
-`Turing.MultiTapeNTM.TransformsWithin.extendTapes`. The input head, the output and every other
-tape are then untouched by construction.
+`Turing.MultiTapeTM.runFrom_tapeEmb`. The input head, the output and every other tape are then
+untouched by construction.
 
 ## Main results
 
 * `Turing.MultiTapeTM.rewindWork`: the one-tape machine that rewinds its head to the start of its
   word.
-* `Turing.MultiTapeTM.transformsWithin_rewindWork`: its run from the initial state, with the head
-  staying within `[-1, p]`, and the special case
-  `Turing.MultiTapeTM.transformsWithin_rewindWork_erase` (the whole word is erased).
+* `Turing.MultiTapeTM.runFrom_rewindWork`: its run from the initial state, with the special cases
+  `Turing.MultiTapeTM.runFrom_rewindWork_none` (nothing is written) and
+  `Turing.MultiTapeTM.runFrom_rewindWork_erase` (the whole word is erased).
+* `Turing.MultiTapeTM.workTapePos_runFrom_rewindWork`: the rewound head stays within `[-1, p]`.
 -/
 
 namespace Turing.MultiTapeTM
@@ -89,71 +90,94 @@ lemma step_scan_none (hs : t p = none) :
   rw [step_of_state rfl]
   simp [rewindWork, Action.apply, Cfg.workTapeSymbols, hs]
 
-/-- The scanning phase: from `scan` at cell `l - 1`, with symbols on the cells `0, …, l - 1` and a
-blank on cell `-1`, the machine walks left to cell `-1`, writing `write` to the cells it leaves,
-moves right and halts. -/
-lemma runsWithin_scan {l : ℕ} (ht : ∀ z : ℤ, 0 ≤ z → z < l → t z ≠ none) (h0 : t (-1) = none) :
-    (rewindWork Symbol write).RunsWithin ⟨some .scan, ip, fun _ => t, fun _ => (l : ℤ) - 1, out⟩
-      ⟨none, ip, fun _ z => if 0 ≤ z ∧ z < l then write.getD (t z) else t z, fun _ => 0, out⟩
-      (l + 1) fun _ => Finset.Icc (-1) (l : ℤ) := by
-  induction l generalizing t with
-  | zero =>
-    refine .single ⟨step_iff.mpr ?_, by simp⟩
-    rw [step_scan_none (by simpa using h0)]
-    simp [show ∀ z : ℤ, ¬(0 ≤ z ∧ z < 0) by omega]
-  | succ l ih =>
-    obtain ⟨s, hs⟩ := Option.ne_none_iff_exists'.mp (ht l (by lia) (by push_cast; lia))
-    have hne (z : ℤ) (hz : z < l) : write.elim t (Function.update t l) z = t z := by
-      cases write <;> simp [Function.update_of_ne hz.ne]
-    have h := ih (t := write.elim t (Function.update t l))
-      (fun z hz hzl => hne z hzl ▸ ht z hz (by push_cast; lia)) ((hne _ (by lia)).trans h0)
-    rw [show (fun (_ : Fin 1) (z : ℤ) => if 0 ≤ z ∧ z < l then
-        write.getD (write.elim t (Function.update t l) z) else
-        write.elim t (Function.update t l) z) =
-      fun _ z => if 0 ≤ z ∧ z < ((l + 1 : ℕ) : ℤ) then write.getD (t z) else t z from
-      funext₂ fun _ z => by
-        cases write with
-        | none => simp
-        | some c =>
-          simp only [Option.elim_some, Function.update_apply, Option.getD_some]
-          split_ifs <;> first | rfl | omega] at h
-    refine .head ⟨step_iff.mpr ?_, by simp; lia⟩ <|
-      h.mono le_rfl fun _ => Finset.Icc_subset_Icc_right (by simp)
-    rw [show ((l + 1 : ℕ) : ℤ) - 1 = l by omega]
-    exact step_scan_some hs
+/-- The scanning phase: from `scan` at cell `l - 1` of the word, after `n ≤ l` steps the head has
+walked left `n` cells, writing `write` to the cells it left. -/
+lemma runFrom_scan {w : List Symbol} (hw : t = tapeOfList w) {l : ℕ} (hl : l ≤ w.length) (n : ℕ)
+    (hn : n ≤ l) :
+    (rewindWork Symbol write).runFrom
+        ⟨some .scan, ip, fun _ => t, fun _ => (l : ℤ) - 1, out⟩ n =
+      ⟨some .scan, ip, fun _ z => if (l : ℤ) - n ≤ z ∧ z < l then write.getD (t z) else t z,
+        fun _ => (l : ℤ) - 1 - n, out⟩ := by
+  induction n with
+  | zero => simp [runFrom, show ∀ z : ℤ, ¬((l : ℤ) ≤ z ∧ z < l) by omega]
+  | succ n ih =>
+    have hsym : (fun z => if (l : ℤ) - n ≤ z ∧ z < l then write.getD (t z) else t z)
+        ((l : ℤ) - 1 - n) = some (w[l - 1 - n]'(by omega)) := by
+      dsimp only
+      rw [ite_eq_right (by omega), hw,
+        show (l : ℤ) - 1 - n = ((l - 1 - n : ℕ) : ℤ) by omega, tapeOfList_ofNat]
+      exact List.getElem?_eq_getElem (by omega)
+    rw [runFrom, Function.iterate_succ_apply', ← runFrom, ih (by omega), step_scan_some hsym]
+    congr 2
+    · cases write with
+      | none => simp
+      | some c =>
+        funext _ z
+        simp only [Option.elim_some, Function.update_apply, Option.getD_some]
+        split_ifs <;> first | rfl | omega
+    · funext _
+      omega
 
 end RewindWork
 
 open RewindWork in
 /-- **The run of the one-tape machine that rewinds its head.** Started with the tape holding a word
-`w` and the head at a position `p ≤ w.length`, inside the word or at the frontier just past it,
-the machine halts after `p + 2` steps with the head back at position `0`, `write` applied to the
-cells `0, …, p - 1` and nothing else changed. Its head stays within the cells `-1, …, p`. -/
-public theorem transformsWithin_rewindWork (write : Option (Option Symbol))
-    (ip : Fin (input.length + 2)) (t : ℤ → Option Symbol) (out : List Symbol) {w : List Symbol}
-    (hw : t = tapeOfList w) {p : ℕ} (hp : p ≤ w.length) :
-    (rewindWork Symbol write).TransformsWithin ⟨ip, fun _ => t, fun _ => p, out⟩
-      ⟨ip, fun _ z => if 0 ≤ z ∧ z < p then write.getD (t z) else t z, fun _ => 0, out⟩ (p + 2)
-      fun _ => Finset.Icc (-1) (p : ℤ) :=
-  .head ⟨step_iff.mpr step_start, by simp⟩ <| runsWithin_scan
-    (fun z hz hzp => by
-      rw [hw, show z = (z.toNat : ℤ) by lia, tapeOfList_ofNat]
-      exact (List.getElem?_eq_getElem (by lia)).trans_ne (Option.some_ne_none _))
-    (by simp [hw]; rfl)
+`w` and the head at a position `p ≤ w.length` — inside the word or at the frontier just past it —
+after `p + 2` steps the machine has halted with the head back at position `0`, `write` applied to
+the cells `0, …, p - 1` and nothing else changed. -/
+public theorem runFrom_rewindWork (write : Option (Option Symbol)) (ip : Fin (input.length + 2))
+    (t : ℤ → Option Symbol) (out : List Symbol) {w : List Symbol} (hw : t = tapeOfList w) {p : ℕ}
+    (hp : p ≤ w.length) :
+    (rewindWork Symbol write).runFrom
+        ⟨some (rewindWork Symbol write).q₀, ip, fun _ => t, fun _ => (p : ℤ), out⟩ (p + 2) =
+      ⟨none, ip, fun _ z => if 0 ≤ z ∧ z < p then write.getD (t z) else t z, fun _ => 0, out⟩ := by
+  rw [show (rewindWork Symbol write).q₀ = .start from rfl, runFrom, Function.iterate_succ_apply,
+    step_start, Function.iterate_succ_apply', ← runFrom, runFrom_scan hw hp p le_rfl,
+    show (p : ℤ) - 1 - p = -1 by omega, step_scan_none (by simp [hw]; rfl)]
+  simp
+
+/-- **Rewinding without writing** changes nothing but the position of the head. -/
+public theorem runFrom_rewindWork_none (ip : Fin (input.length + 2)) (t : ℤ → Option Symbol)
+    (out : List Symbol) {w : List Symbol} (hw : t = tapeOfList w) {p : ℕ} (hp : p ≤ w.length) :
+    (rewindWork Symbol).runFrom
+        ⟨some (rewindWork Symbol).q₀, ip, fun _ => t, fun _ => (p : ℤ), out⟩ (p + 2) =
+      ⟨none, ip, fun _ => t, fun _ => 0, out⟩ := by
+  simpa using runFrom_rewindWork none ip t out hw hp
 
 /-- **Rewinding while erasing** from the frontier of the word leaves the tape blank. -/
-public theorem transformsWithin_rewindWork_erase (ip : Fin (input.length + 2)) (w : List Symbol)
-    (out : List Symbol) :
-    (rewindWork Symbol (some none)).TransformsWithin
-      ⟨ip, fun _ => tapeOfList w, fun _ => w.length, out⟩ ⟨ip, fun _ _ => none, fun _ => 0, out⟩
-      (w.length + 2) fun _ => Finset.Icc (-1) (w.length : ℤ) := by
-  have h := transformsWithin_rewindWork (some none) ip _ out rfl (le_refl w.length)
-  rwa [show (fun (_ : Fin 1) (z : ℤ) => if 0 ≤ z ∧ z < w.length then
-      (some none : Option (Option Symbol)).getD (tapeOfList w z) else tapeOfList w z) =
-    fun _ _ => none from funext₂ fun _ z => by
-      split_ifs with hz
-      · rfl
-      · rw [tapeOfList_eq_none_iff]
-        omega] at h
+public theorem runFrom_rewindWork_erase (ip : Fin (input.length + 2)) (t : ℤ → Option Symbol)
+    (out : List Symbol) {w : List Symbol} (hw : t = tapeOfList w) :
+    (rewindWork Symbol (some none)).runFrom
+        ⟨some (rewindWork Symbol (some none)).q₀, ip, fun _ => t, fun _ => (w.length : ℤ), out⟩
+        (w.length + 2) =
+      ⟨none, ip, fun _ _ => none, fun _ => 0, out⟩ := by
+  rw [runFrom_rewindWork _ ip t out hw le_rfl]
+  congr 2
+  funext _ z
+  split_ifs with h
+  · rfl
+  · rw [hw, tapeOfList_eq_none_iff]
+    omega
+
+open RewindWork in
+/-- At every step, the head is within `[-1, p]`: it walks from its start `p ≤ w.length` down to
+`-1` and back to `0`, where it stays. -/
+public theorem workTapePos_runFrom_rewindWork (write : Option (Option Symbol))
+    (ip : Fin (input.length + 2)) (t : ℤ → Option Symbol) (out : List Symbol) {w : List Symbol}
+    (hw : t = tapeOfList w) {p : ℕ} (hp : p ≤ w.length) (m : ℕ) :
+    ((rewindWork Symbol write).runFrom
+        ⟨some (rewindWork Symbol write).q₀, ip, fun _ => t, fun _ => (p : ℤ), out⟩
+        m).workTapePos 0 ∈ Set.Icc (-1) (p : ℤ) := by
+  rcases m with _ | m
+  · simp [runFrom]
+  rcases Nat.lt_or_ge m (p + 1) with hlt | hge
+  · -- After the initial left move, take `m` scanning steps.
+    rw [show (rewindWork Symbol write).q₀ = .start from rfl, runFrom, Function.iterate_succ_apply,
+      step_start, ← runFrom, runFrom_scan hw hp m (by omega)]
+    simp only [Set.mem_Icc]
+    constructor <;> omega
+  · have hrun := runFrom_rewindWork write ip t out hw hp
+    rw [runFrom_eq_of_halt _ _ (by omega : p + 2 ≤ m + 1) (by rw [hrun]), hrun]
+    simp
 
 end Turing.MultiTapeTM
