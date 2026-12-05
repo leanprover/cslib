@@ -399,6 +399,12 @@ def ComputesInTimeAndSpace (tm : MultiTapeTM k Symbol State)
     (input output : List Symbol) (t s : ℕ) : Prop :=
   tm.Computes input output ∧ tm.RunsInTime input t ∧ tm.RunsInSpace input s
 
+/-- The time and space bounds of a computation can be weakened independently. -/
+theorem ComputesInTimeAndSpace.mono {output : List Symbol} {t s t' s' : ℕ}
+    (h : tm.ComputesInTimeAndSpace input output t s) (ht : t ≤ t') (hs : s ≤ s') :
+    tm.ComputesInTimeAndSpace input output t' s' :=
+  ⟨h.1, h.2.1.mono ht, h.2.2.mono hs⟩
+
 /-- A deterministic computation satisfies time and space bounds exactly when it has a halted
 run path with those bounds and the required output. -/
 theorem computesInTimeAndSpace_iff_exists_runPath {output : List Symbol} {t s : ℕ} :
@@ -439,7 +445,7 @@ theorem ComputesFunInTimeAndSpace.mono {α β : Type*}
     (h : tm.ComputesFunInTimeAndSpace encIn encOut f t s)
     (ht : ∀ a, t a ≤ t' a) (hs : ∀ a, s a ≤ s' a) :
     tm.ComputesFunInTimeAndSpace encIn encOut f t' s' :=
-  fun a ↦ ⟨(h a).1, (h a).2.1.mono (ht a), (h a).2.2.mono (hs a)⟩
+  fun a => (h a).mono (ht a) (hs a)
 
 /-- Computability by a deterministic machine with a binary tape alphabet and finitely many states,
 within the supplied input-indexed bounds. -/
