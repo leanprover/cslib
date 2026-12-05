@@ -69,11 +69,9 @@ lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Pr
       ((Tapes.words input w' (out ++ e)).cfg (if w' i = [] then none else some (.inl tm.q₀)))
       (t + 1) S := by
   obtain ⟨w', e, hQ, h⟩ := h input w out hP
-  let f : (tm.runningStepRel input).Hom ((repeatUntilBlank i tm).stepRel input) :=
-    combineLeftHom (handOver_some _)
   -- reading tape `i` moves no head
-  exact ⟨w', e, hQ, (h.running.map f fun _ _ h => ⟨f.map_rel h.1, h.2⟩).trans
-    (.single ⟨step_iff.mpr (step_check w' (out ++ e)), h.workTapePos_mem⟩)⟩
+  exact ⟨w', e, hQ, (h.mapRunning (combineLeftHom (handOver_some _)) rfl fun _ h => h).trans
+    (.single (step_iff.mpr (step_check w' (out ++ e))) h.last_mem h.last_mem)⟩
 
 end RepeatUntilBlank
 
@@ -97,6 +95,12 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
       (fun input _ ws' emitted => R input ws' emitted)
       ((rounds + 1) * (t + 1)) S := by
   intro input ws out hP0
+  have h0 : ∀ i, (Tapes.words input ws out).workTapePos i ∈ S i := by
+    rcases rounds.eq_zero_or_pos with rfl | h
+    · obtain ⟨_, _, _, h⟩ := hstop [] input ws out hP0
+      exact h.head_mem
+    · obtain ⟨_, _, _, h⟩ := hround 0 h [] input ws out hP0
+      exact h.head_mem
   -- after `n ≤ rounds` rounds, the loop has run for at most `n * (t + 1)` steps within `S`
   -- back to `tm`'s initial state, with `P n` holding
   have hrec : ∀ n ≤ rounds, ∃ (wsn : Fin k → List Symbol) (acc : List Symbol),
@@ -105,7 +109,7 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
       P n input wsn acc := by
     intro n hn
     induction n with
-    | zero => exact ⟨ws, [], by simp, hP0⟩
+    | zero => exact ⟨ws, [], by simpa using .refl h0, hP0⟩
     | succ n ih =>
       obtain ⟨wsn, acc, hrun, hPn⟩ := ih (by lia)
       obtain ⟨wsn', e, hQ, hround⟩ := exists_round (hround n (by lia) acc) (out ++ acc) hPn
@@ -115,6 +119,6 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
   obtain ⟨wsLast, acc, hrun, hPlast⟩ := hrec rounds le_rfl
   obtain ⟨ws', e, hQ, hlast⟩ := exists_round (hstop acc) (out ++ acc) hPlast
   rw [ite_eq_left hQ.2, List.append_assoc] at hlast
-  exact ⟨ws', acc ++ e, hQ.1, Relation.RelatesWithinSteps.mono (by lia) (hrun.trans hlast)⟩
+  exact ⟨ws', acc ++ e, hQ.1, (hrun.trans hlast).mono (by lia) fun _ => subset_rfl⟩
 
 end Turing.MultiTapeTM

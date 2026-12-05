@@ -219,11 +219,6 @@ lemma RelatesWithinSteps.refl (a : α) : RelatesWithinSteps r a a 0 :=
 lemma RelatesWithinSteps.single {a b : α} (h : r a b) : RelatesWithinSteps r a b 1 :=
   RelatesWithinSteps.of_relatesInSteps (RelatesInSteps.single h)
 
-lemma RelatesWithinSteps.head {a b c : α} {n : ℕ} (h₁ : r a b)
-    (h₂ : RelatesWithinSteps r b c n) : RelatesWithinSteps r a c (n + 1) :=
-  let ⟨m, hm, h⟩ := h₂
-  ⟨m + 1, Nat.succ_le_succ hm, .head _ _ _ _ h₁ h⟩
-
 lemma RelatesWithinSteps.zero {a b : α} (h : RelatesWithinSteps r a b 0) : a = b := by
   obtain ⟨_, hm, hevals⟩ := h
   simp_all

@@ -45,10 +45,12 @@ theorem ComputesInTimeAndSpace.concatenate {tm₁ : MultiTapeTM k₁ Symbol Stat
     (h₂ : tm₂.ComputesInTimeAndSpace input out₂ t₂ s₂) :
     (tm₁.concatenate tm₂).ComputesInTimeAndSpace input (out₁ ++ out₂)
       (2 * t₁ + t₂ + 2) (s₁ + s₂ + 2 * (k₁ + k₂)) := by
-  obtain ⟨d₁, S₁, r₁, rfl, h0₁, hs₁⟩ := computesInTimeAndSpace_iff_transformsWithin.mp h₁
-  obtain ⟨d₂, S₂, r₂, rfl, h0₂, hs₂⟩ := computesInTimeAndSpace_iff_transformsWithin.mp h₂
+  obtain ⟨d₁, S₁, r₁, rfl, hs₁⟩ := computesInTimeAndSpace_iff_transformsWithin.mp h₁
+  obtain ⟨d₂, S₂, r₂, rfl, hs₂⟩ := computesInTimeAndSpace_iff_transformsWithin.mp h₂
   have h0 (l : Fin (k₁ + k₂)) : (0 : ℤ) ∈ Fin.append S₁ S₂ l := by
-    cases l using Fin.addCases <;> simp [h0₁, h0₂]
+    cases l using Fin.addCases with
+    | left i => simpa using r₁.head_mem i
+    | right i => simpa using r₂.head_mem i
   let D₁ : Tapes (k₁ + k₂) Symbol input := ⟨d₁.inputPos, Fin.append d₁.workTapes fun _ _ => none,
     Fin.append d₁.workTapePos fun _ => 0, d₁.output⟩
   have ha : (tm₁.extendTapes (Fin.castAddEmb k₂)).TransformsWithin (.init _ input) D₁ t₁
@@ -60,11 +62,13 @@ theorem ComputesInTimeAndSpace.concatenate {tm₁ : MultiTapeTM k₁ Symbol Stat
       ⟨d₂.inputPos, Fin.append d₁.workTapes d₂.workTapes,
         Fin.append d₁.workTapePos d₂.workTapePos, d₁.output ++ d₂.output⟩ t₂ (Fin.append S₁ S₂) :=
     .extendTapes _ (by simpa [Tapes.restrict, Tapes.init, D₁] using r₂.prependOutput d₁.output)
-      (fun l hl => by cases l using Fin.addCases <;> simp_all [D₁]) fun l _ => ha.workTapePos_mem l
-  have hin : d₁.inputPos.val ≤ 1 + t₁ := by simpa [Tapes.init] using r₁.inputPos_le
+      (fun l hl => by cases l using Fin.addCases <;> simp_all [D₁]) fun l _ => ha.last_mem l
+  have hin : d₁.inputPos.val ≤ 1 + t₁ := by
+    obtain ⟨p, hh, hl, ht, -⟩ := r₁
+    simpa [hh, hl, Tapes.init] using (inputPos_last_runPath_le p).trans (Nat.add_le_add_left ht _)
   exact computesInTimeAndSpace_iff_transformsWithin.mpr ⟨_, _,
-    ((ha.seq (transformsWithin_rewindInput D₁ ha.workTapePos_mem)).seq hb).mono (by grind)
-      fun _ => subset_rfl, rfl, h0, by simp [Fin.sum_univ_add]; lia⟩
+    ((ha.seq (transformsWithin_rewindInput D₁ ha.last_mem)).seq hb).mono (by grind)
+      fun _ => subset_rfl, rfl, by simp [Fin.sum_univ_add]; lia⟩
 
 /-- Compute a function whose encoded output is the concatenation of two computed outputs.
 The input encoding is shared; the output types and encodings may differ. -/

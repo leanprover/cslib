@@ -100,14 +100,14 @@ lemma runsWithin_scan {l : ℕ} {t' : ℤ → Option Symbol}
   induction l generalizing t with
   | zero =>
     obtain rfl : t' = t := funext fun z => by simpa [show ¬(0 ≤ z ∧ z < 0) by omega] using ht' z
-    refine .single ⟨step_iff.mpr ?_, by simp⟩
+    refine .single (step_iff.mpr ?_) (by simp) (by simp)
     rw [step_scan_none (by simpa using h0)]
     simp
   | succ l ih =>
     obtain ⟨s, hs⟩ := Option.ne_none_iff_exists'.mp (ht l (by lia) (by push_cast; lia))
     have hne (z : ℤ) (hz : z < l) : write.elim t (Function.update t l) z = t z := by
       cases write <;> simp [Function.update_of_ne hz.ne]
-    refine .head ⟨step_iff.mpr ?_, by simp; lia⟩ <|
+    refine .head (step_iff.mpr ?_) (by simp) <|
       (ih (fun z hz hzl => hne z hzl ▸ ht z hz (by push_cast; lia)) ((hne _ (by lia)).trans h0)
         fun z => by rw [ht' z]; (cases write <;> simp [Function.update_apply]); grind).mono le_rfl
           fun _ => Finset.Icc_subset_Icc_right (by simp)
@@ -128,7 +128,7 @@ public theorem transformsWithin_rewindWork (write : Option (Option Symbol))
     (ht' : ∀ z, t' z = if 0 ≤ z ∧ z < p then write.getD (tapeOfList w z) else tapeOfList w z) :
     (rewindWork Symbol write).TransformsWithin ⟨ip, fun _ => tapeOfList w, fun _ => p, out⟩
       ⟨ip, fun _ => t', fun _ => 0, out⟩ (p + 2) fun _ => Finset.Icc (-1) (p : ℤ) :=
-  .head ⟨step_iff.mpr step_start, by simp⟩ <| runsWithin_scan (t := tapeOfList w)
+  .head (step_iff.mpr step_start) (by simp) <| runsWithin_scan (t := tapeOfList w)
     (fun z hz hzp => mt (tapeOfList_eq_none_iff w z).mp (by lia))
     ((tapeOfList_eq_none_iff w _).mpr (.inl (by lia))) ht'
 

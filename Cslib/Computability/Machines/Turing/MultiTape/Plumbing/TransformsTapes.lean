@@ -119,7 +119,7 @@ theorem transformsTapes_nop (k : ℕ) (Symbol : Type*) :
     TransformsTapes (nop k Symbol) (fun _ _ => True)
       (fun _ ws ws' emitted => ws' = ws ∧ emitted = []) 1 fun _ => {0} :=
   fun input ws out _ => ⟨ws, [], ⟨rfl, rfl⟩,
-    .single ⟨step_iff.mpr ((step_nop ws out).trans (by simp)), by simp⟩⟩
+    .single (step_iff.mpr ((step_nop ws out).trans (by simp))) (by simp) (by simp)⟩
 
 end Nop
 
