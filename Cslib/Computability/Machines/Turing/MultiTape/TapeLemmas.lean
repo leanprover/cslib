@@ -89,16 +89,6 @@ lemma natAbs_le_spaceUsedByTape_of_mem_visited (p : ntm.RunPath input) {i : Fin 
   change _ ≤ (p.visitedByTapeHead i).card
   omega
 
-/-- A path that starts with every head at cell `0` and visits at most `s` cells keeps its heads
-within `[-s, s]`. -/
-lemma inWindow_of_space_le {p : ntm.RunPath input} {s : ℕ} (h0 : ∀ i, p.head.workTapePos i = 0)
-    (hs : p.space ≤ s) : p.InWindow s := fun c hc i => by
-  have hz := p.natAbs_le_spaceUsedByTape_of_mem_visited
-    ((p.mem_visitedByTapeHead (i := i)).mpr ⟨c, hc, rfl⟩)
-  rw [h0, sub_zero] at hz
-  exact mem_window.mpr <| hz.trans <|
-    (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)).trans hs
-
 end RunPath
 
 end Turing.MultiTapeNTM
