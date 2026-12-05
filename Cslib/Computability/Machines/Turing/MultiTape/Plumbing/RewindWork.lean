@@ -112,11 +112,8 @@ lemma runsWithin_scan {l : ℕ} (ht : ∀ z : ℤ, 0 ≤ z → z < l → t z ≠
         write.elim t (Function.update t l) z) =
       fun _ z => if 0 ≤ z ∧ z < ((l + 1 : ℕ) : ℤ) then write.getD (t z) else t z from
       funext₂ fun _ z => by
-        cases write with
-        | none => simp
-        | some c =>
-          simp only [Option.elim_some, Function.update_apply, Option.getD_some]
-          split_ifs <;> first | rfl | omega] at h
+        cases write <;> simp [Function.update_apply]
+        grind] at h
     refine .head ⟨step_iff.mpr ?_, by simp; lia⟩ <|
       h.mono le_rfl fun _ => Finset.Icc_subset_Icc_right (by simp)
     rw [show ((l + 1 : ℕ) : ℤ) - 1 = l by omega]
@@ -150,10 +147,6 @@ public theorem transformsWithin_rewindWork_erase (ip : Fin (input.length + 2)) (
   have h := transformsWithin_rewindWork (some none) ip _ out rfl (le_refl w.length)
   rwa [show (fun (_ : Fin 1) (z : ℤ) => if 0 ≤ z ∧ z < w.length then
       (some none : Option (Option Symbol)).getD (tapeOfList w z) else tapeOfList w z) =
-    fun _ _ => none from funext₂ fun _ z => by
-      split_ifs with hz
-      · rfl
-      · rw [tapeOfList_eq_none_iff]
-        omega] at h
+    fun _ _ => none from funext₂ fun _ z => by grind [tapeOfList_eq_none_iff]] at h
 
 end Turing.MultiTapeTM

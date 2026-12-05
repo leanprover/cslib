@@ -57,7 +57,7 @@ public theorem transformsTapes_clearWork (w : List Symbol) :
   -- the forward pass takes `w.length + 1` steps, the erasing rewind `w.length + 2`
   exact ⟨fun _ => [], [], ⟨rfl, rfl⟩, by
     simpa [clearWork, Tapes.words] using
-      (((transformsWithin_forwardWork (input := input) 1 w out (p := 0) (zero_add _)).mono le_rfl
+      (((transformsWithin_forwardWork (input := input) 1 w out (Nat.zero_le _)).mono le_rfl
         fun _ => Finset.Icc_subset_Icc_left (by simp)).seq
           (transformsWithin_rewindWork_erase 1 w out)).mono (by lia) fun _ => subset_rfl⟩
 

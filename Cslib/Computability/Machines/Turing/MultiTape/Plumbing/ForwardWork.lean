@@ -45,15 +45,15 @@ public def forwardWork (Symbol : Type*) : MultiTapeTM 1 Symbol Unit :=
     | none => ⟨0, fun _ => (none, 0), none, none⟩
 
 /-- **The run of the machine that moves to the end of the word.** Started on a tape holding a
-word `w` with the head at a cell `p` with `p + n = w.length`, the machine halts after `n + 1` steps
+word `w` with the head at a cell `p ≤ w.length`, the machine halts after `w.length - p + 1` steps
 with the head on the frontier `w.length` and nothing else changed. Its head stays within the cells
 `p, …, w.length`. -/
 public theorem transformsWithin_forwardWork (inpos : Fin (input.length + 2)) (w : List Symbol)
-    (out : List Symbol) {p n : ℕ} (hpn : p + n = w.length) :
+    (out : List Symbol) {p : ℕ} (hp : p ≤ w.length) :
     (forwardWork Symbol).TransformsWithin ⟨inpos, fun _ => tapeOfList w, fun _ => p, out⟩
-      ⟨inpos, fun _ => tapeOfList w, fun _ => w.length, out⟩ (n + 1)
+      ⟨inpos, fun _ => tapeOfList w, fun _ => w.length, out⟩ (w.length - p + 1)
       fun _ => Finset.Icc (p : ℤ) w.length := by
-  induction n generalizing p with
+  induction hn : w.length - p generalizing p with
   | zero =>
     obtain rfl : p = w.length := by lia
     refine .single ⟨step_iff.mpr ?_, by simp⟩
@@ -64,7 +64,8 @@ public theorem transformsWithin_forwardWork (inpos : Fin (input.length + 2)) (w 
       rw [tapeOfList_ofNat]
       exact List.getElem?_eq_getElem (by lia)
     refine .head ⟨step_iff.mpr ?_, by simp; lia⟩ <|
-      (ih (p := p + 1) (by lia)).mono le_rfl fun _ => Finset.Icc_subset_Icc (by simp) le_rfl
+      (ih (p := p + 1) (by lia) (by lia)).mono le_rfl fun _ =>
+        Finset.Icc_subset_Icc (by simp) le_rfl
     rw [step_of_state rfl]
     simp [forwardWork, Action.apply, Cfg.workTapeSymbols, Tapes.cfg, hsym]
 

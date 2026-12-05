@@ -137,15 +137,6 @@ public lemma embed_workTapePos_of_notMem_range (e : Fin k ↪ Fin k')
     (embed e cfg extraTapes extraPos).workTapePos l = extraPos l := by
   simp [embed, hl]
 
-/-- Embedding a configuration into tapes and heads that already agree with it on the range of `e`
-only sets the state, the input head and the output. -/
-public lemma embed_eq_of_forall_embed (e : Fin k ↪ Fin k') (cfg : Cfg k Symbol State input)
-    {tapes : Fin k' → ℤ → Option Symbol} {heads : Fin k' → ℤ}
-    (htapes : ∀ j, tapes (e j) = cfg.workTapes j) (hheads : ∀ j, heads (e j) = cfg.workTapePos j) :
-    embed e cfg tapes heads = ⟨cfg.state, cfg.inputPos, tapes, heads, cfg.output⟩ := by
-  refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> simp only [embed] <;>
-    cases h : partialInv e l <;> grind
-
 /-- `embed` as a homomorphism of step relations: each step `c → c'` of `tm` becomes the step
 `embed c → embed c'` of the reindexed machine, so a run path of `tm` maps to a run path of the
 reindexed machine, with the extra tapes held fixed. `Follows.stepHom` builds it, since `embed`
@@ -165,6 +156,15 @@ public def _root_.Turing.Tapes.restrict (e : Fin k ↪ Fin k') (d : Tapes k' Sym
     Tapes k Symbol input :=
   ⟨d.inputPos, fun j => d.workTapes (e j), fun j => d.workTapePos (e j), d.output⟩
 
+/-- The tapes of `D` selected by `e`, embedded into tapes and heads that are those of `D` elsewhere,
+are `D`. -/
+public lemma embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input) (q : Option State)
+    {tapes : Fin k' → ℤ → Option Symbol} {heads : Fin k' → ℤ}
+    (h : ∀ l ∉ Set.range e, D.workTapes l = tapes l ∧ D.workTapePos l = heads l) :
+    embed e ((D.restrict e).cfg q) tapes heads = D.cfg q := by
+  refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> by_cases hl : l ∈ Set.range e <;>
+    first | simp [hl, h l hl] | (obtain ⟨j, rfl⟩ := hl; simp)
+
 /-- **A machine on some of the tapes.** If `tm` transforms the tapes of `D` selected by `e` into
 those of `D'`, and `D'` is `D` on the other tapes, then `tm.extendTapes e` transforms `D` into
 `D'`. -/
@@ -182,10 +182,8 @@ public theorem _root_.Turing.MultiTapeNTM.TransformsWithin.extendTapes
     · obtain ⟨j, rfl⟩ := hl
       simpa [f] using hc.2 j
     · simpa [f, hl] using hT l hl⟩
-  have hD' : f ((D'.restrict e).cfg none) = D'.cfg none := by
-    refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> by_cases hl : l ∈ Set.range e <;>
-      first | simp [f, hl, hD l hl] | (obtain ⟨j, rfl⟩ := hl; simp [f])
-  rwa [hD', embedHom_apply, embed_eq_of_forall_embed e _ (fun _ => rfl) fun _ => rfl] at h'
+  rwa [embedHom_apply, embedHom_apply, embed_restrict e D' _ hD,
+    embed_restrict e D _ fun _ _ => ⟨rfl, rfl⟩] at h'
 
 /-! ### Placing a one-tape machine on a single work tape -/
 

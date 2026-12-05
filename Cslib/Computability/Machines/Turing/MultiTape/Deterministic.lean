@@ -381,15 +381,6 @@ theorem computesInTimeAndSpace_iff_exists_runPath {output : List Symbol} {t s : 
     · rw [runFrom_eq_of_halt tm _ h.le hh, hr]
       exact p.last_mem
 
-/-- A deterministic machine transforms `d` into `d'` if its run from `d` is halted on `d'` after
-`t` steps and keeps its heads within `S`. -/
-lemma _root_.Turing.MultiTapeNTM.TransformsWithin.of_runFrom {d d' : Tapes k Symbol input} {t : ℕ}
-    {S : Fin k → Finset ℤ} (h : tm.runFrom (d.cfg (some tm.q₀)) t = d'.cfg none)
-    (hS : ∀ n i, (tm.runFrom (d.cfg (some tm.q₀)) n).workTapePos i ∈ S i) :
-    tm.TransformsWithin d d' t S := by
-  rw [MultiTapeNTM.TransformsWithin, ← h]
-  exact (MultiTapeNTM.RunPath.ofDeterministic tm _ t).runsWithin fun _ ⟨n, hn⟩ i => hn ▸ hS n i
-
 /-- A machine computes `output` from `input` in time `t` and space `s` exactly when it transforms
 its initial tapes into tapes with that output in at most `t` steps, within cells that contain the
 starting cells and are at most `s` in total. -/
