@@ -7,6 +7,7 @@ Authors: Christian Reitwiessner, Samuel Schlesinger
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.WordsCfg
+public import Cslib.Computability.Machines.Turing.MultiTape.RunsWithin
 public import Cslib.Computability.Machines.Turing.MultiTape.TapeLemmas
 
 /-!
@@ -35,6 +36,7 @@ compose: along a sequence the emitted words concatenate.
 
 ## Main definitions
 
+* `Turing.Tapes.words`: the tapes of `wordsCfg`.
 * `Turing.MultiTapeTM.TransformsTapes`: the specification format described above.
 * `Turing.MultiTapeTM.nop`: the machine that does nothing.
 
@@ -48,11 +50,24 @@ compose: along a sequence the emitted words concatenate.
 
 @[expose] public section
 
-namespace Turing.MultiTapeTM
-
-open MultiTapeNTM
+namespace Turing
 
 variable {k : ℕ} {Symbol State : Type*} {input : List Symbol}
+
+/-- The tapes of `wordsCfg`: work tape `i` holds exactly the word `ws i` with its head at the
+start, the input head is at the start of the input and the output is `out`. -/
+@[simps -fullyApplied]
+def Tapes.words (input : List Symbol) (ws : Fin k → List Symbol) (out : List Symbol) :
+    Tapes k Symbol input :=
+  ⟨1, fun i => tapeOfList (ws i), fun _ => 0, out⟩
+
+@[simp]
+lemma Tapes.cfg_words (input : List Symbol) (q : Option State) (ws : Fin k → List Symbol)
+    (out : List Symbol) : (Tapes.words input ws out).cfg q = wordsCfg input q ws out := rfl
+
+namespace MultiTapeTM
+
+open MultiTapeNTM
 
 /-- `TransformsTapes tm P Q t S`: started in its initial state on tapes holding words `ws` that
 satisfy the precondition `P`, the machine halts after at most `t` steps on tapes holding words
@@ -111,4 +126,6 @@ theorem transformsTapes_nop (k : ℕ) (Symbol : Type*) :
 
 end Nop
 
-end Turing.MultiTapeTM
+end MultiTapeTM
+
+end Turing

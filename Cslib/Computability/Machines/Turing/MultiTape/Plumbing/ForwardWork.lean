@@ -7,6 +7,7 @@ Authors: Christian Reitwiessner
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.WordsCfg
+public import Cslib.Computability.Machines.Turing.MultiTape.RunsWithin
 public import Cslib.Computability.Machines.Turing.MultiTape.TapeLemmas
 
 /-!

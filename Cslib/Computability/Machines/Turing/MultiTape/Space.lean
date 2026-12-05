@@ -10,17 +10,12 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Order.Lattice.Nat
 public import Cslib.Computability.Machines.Turing.MultiTape.Nondeterministic
-public import Cslib.Foundations.Relation.RelatesInSteps
 
 /-!
 # Space usage of multi-tape Turing machines
 
 Defines the space used by a run path of a multi-tape Turing machine. Space usage counts the
 positions visited by each work-tape head along the path and sums over the tapes.
-
-`MultiTapeNTM.RunsWithin` says that the machine runs from one configuration to another within a
-number of steps, every head staying within given cells. It is `Relation.RelatesWithinSteps` for
-the steps that stay within the cells, so runs compose by its lemmas.
 
 `MultiTapeNTM.RunPath.space_map_le` bounds the space of a run path mapped by `RunPath.map` through
 the head positions of the original path.
@@ -145,105 +140,6 @@ lemma space_map_le (p : ntm.RunPath input) (f : (ntm.stepRel input).Hom (ntm'.st
     hn ▸ hwindow (p n) ⟨n, rfl⟩ l (by simpa using hl)
 
 end RunPath
-
-/-! ### Runs within cells -/
-
-/-- `ntm` runs from `c` to `c'` in at most `t` steps, every step leading to a configuration whose
-head on each work tape `i` is within `S i`. It is `Relation.RelatesWithinSteps` for such steps, so
-runs compose by its lemmas `refl`, `single`, `trans`, `mono` and `map`. -/
-abbrev RunsWithin (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State input) (t : ℕ)
-    (S : Fin k → Finset ℤ) : Prop :=
-  Relation.RelatesWithinSteps (fun c c' => ntm.Step c c' ∧ ∀ i, c'.workTapePos i ∈ S i) c c' t
-
-variable {c c' : Cfg k Symbol State input} {t : ℕ} {S : Fin k → Finset ℤ}
-
-/-- A path whose heads stay within `S` is a run within `S`. -/
-lemma RunPath.runsWithin (p : ntm.RunPath input) (hS : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ S i) :
-    ntm.RunsWithin p.head p.last p.length S := by
-  induction p using RelSeries.inductionOn' with
-  | singleton c => exact .refl c
-  | snoc p c h ih =>
-    simpa using (ih fun d hd => hS d (RelSeries.mem_snoc.mpr (.inl hd))).trans
-      (.single ⟨h, hS c (RelSeries.mem_snoc.mpr (.inr rfl))⟩)
-
-namespace RunsWithin
-
-/-- A run within `S` from a configuration with its heads in `S` is a path whose heads stay within
-`S`. -/
-lemma exists_runPath (h : ntm.RunsWithin c c' t S) (hc : ∀ i, c.workTapePos i ∈ S i) :
-    ∃ p : ntm.RunPath input, p.head = c ∧ p.last = c' ∧ p.length ≤ t ∧
-      ∀ d ∈ p, ∀ i, d.workTapePos i ∈ S i := by
-  obtain ⟨m, hm, h⟩ := h
-  suffices ∃ p : ntm.RunPath input, p.head = c ∧ p.last = c' ∧ p.length = m ∧
-      ∀ d ∈ p, ∀ i, d.workTapePos i ∈ S i from
-    let ⟨p, hh, hl, hlen, hS⟩ := this
-    ⟨p, hh, hl, hlen ▸ hm, hS⟩
-  clear hm
-  induction h with
-  | refl => exact ⟨.singleton _ _, rfl, rfl, rfl, fun _ ⟨_, hd⟩ => hd ▸ hc⟩
-  | tail _ c'' m _ hstep ih =>
-    obtain ⟨p, hh, hl, hlen, hS⟩ := ih
-    exact ⟨p.snoc c'' (hl ▸ hstep.1), by simp [hh], by simp, by simp [hlen], fun d hd =>
-      (RelSeries.mem_snoc.mp hd).elim (hS d) fun e => e ▸ hstep.2⟩
-
-/-- A run takes its steps from running configurations, since a halted configuration steps only to
-itself. -/
-lemma running (h : ntm.RunsWithin c c' t S) :
-    Relation.RelatesWithinSteps
-      (fun c c' => (c, c') ∈ ntm.runningStepRel input ∧ ∀ i, c'.workTapePos i ∈ S i) c c' t := by
-  obtain ⟨m, hm, h⟩ := h
-  refine Relation.RelatesWithinSteps.mono hm ?_
-  clear hm
-  induction h with
-  | refl => exact .refl _
-  | tail b b' m _ hstep ih =>
-    by_cases hb : b.Halted
-    · rw [(step_of_halt hb).mp hstep.1]
-      exact Relation.RelatesWithinSteps.mono (Nat.le_succ m) ih
-    · exact ih.trans (.single ⟨⟨hb, hstep.1⟩, hstep.2⟩)
-
-/-- The time bound and the cells of a run can be increased. -/
-lemma mono {t' : ℕ} {S' : Fin k → Finset ℤ} (h : ntm.RunsWithin c c' t S) (ht : t ≤ t')
-    (hS : ∀ i, S i ⊆ S' i) : ntm.RunsWithin c c' t' S' :=
-  Relation.RelatesWithinSteps.mono ht <| h.map id fun _ _ hc => ⟨hc.1, fun i => hS i (hc.2 i)⟩
-
-/-- Along a run the input head moves at most one position to the right per step. -/
-lemma inputPos_le (h : ntm.RunsWithin c c' t S) : (c'.inputPos : ℕ) ≤ c.inputPos + t :=
-  h.apply_le_apply_add (fun c => c.inputPos) fun a b hab => by
-    obtain ⟨hab, -⟩ := hab
-    unfold Step at hab
-    split at hab
-    · exact hab ▸ Nat.le_succ _
-    · obtain ⟨action, -, rfl⟩ := hab
-      exact val_moveInputPos_le _ _
-
-end RunsWithin
-
-/-- `ntm` transforms the tapes `d` into the tapes `d'`: it runs from its initial state on `d` to a
-halted configuration on `d'` in at most `t` steps, every step leading to heads within `S`. -/
-def TransformsWithin (ntm : MultiTapeNTM k Symbol State) (d d' : Tapes k Symbol input) (t : ℕ)
-    (S : Fin k → Finset ℤ) : Prop :=
-  ntm.RunsWithin (d.cfg (some ntm.q₀)) (d'.cfg none) t S
-
-/-- The time bound and the cells of a transformation can be increased. -/
-lemma TransformsWithin.mono {d d' : Tapes k Symbol input} {t' : ℕ} {S' : Fin k → Finset ℤ}
-    (h : ntm.TransformsWithin d d' t S) (ht : t ≤ t') (hS : ∀ i, S i ⊆ S' i) :
-    ntm.TransformsWithin d d' t' S' :=
-  RunsWithin.mono h ht hS
-
-/-- A machine never reads its output, so a transformation can start with a word already on it. -/
-lemma TransformsWithin.prependOutput {d d' : Tapes k Symbol input}
-    (h : ntm.TransformsWithin d d' t S) (pre : List Symbol) :
-    ntm.TransformsWithin ⟨d.inputPos, d.workTapes, d.workTapePos, pre ++ d.output⟩
-      ⟨d'.inputPos, d'.workTapes, d'.workTapePos, pre ++ d'.output⟩ t S :=
-  h.map (ntm.prependOutputHom pre) fun _ _ hc => ⟨(ntm.prependOutputHom pre).map_rel hc.1, hc.2⟩
-
-/-- The heads end within the cells of a transformation, since it takes at least one step. -/
-lemma TransformsWithin.workTapePos_mem {d d' : Tapes k Symbol input}
-    (h : ntm.TransformsWithin d d' t S) (i : Fin k) : d'.workTapePos i ∈ S i := by
-  obtain ⟨m, -, h⟩ := h
-  cases h with
-  | tail _ _ _ _ hstep => exact hstep.2 i
 
 /-- The number of positions visited by the head of work tape `i` along a computation path. -/
 def ComputationPath.spaceUsedByTape (p : ntm.ComputationPath input) (i : Fin k) : ℕ :=
