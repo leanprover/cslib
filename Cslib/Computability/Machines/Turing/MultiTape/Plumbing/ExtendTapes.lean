@@ -1,13 +1,14 @@
 /-
 Copyright (c) 2026 Christian Reitwiessner. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Christian Reitwiessner
+Authors: Christian Reitwiessner, Aviv Bar Natan
 -/
 
 module
 
 public import Mathlib.Data.Fintype.Inv
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.TransformsTapes
+public import Cslib.Computability.Machines.Turing.MultiTape.RunsWithin
 
 /-!
 # Extending a machine with additional work tapes
@@ -35,18 +36,18 @@ maps to a run path of the larger machine.
 ## Main results
 
 * `Turing.MultiTapeTM.space_map_embedHom_le`: the space bound for a mapped path.
-* `Turing.MultiTapeTM.exists_runPath_extendTapes`: a computation of `tm`, run inside the
-  machine with extended tapes.
+* `Turing.MultiTapeNTM.TransformsWithin.extendTapes`: a transformation of some of the tapes, run
+  inside the machine with extended tapes.
 * `Turing.MultiTapeTM.oneTapeCfg`: the one-tape view of a configuration.
 * `Turing.MultiTapeTM.runFrom_tapeEmb`: the run of a one-tape machine placed on work tape `i`.
 * `Turing.MultiTapeTM.TransformsTapes.tapeEmb`: a one-tape specification, read on tape `i`.
-* `Turing.MultiTapeTM.runFrom_noTapes`: the run of a machine without work tapes, placed in a machine
-  with `k` of them.
 -/
 
-namespace Turing.MultiTapeTM
+namespace Turing
 
 variable {k k' : ℕ} {Symbol State : Type*} {input : List Symbol}
+
+namespace MultiTapeTM
 
 /-- The computable analogue of `Function.partialInv` for an embedding `e`: `partialInv e l = some j`
 when `e j = l` (such `j` is unique by injectivity), and `none` when `l` lies outside the range of
@@ -164,6 +165,42 @@ agrees with the adapter defining `extendTapes`. -/
       refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> simp only [Action.apply, embed] <;>
         cases partialInv e l <;> simp
 
+end MultiTapeTM
+
+/-- The tapes selected by `e`. -/
+@[expose, simps -fullyApplied]
+public def Tapes.restrict (e : Fin k ↪ Fin k') (d : Tapes k' Symbol input) :
+    Tapes k Symbol input :=
+  ⟨d.inputPos, fun j => d.workTapes (e j), fun j => d.workTapePos (e j), d.output⟩
+
+open MultiTapeTM in
+/-- The tapes of `D` selected by `e`, embedded into tapes and heads that are those of `D` elsewhere,
+are `D`. -/
+public lemma MultiTapeTM.embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
+    (q : Option State) {tapes : Fin k' → ℤ → Option Symbol} {heads : Fin k' → ℤ}
+    (h : ∀ l ∉ Set.range e, D.workTapes l = tapes l ∧ D.workTapePos l = heads l) :
+    embed e ((D.restrict e).cfg q) tapes heads = D.cfg q := by
+  refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> by_cases hl : l ∈ Set.range e <;>
+    first | simp [hl, h l hl] | (obtain ⟨j, rfl⟩ := hl; simp)
+
+open MultiTapeTM in
+/-- **A machine on some of the tapes.** If `tm` transforms the tapes of `D` selected by `e` into
+those of `D'`, and `D'` is `D` on the other tapes, then `tm.extendTapes e` transforms `D` into
+`D'`. -/
+public theorem MultiTapeNTM.TransformsWithin.extendTapes {tm : MultiTapeTM k Symbol State}
+    (e : Fin k ↪ Fin k') {D D' : Tapes k' Symbol input} {t : ℕ} {T : Fin k' → Finset ℤ}
+    (h : tm.TransformsWithin (D.restrict e) (D'.restrict e) t fun j => T (e j))
+    (hD : ∀ l ∉ Set.range e, D'.workTapes l = D.workTapes l ∧ D'.workTapePos l = D.workTapePos l)
+    (hT : ∀ l ∉ Set.range e, D.workTapePos l ∈ T l) :
+    (tm.extendTapes e).TransformsWithin D D' t T := by
+  have h' := h.map (embedHom tm e D.workTapes D.workTapePos) (S' := T) fun _ hc l =>
+    (em (l ∈ Set.range e)).elim (fun ⟨j, hj⟩ => hj ▸ by simpa using hc j)
+      fun hl => by simpa [hl] using hT l hl
+  rwa [embedHom_apply, embedHom_apply, embed_restrict e D' _ hD,
+    embed_restrict e D _ fun _ _ => ⟨rfl, rfl⟩] at h'
+
+namespace MultiTapeTM
+
 section Space
 
 /-- **Space bound for a reindexed path.** The embedded tapes visit what the original path visits,
@@ -174,22 +211,6 @@ public lemma space_map_embedHom_le (tm : MultiTapeTM k Symbol State) (e : Fin k 
   simpa [Finset.card_compl] using p.space_map_le _ e (fun l => {extraPos l})
     (fun c _ => embed_workTapePos_embed e c extraTapes extraPos)
     fun c _ l hl => by simp [hl]
-
-/-- **Running a computation inside a larger machine.** A run path of `tm` from its initial
-configuration is also a run path of `tm.extendTapes e`, provided the tapes in the range of `e` start
-blank with their heads at `0`. The other tapes may hold anything and are left unchanged, and any
-word `pre` may already be on the output. -/
-public theorem exists_runPath_extendTapes {tm : MultiTapeTM k Symbol State} (e : Fin k ↪ Fin k')
-    {p : tm.RunPath input} (hh : p.head = tm.initCfg input) (pre : List Symbol)
-    {tapes : Fin k' → ℤ → Option Symbol} {heads : Fin k' → ℤ}
-    (htapes : ∀ j, tapes (e j) = fun _ => none) (hheads : ∀ j, heads (e j) = 0) :
-    ∃ q : (tm.extendTapes e).RunPath input, q.head = ⟨some tm.q₀, 1, tapes, heads, pre⟩ ∧
-      q.last = embed e (p.last.prependOutput pre) tapes heads ∧ q.length = p.length ∧
-      q.space ≤ p.space + (k' - k) :=
-  ⟨(p.map (tm.prependOutputHom pre)).map (embedHom tm e tapes heads),
-    by simpa [hh, Cfg.prependOutput] using
-      embed_eq_of_forall_embed e ((tm.initCfg input).prependOutput pre) htapes hheads,
-    rfl, rfl, space_map_embedHom_le ..⟩
 
 end Space
 
@@ -283,32 +304,8 @@ variable {k : ℕ}
 /-- The embedding of a machine without work tapes into a machine with `k` of them. -/
 @[expose] public def noTapes (k : ℕ) : Fin 0 ↪ Fin k := ⟨Fin.elim0, fun a => a.elim0⟩
 
-/-- The view of a configuration as a configuration of a machine without work tapes. -/
-@[expose] public def noTapesCfg (cfg : Cfg k Symbol State input) : Cfg 0 Symbol State input :=
-  ⟨cfg.state, cfg.inputPos, nofun, nofun, cfg.output⟩
-
-/-- A configuration without work tapes, placed in a machine with `k` of them, only contributes its
-state, its input head and its output. -/
-public lemma embed_noTapes (cfg : Cfg 0 Symbol State input)
-    (tapes : Fin k → ℤ → Option Symbol) (heads : Fin k → ℤ) :
-    embed (noTapes k) cfg tapes heads = ⟨cfg.state, cfg.inputPos, tapes, heads, cfg.output⟩ :=
-  embed_eq_of_forall_embed _ cfg nofun nofun
-
-/-- A configuration is its tapeless view, placed back on its tapes. -/
-@[simp]
-public lemma embed_noTapesCfg (cfg : Cfg k Symbol State input) :
-    embed (noTapes k) (noTapesCfg cfg) cfg.workTapes cfg.workTapePos = cfg :=
-  embed_eq_of_forall_embed _ _ nofun nofun
-
-/-- **Running a machine without work tapes inside a machine with `k` of them.** Only the state, the
-input head and the output change; every work tape and work head keeps its starting value. -/
-public lemma runFrom_noTapes (tm : MultiTapeTM 0 Symbol State) (cfg : Cfg k Symbol State input)
-    (n : ℕ) :
-    (tm.extendTapes (noTapes k)).runFrom cfg n =
-      ⟨(tm.runFrom (noTapesCfg cfg) n).state, (tm.runFrom (noTapesCfg cfg) n).inputPos,
-        cfg.workTapes, cfg.workTapePos, (tm.runFrom (noTapesCfg cfg) n).output⟩ := by
-  rw [← embed_noTapes, ← embedHom_apply tm, ← runFrom_map, embedHom_apply, embed_noTapesCfg]
-
 end NoTapes
 
-end Turing.MultiTapeTM
+end MultiTapeTM
+
+end Turing
