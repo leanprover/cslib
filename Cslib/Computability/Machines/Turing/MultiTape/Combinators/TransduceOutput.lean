@@ -35,9 +35,12 @@ transitions, and the final output adds its length. If `l` bounds the final outpu
   and space `s`, and the words emitted by `tr` on transitions and at the end have length at most
   `m` and `l`, then `tm.transduceOutput tr (m + l)` outputs `tr.eval out` in time
   `max 1 m * t + l` and space `s`.
-* `Turing.MultiTapeTM.ComputesFunInTimeAndSpace.transduceOutput`,
-  `Turing.MultiTapeTM.ComputableInTimeAndSpace.transduceOutput`: the same for machines computing
-  a function and for computable functions.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.transduceOutput`: the same bound for computable
+  functions.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.transduceOutput_length`: an alternative bound
+  that adds the new output length to the original running time.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.transduceOutput_add`: if each transition emits at
+  most one symbol, only the final output adds to the time bound.
 -/
 
 public section
@@ -249,12 +252,16 @@ private lemma exists_runPath {m l : ℕ} (hemit : ∀ q b, (tr.emit q b).length 
 
 end TransduceOutput
 
+section MachineBounds
+
+variable {tm : MultiTapeTM k Symbol State}
+
 open TransduceOutput in
 /-- If `tm` outputs `out` in time `t` and space `s`, and the words emitted by `tr` on its
 transitions and at the end have length at most `m` and `l`, then `tm.transduceOutput tr (m + l)`
 outputs `tr.eval out` in space `s`. Its time is bounded both by `max 1 m * t + l` and by
 `t + (tr.eval out).length`. -/
-theorem ComputesInTimeAndSpace.transduceOutput_min {tm : MultiTapeTM k Symbol State}
+private theorem ComputesInTimeAndSpace.transduceOutput_min
     (tr : SubsequentialTransducer StateT Symbol Symbol) {m l : ℕ}
     (hemit : ∀ q b, (tr.emit q b).length ≤ m) (hfinal : ∀ q, (tr.finalOut q).length ≤ l)
     {out : List Symbol} {t s : ℕ} (h : tm.ComputesInTimeAndSpace input out t s) :
@@ -278,7 +285,7 @@ theorem ComputesInTimeAndSpace.transduceOutput_min {tm : MultiTapeTM k Symbol St
 
 /-- If the words emitted by the transducer on transitions and at the end have length at most
 `m` and `l`, transducing the output takes time `max 1 m * t + l` and preserves the space bound. -/
-theorem ComputesInTimeAndSpace.transduceOutput {tm : MultiTapeTM k Symbol State}
+theorem ComputesInTimeAndSpace.transduceOutput
     (tr : SubsequentialTransducer StateT Symbol Symbol) {m l : ℕ}
     (hemit : ∀ q b, (tr.emit q b).length ≤ m) (hfinal : ∀ q, (tr.finalOut q).length ≤ l)
     {out : List Symbol} {t s : ℕ} (h : tm.ComputesInTimeAndSpace input out t s) :
@@ -286,28 +293,18 @@ theorem ComputesInTimeAndSpace.transduceOutput {tm : MultiTapeTM k Symbol State}
       (max 1 m * t + l) s :=
   (h.transduceOutput_min tr hemit hfinal).mono (min_le_left ..) le_rfl
 
-/-- If `tm` computes `f` in time `t` and space `s` with output encoding `encOut`, and the
-subsequential transducer `tr` translates `encOut (f a)` to `encOut' (f' a)`, then
-`tm.transduceOutput tr (m + l)` computes `f'` in time `max 1 m * t + l` and space `s` with output
-encoding `encOut'`, where `m` and `l` bound the lengths of the words emitted by `tr` on its
-transitions and at the end. -/
-theorem ComputesFunInTimeAndSpace.transduceOutput {α β γ : Type*} {tm : MultiTapeTM k Symbol State}
-    {f : α → β} {f' : α → γ} {encIn : α ↪ List Symbol} {encOut : β ↪ List Symbol}
-    {encOut' : γ ↪ List Symbol} {t s : α → ℕ}
-    (tr : SubsequentialTransducer StateT Symbol Symbol) {m l : ℕ}
-    (hemit : ∀ q b, (tr.emit q b).length ≤ m) (hfinal : ∀ q, (tr.finalOut q).length ≤ l)
-    (henc : ∀ a, tr.eval (encOut (f a)) = encOut' (f' a))
-    (h : tm.ComputesFunInTimeAndSpace encIn encOut f t s) :
-    (tm.transduceOutput tr (m + l)).ComputesFunInTimeAndSpace encIn encOut' f'
-      (fun a => max 1 m * t a + l) s :=
-  fun a => henc a ▸ (h a).transduceOutput tr hemit hfinal
+end MachineBounds
+
+section ComputableBounds
+
+variable {α β γ : Type*} {f : α → β} {f' : α → γ}
+  {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
 
 /-- If `f` is computable in time `t` and space `s` with output encoding `encOut`, and the finite
 subsequential transducer `tr` translates `encOut (f a)` to `encOut' (f' a)`, then `f'` is
 computable in time `max 1 m * t + l` and space `s` with output encoding `encOut'`, where `m` and
 `l` bound the lengths of the words emitted by `tr` on its transitions and at the end. -/
-theorem ComputableInTimeAndSpace.transduceOutput {α β γ : Type*} {f : α → β} {f' : α → γ}
-    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
+theorem ComputableInTimeAndSpace.transduceOutput
     {StateT : Type} [Finite StateT] (tr : SubsequentialTransducer StateT Bool Bool) {m l : ℕ}
     (hemit : ∀ q b, (tr.emit q b).length ≤ m) (hfinal : ∀ q, (tr.finalOut q).length ≤ l)
     (henc : ∀ a, tr.eval (encOut (f a)) = encOut' (f' a))
@@ -315,12 +312,11 @@ theorem ComputableInTimeAndSpace.transduceOutput {α β γ : Type*} {f : α → 
     ComputableInTimeAndSpace f' encIn encOut' (fun a => max 1 m * t a + l) s := by
   obtain ⟨k, State, _, tm, htm⟩ := h
   exact ⟨k, _, inferInstance, tm.transduceOutput tr (m + l),
-    htm.transduceOutput tr hemit hfinal henc⟩
+    fun a => henc a ▸ (htm a).transduceOutput tr hemit hfinal⟩
 
 /-- Transducing the output of a computable function takes at most its running time plus the
 length of the new output, in the same space. -/
-theorem ComputableInTimeAndSpace.transduceOutput_length {α β γ : Type*} {f : α → β} {f' : α → γ}
-    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
+theorem ComputableInTimeAndSpace.transduceOutput_length
     (h : ComputableInTimeAndSpace f encIn encOut t s)
     {StateT : Type} [Finite StateT] (tr : SubsequentialTransducer StateT Bool Bool)
     (henc : ∀ a, tr.eval (encOut (f a)) = encOut' (f' a)) :
@@ -333,13 +329,14 @@ theorem ComputableInTimeAndSpace.transduceOutput_length {α β γ : Type*} {f : 
   exact ha.mono (min_le_right ..) le_rfl
 
 /-- If each transition emits at most one symbol, only the final output adds to the time bound. -/
-theorem ComputableInTimeAndSpace.transduceOutput_add {α β γ : Type*} {f : α → β} {f' : α → γ}
-    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
+theorem ComputableInTimeAndSpace.transduceOutput_add
     (h : ComputableInTimeAndSpace f encIn encOut t s)
     {StateT : Type} [Finite StateT] (tr : SubsequentialTransducer StateT Bool Bool) {l : ℕ}
     (hemit : ∀ q b, (tr.emit q b).length ≤ 1) (hfinal : ∀ q, (tr.finalOut q).length ≤ l)
     (henc : ∀ a, tr.eval (encOut (f a)) = encOut' (f' a)) :
     ComputableInTimeAndSpace f' encIn encOut' (fun a => t a + l) s := by
   simpa only [Nat.max_self, Nat.one_mul] using h.transduceOutput tr hemit hfinal henc
+
+end ComputableBounds
 
 end Turing.MultiTapeTM
