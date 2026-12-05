@@ -144,7 +144,7 @@ def trans (f : RelationAlgebraEquiv α β) (g : RelationAlgebraEquiv β γ) :
 /-- The `RelationAlgebraHom` underlying an `RelationAlgebraEquiv` -/
 @[simps]
 def toHom (f : RelationAlgebraEquiv α β) : RelationAlgebraHom α β :=
-  { (f.toOrderIso : BoundedLatticeHom α β), f.toStarMulEquiv.toStarMonoidHom with
+  { OrderIso.toBoundedLatticeHom f.toOrderIso, f.toStarMulEquiv.toStarMonoidHom with
     toFun := f}
 
 @[simp]

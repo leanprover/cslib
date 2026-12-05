@@ -34,7 +34,12 @@ jobs:
           app-id: ${{ secrets.MATHLIB_NIGHTLY_TESTING_APP_ID }}
           private-key: ${{ secrets.MATHLIB_NIGHTLY_TESTING_PRIVATE_KEY }}
 
+      # The downstream-reports actions push with the app token. Since v6, checkout
+      # persists GITHUB_TOKEN where those actions do not remove it, and it would
+      # take precedence over the app token, so do not persist it at all.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Bump to latest
         id: bump
@@ -64,9 +69,12 @@ jobs:
           app-id: ${{ secrets.MATHLIB_NIGHTLY_TESTING_APP_ID }}
           private-key: ${{ secrets.MATHLIB_NIGHTLY_TESTING_PRIVATE_KEY }}
       
-      # We need to check out so the action can open the PR
+      # We need to check out so the action can open the PR.
+      # See the bump job for why credentials are not persisted.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      
+        with:
+          persist-credentials: false
+
       - name: Open or update incompatibility issue
         uses: leanprover-community/downstream-reports/.github/actions/track-incompatibility@main
         with:
