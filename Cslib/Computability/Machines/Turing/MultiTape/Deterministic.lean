@@ -215,6 +215,13 @@ lemma step_of_state {cfg : Cfg k Symbol State input} {q : State} (h : cfg.state 
   apply step_iff.mp
   simp [MultiTapeNTM.Step, h]
 
+/-- The input head after a live step. -/
+public lemma step_inputPos_of_state {cfg : Cfg k Symbol State input} {q : State}
+    (h : cfg.state = some q) :
+    (tm.step cfg).inputPos =
+      moveInputPos cfg.inputPos (tm.tr q cfg.inputSymbol cfg.workTapeSymbols).inputTape := by
+  rw [step_of_state h, Action.apply_inputPos]
+
 /-- A work tape after a live step. -/
 public lemma step_workTapes_of_state {cfg : Cfg k Symbol State input} {q : State}
     (h : cfg.state = some q) (i : Fin k) :
@@ -357,6 +364,30 @@ lemma runsInTime_of_halted {input : List Symbol} {t : ℕ}
   intro p hp
   rw [computationPath_last_eq_runFrom p, runFrom_eq_of_halt _ _ hp h]
   exact h
+
+/-- In `t` steps the input head moves at most `t` positions to the right. -/
+lemma inputPos_runFrom_le (tm : MultiTapeTM k Symbol State)
+    (cfg : Cfg k Symbol State input) (t : ℕ) :
+    ((tm.runFrom cfg t).inputPos : ℕ) ≤ (cfg.inputPos : ℕ) + t := by
+  induction t with
+  | zero => simp [runFrom]
+  | succ t ih =>
+    rw [runFrom, Function.iterate_succ_apply', ← runFrom]
+    by_cases hq : (tm.runFrom cfg t).state = none
+    · rw [step_of_halt hq]
+      omega
+    · obtain ⟨q, hq⟩ := Option.ne_none_iff_exists'.mp hq
+      have h : ((tm.step (tm.runFrom cfg t)).inputPos : ℕ) ≤
+          ((tm.runFrom cfg t).inputPos : ℕ) + 1 := by
+        rw [step_inputPos_of_state hq]
+        exact val_moveInputPos_le _ _
+      omega
+
+/-- Along a run path the input head moves at most one position to the right per step. -/
+lemma inputPos_last_runPath_le (p : tm.RunPath input) :
+    (p.last.inputPos : ℕ) ≤ (p.head.inputPos : ℕ) + p.length := by
+  rw [runPath_last_eq_runFrom]
+  exact inputPos_runFrom_le ..
 
 /-- The machine eventually halts on `input` with the given `output`. -/
 def Computes (tm : MultiTapeTM k Symbol State) (input output : List Symbol) : Prop :=

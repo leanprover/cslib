@@ -56,12 +56,9 @@ transforms `d'` into `d''`, then `seq` transforms `d` into `d''`: it takes the r
 `tm₀`, then the steps of `tm₁`. The times add. -/
 theorem MultiTapeNTM.TransformsWithin.seq {d d' d'' : Tapes k Symbol input} {t₀ t₁ : ℕ}
     {S : Fin k → Finset ℤ} (h₀ : tm₀.TransformsWithin d d' t₀ S)
-    (h₁ : tm₁.TransformsWithin d' d'' t₁ S) : (tm₀.seq tm₁).TransformsWithin d d'' (t₀ + t₁) S := by
-  let f : (tm₀.runningStepRel input).Hom ((tm₀.seq tm₁).stepRel input) :=
-    combineLeftHom (handOver_some _)
-  let g : (tm₁.stepRel input).Hom ((tm₀.seq tm₁).stepRel input) := combineRightHom
-  exact (h₀.running.map f fun _ _ h => ⟨f.map_rel h.1, h.2⟩).trans
-    (h₁.map g fun _ _ h => ⟨g.map_rel h.1, h.2⟩)
+    (h₁ : tm₁.TransformsWithin d' d'' t₁ S) : (tm₀.seq tm₁).TransformsWithin d d'' (t₀ + t₁) S :=
+  (h₀.mapRunning (combineLeftHom (handOver_some _)) rfl fun _ h => h).trans
+    (h₁.map combineRightHom fun _ h => h)
 
 namespace MultiTapeTM
 
