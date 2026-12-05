@@ -192,11 +192,24 @@ private lemma exists_runPath_step {m l : ℕ} (hemit : ∀ q b, (tr.emit q b).le
     length_transduced_le tr hemit hfinal a.state.isNone (tr.mtr tr.start out) a.output
   have hs := step_of_running tr (tm := tm) (n := m + l) (e := cfg tr c) (a := a) (w := w) rfl rfl
     rfl (hw.trans (by split <;> lia))
+  let next := (tm.transduceOutput tr (m + l)).step (cfg tr c)
+  have hrun (i : ℕ) (hi : i ≤ w.tail.length) :
+      (tm.transduceOutput tr (m + l)).runFrom (cfg tr c) (i + 1) =
+        { next with
+          state := nextState a.state (tr.mtr (tr.mtr tr.start out) a.output.toList)
+            (w.tail.drop i) (by grind)
+          output := next.output ++ w.tail.take i } := by
+    rw [runFrom, Function.iterate_succ_apply, ← runFrom,
+      runFrom_of_pending tr (by rw [hs]; rfl) hi]
+  have hout : (cfg (n := m + l) tr (a.apply c)).output =
+      (cfg (n := m + l) tr c).output ++ w := by
+    simp [cfg, c, Action.apply, transduced_append, w]
   rw [show tm.step c = a.apply c from step_of_state rfl]
   refine ⟨.ofDeterministic _ (cfg tr c) (w.tail.length + 1), rfl, ?_, ?_, ?_, ?_⟩
   · change (tm.transduceOutput tr (m + l)).runFrom (cfg tr c) (w.tail.length + 1) = _
-    rw [runFrom, Function.iterate_succ_apply, ← runFrom,
-      runFrom_of_pending tr (by rw [hs]; rfl) le_rfl, hs]
+    rw [hrun _ le_rfl]
+    dsimp only [next]
+    rw [hs]
     simp only [List.drop_length, List.take_length]
     ext <;> simp [cfg, nextState, Action.apply, transduced_append, Cslib.FLTS.mtr_append_eq,
       ← List.take_one, ← List.drop_one, w, c]
@@ -204,51 +217,58 @@ private lemma exists_runPath_step {m l : ℕ} (hemit : ∀ q b, (tr.emit q b).le
     simp only [List.length_tail, Cfg.Halted, Action.apply_state, ← Option.isNone_iff_eq_none]
     lia
   · change w.tail.length + 1 + _ ≤ 1 + _
-    simp only [cfg, c, Action.apply_output, Action.apply_state, Option.isNone_some, transduced.eq_2,
-      transduced_append, List.length_append]
-    change w.tail.length + 1 + _ ≤ 1 + (_ + w.length)
-    simp only [List.length_tail]
+    rw [hout, List.length_append, List.length_tail]
     omega
   · rintro _ ⟨⟨_ | i, hi⟩, rfl⟩
     · exact .inl rfl
     · refine .inr ?_
       change ((tm.transduceOutput tr (m + l)).runFrom (cfg tr c) (i + 1)).workTapePos = _
-      rw [runFrom, Function.iterate_succ_apply, ← runFrom, runFrom_of_pending tr (by rw [hs]; rfl)
-        (Nat.le_of_lt_succ (Nat.lt_of_succ_lt_succ hi)), hs]
+      change i + 1 < w.tail.length + 1 + 1 at hi
+      rw [hrun i (by omega)]
+      dsimp only [next]
+      rw [hs]
       rfl
 
-/-- `t` steps of `tm` are simulated by a run path of at most `max 1 m * t` steps, plus `l` steps
-if `tm` halts. Its length is also bounded by `t` plus the number of symbols added to the
-output. Its work heads are those of the run of `tm`. -/
+/-- A source run path is simulated with the same work-head positions, paying at most
+`max 1 m` steps per source step plus `l` final steps. The number of output symbols added
+also bounds the overhead. -/
 private lemma exists_runPath {m l : ℕ} (hemit : ∀ q b, (tr.emit q b).length ≤ m)
-    (hfinal : ∀ q, (tr.finalOut q).length ≤ l) (c : Cfg k Symbol State input) (t : ℕ) :
-    ∃ p : (tm.transduceOutput tr (m + l)).RunPath input, p.head = cfg tr c ∧
-      p.last = cfg tr (tm.runFrom c t) ∧
-      p.length ≤ max 1 m * t + (if (tm.runFrom c t).Halted then l else 0) ∧
-      p.length + (cfg (n := m + l) tr c).output.length ≤
-        t + (cfg (n := m + l) tr (tm.runFrom c t)).output.length ∧
-      ∀ e ∈ p, ∃ i ≤ t, e.workTapePos = (tm.runFrom c i).workTapePos := by
-  induction t with
-  | zero =>
-    exact ⟨.singleton _ (cfg tr c), rfl, rfl, by simp, by simp [runFrom],
-      fun _ ⟨_, h⟩ => ⟨0, le_rfl, h ▸ rfl⟩⟩
-  | succ t ih =>
-    obtain ⟨p, hh, hl, hlen, hout, hmem⟩ := ih
-    have hsucc : tm.runFrom c (t + 1) = tm.step (tm.runFrom c t) := by
-      rw [runFrom, Function.iterate_succ_apply', ← runFrom]
-    rw [hsucc, Nat.mul_succ]
-    by_cases hc : (tm.runFrom c t).Halted
-    · rw [step_of_halt hc]
-      exact ⟨p, hh, hl, by lia, by omega, fun e he => (hmem e he).imp fun _ ⟨hi, h⟩ => ⟨by lia, h⟩⟩
-    · obtain ⟨p', hh', hl', hlen', hout', hmem'⟩ := exists_runPath_step tr hemit hfinal hc
-      simp only [hc, ↓reduceIte] at hlen
-      refine ⟨p.smash p' (hl.trans hh'.symm), by simp [hh], by simp [hl'], ?_, ?_, ?_⟩
-      · simp; omega
+    (hfinal : ∀ q, (tr.finalOut q).length ≤ l) (p : tm.RunPath input) :
+    ∃ q : (tm.transduceOutput tr (m + l)).RunPath input, q.head = cfg tr p.head ∧
+      q.last = cfg tr p.last ∧ q.length ≤ max 1 m * p.length + (if p.last.Halted then l else 0) ∧
+      q.length + (cfg (n := m + l) tr p.head).output.length ≤
+        p.length + (cfg (n := m + l) tr p.last).output.length ∧
+      ∀ e ∈ q, ∃ d ∈ p, e.workTapePos = d.workTapePos := by
+  induction p using RelSeries.inductionOn' with
+  | singleton c =>
+    exact ⟨.singleton _ (cfg tr c), rfl, rfl, by simp, by simp,
+      fun _ ⟨_, h⟩ => ⟨c, ⟨0, rfl⟩, h ▸ rfl⟩⟩
+  | snoc p c hc ih =>
+    obtain ⟨q, hh, hl, hlen, hout, hmem⟩ := ih
+    by_cases hhalt : p.last.Halted
+    · have hlast : c = p.last := (MultiTapeNTM.step_of_halt hhalt).mp hc
+      subst c
+      refine ⟨q, by simpa using hh, by simpa using hl, ?_, ?_, ?_⟩
+      · simp only [RelSeries.snoc_length, RelSeries.last_snoc, Nat.mul_succ]
+        omega
+      · simp only [RelSeries.head_snoc, RelSeries.last_snoc, RelSeries.snoc_length]
+        omega
+      · intro e he
+        obtain ⟨d, hd, heq⟩ := hmem e he
+        exact ⟨d, RelSeries.mem_snoc.mpr (.inl hd), heq⟩
+    · obtain ⟨r, hrhead, hrlast, hrlen, hrout, hrmem⟩ := exists_runPath_step tr hemit hfinal hhalt
+      rw [step_iff.mp hc] at hrlast hrlen hrout hrmem
+      simp only [hhalt, ↓reduceIte] at hlen
+      refine ⟨q.smash r (hl.trans hrhead.symm), by simp [hh], by simp [hrlast], ?_, ?_, ?_⟩
+      · simp [Nat.mul_succ]; omega
       · simp; omega
       intro e he
       rcases RelSeries.mem_or_mem_of_mem_smash he with he | he
-      · exact (hmem e he).imp fun _ ⟨hi, h⟩ => ⟨by lia, h⟩
-      · exact (hmem' e he).elim (⟨t, by lia, ·⟩) (⟨t + 1, le_rfl, hsucc ▸ ·⟩)
+      · obtain ⟨d, hd, heq⟩ := hmem e he
+        exact ⟨d, RelSeries.mem_snoc.mpr (.inl hd), heq⟩
+      · exact (hrmem e he).elim
+          (⟨p.last, RelSeries.mem_snoc.mpr (.inl p.last_mem), ·⟩)
+          (⟨c, RelSeries.mem_snoc.mpr (.inr rfl), ·⟩)
 
 end TransduceOutput
 
@@ -268,8 +288,7 @@ private theorem ComputesInTimeAndSpace.transduceOutput_min
     (tm.transduceOutput tr (m + l)).ComputesInTimeAndSpace input (tr.eval out)
       (min (max 1 m * t + l) (t + (tr.eval out).length)) s := by
   obtain ⟨p, hh, halt, rfl, ht, hs⟩ := computesInTimeAndSpace_iff_exists_runPath.mp h
-  obtain ⟨q, hqh, hql, hlen, hout, hmem⟩ := exists_runPath tr hemit hfinal p.head p.length
-  rw [← runPath_last_eq_runFrom] at hql hlen hout
+  obtain ⟨q, hqh, hql, hlen, hout, hmem⟩ := exists_runPath tr hemit hfinal p
   simp only [eq_true halt, ↓reduceIte] at hlen
   refine computesInTimeAndSpace_iff_exists_runPath.mpr ⟨q, by rw [hqh, hh]; rfl,
     by rw [hql]; simp [cfg, nextState, halt], by rw [hql]; simp [cfg, halt],
@@ -279,9 +298,8 @@ private theorem ComputesInTimeAndSpace.transduceOutput_min
     omega
   · refine (MultiTapeNTM.RunPath.space_le_sum_card _ (S := p.visitedByTapeHead)
       fun e he l => ?_).trans hs
-    obtain ⟨i, hi, h⟩ := hmem e he
-    exact p.mem_visitedByTapeHead.mpr
-      ⟨_, ⟨⟨i, by lia⟩, runPath_apply_eq_runFrom ..⟩, (congrFun h l).symm⟩
+    obtain ⟨d, hd, h⟩ := hmem e he
+    exact p.mem_visitedByTapeHead.mpr ⟨d, hd, (congrFun h l).symm⟩
 
 /-- If the words emitted by the transducer on transitions and at the end have length at most
 `m` and `l`, transducing the output takes time `max 1 m * t + l` and preserves the space bound. -/
