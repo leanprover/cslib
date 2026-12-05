@@ -8,6 +8,7 @@ module
 
 public import Cslib.Foundations.Data.HasFresh
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Context
+public import Cslib.Languages.Notation
 
 /-! # λ-calculus
 
@@ -67,6 +68,36 @@ inductive Term (Var : Type*)
   | inr : Term Var → Term Var
   /-- Case matching on a sum. -/
   | case : Term Var → Term Var → Term Var → Term Var
+
+/-- Syntax Category for polymorphic typed terms -/
+declare_embedded "⟪" polymorphicTypeTerm "⟫ₜ"
+/-- Syntax Category for polymorphic lambda terms -/
+declare_embedded "⟪" polymorphicLambdaTerm "⟫ₘ"
+
+@[inherit_doc] scoped embedded_notation:max "⊤" : polymorphicTypeTerm => Ty.top
+@[inherit_doc] scoped embedded_notation:max n:num : polymorphicTypeTerm => Ty.bvar n
+@[inherit_doc] scoped embedded_notation:max i:ident : polymorphicTypeTerm => Ty.fvar i
+@[inherit_doc] scoped embedded_notation:max s:str : polymorphicTypeTerm => Ty.fvar s
+@[inherit_doc] scoped embedded_infixr:25 " → " : polymorphicTypeTerm => Ty.arrow
+@[inherit_doc] scoped embedded_notation:100 "∀ " t1 ", " t2 : polymorphicTypeTerm => Ty.all t1 t2
+@[inherit_doc] scoped embedded_infixl:65 " + " : polymorphicTypeTerm => Ty.sum
+@[inherit_doc] scoped embedded_notation:max n:num : polymorphicLambdaTerm => Term.bvar n
+@[inherit_doc] scoped embedded_notation:max i:ident : polymorphicLambdaTerm => Term.fvar i
+@[inherit_doc] scoped embedded_notation:max s:str : polymorphicLambdaTerm => Term.fvar s
+@[inherit_doc] scoped embedded_notation:max "λ " "[" t:polymorphicTypeTerm "]" e2
+  : polymorphicLambdaTerm => Term.abs t e2
+@[inherit_doc] scoped embedded_notation:arg e1:arg e2:max : polymorphicLambdaTerm =>
+  Term.app e1 e2
+@[inherit_doc] scoped embedded_notation:max "Λ " "[" e1:polymorphicTypeTerm "]" e2
+  : polymorphicLambdaTerm => Term.tabs e1 e2
+@[inherit_doc] scoped embedded_notation:max e "[" t:polymorphicTypeTerm "]"
+  : polymorphicLambdaTerm =>Term.tapp e t
+@[inherit_doc] scoped embedded_notation:max "let " e1 " in " e2 : polymorphicLambdaTerm =>
+  Term.let' e1 e2
+@[inherit_doc] scoped embedded_notation:max "ι₁ " e:max : polymorphicLambdaTerm => Term.inl e
+@[inherit_doc] scoped embedded_notation:max "ι₂ " e:max : polymorphicLambdaTerm => Term.inr e
+@[inherit_doc] scoped embedded_notation:max "match " e " with " "ι₁" " => " l
+  " | " "ι₂" " => " r :polymorphicLambdaTerm => Term.case e l r
 
 /-- A context binding. -/
 inductive Binding (Var : Type*)

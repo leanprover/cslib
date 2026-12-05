@@ -8,6 +8,7 @@ module
 
 public import Cslib.Foundations.Data.HasFresh
 public import Cslib.Foundations.Syntax.HasSubstitution
+public import Cslib.Languages.Notation
 
 /-! # λ-calculus
 
@@ -42,6 +43,16 @@ inductive Term (Var : Type u)
 /-- Function application. -/
 | app  : Term Var → Term Var → Term Var
 deriving DecidableEq
+
+/-- Syntax Category for locally nameless lambda terms -/
+declare_embedded "⟪" debruijnLambda "⟫ₗ"
+
+@[inherit_doc] scoped embedded_notation:35 "λ " e1 : debruijnLambda => Term.abs e1
+@[inherit_doc] scoped embedded_notation:arg e1:arg ppSpace e2:max : debruijnLambda =>
+  Term.app e1 e2
+@[inherit_doc] scoped embedded_notation:max i:ident : debruijnLambda => Term.fvar i
+@[inherit_doc] scoped embedded_notation:max n:num : debruijnLambda => Term.bvar n
+@[inherit_doc] scoped embedded_notation:max s:str : debruijnLambda => Term.fvar s
 
 namespace Term
 

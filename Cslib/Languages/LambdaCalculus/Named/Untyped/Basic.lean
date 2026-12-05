@@ -9,6 +9,7 @@ module
 public import Cslib.Foundations.Data.HasFresh
 public import Cslib.Foundations.Syntax.HasAlphaEquiv
 public import Cslib.Foundations.Syntax.HasSubstitution
+public import Cslib.Languages.Notation
 
 /-! # λ-calculus
 
@@ -36,10 +37,22 @@ namespace LambdaCalculus.Named.Untyped
 
 /-- Syntax of terms. -/
 inductive Term (Var : Type u) : Type u where
+  /-- variables. -/
   | var (x : Var)
+  /-- Lambda abstraction with bound variable x -/
   | abs (x : Var) (m : Term Var)
+  /-- Function application. -/
   | app (m n : Term Var)
 deriving DecidableEq
+
+/-- Syntax Category for named lambda terms -/
+declare_embedded "⟪" namedLambda "⟫ₙ"
+
+@[inherit_doc] scoped embedded_notation "λ " e1:term:max " . " e2 : namedLambda => Term.abs e1 e2
+@[inherit_doc] scoped embedded_notation:arg e1:arg ppSpace e2:max : namedLambda =>
+  Term.app e1 e2
+@[inherit_doc] scoped embedded_notation id:ident : namedLambda => Term.var id
+@[inherit_doc] scoped embedded_notation s:str : namedLambda => Term.var s
 
 namespace Term
 
