@@ -45,15 +45,15 @@ namespace RepeatUntilBlank
 
 variable {i : Fin k} {tm : MultiTapeTM k Symbol State}
 
-/-- From the test on a `wordsCfg` configuration, the machine halts if the word on tape `i` is empty
-and otherwise restarts `tm`, leaving the words unchanged. -/
+/-- From the test on tapes holding words, the machine halts if the word on tape `i` is empty and
+otherwise restarts `tm`, leaving the words unchanged. -/
 lemma step_check (ws : Fin k → List Symbol) (out : List Symbol) :
-    (repeatUntilBlank i tm).step (wordsCfg input (some (.inr ())) ws out) =
-      wordsCfg input (if ws i = [] then none else some (.inl tm.q₀)) ws out := by
+    (repeatUntilBlank i tm).step ((Tapes.words input ws out).cfg (some (.inr ()))) =
+      (Tapes.words input ws out).cfg (if ws i = [] then none else some (.inl tm.q₀)) := by
   rw [step_of_state rfl]
   refine Cfg.ext ?_ ?_ ?_ ?_ ?_ <;> cases h : ws i <;>
     simp [repeatUntilBlank, combine, adaptedTr, blankTest, Cfg.workTapeSymbols, tapeOfList_zero,
-      wordsCfg, Action.apply, SignType.cast, h]
+      Tapes.words, Tapes.cfg, Action.apply, SignType.cast, h]
 
 /-- One round of the loop. If `tm` transforms words satisfying `P` within `t` steps and the cells
 `S`, then from `tm`'s initial state on such words `w` the loop runs in at most `t + 1` steps within
@@ -65,14 +65,15 @@ lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Pr
     (h : TransformsTapes tm P Q t S) {w : Fin k → List Symbol} (out : List Symbol)
     (hP : P input w) :
     ∃ w' e, Q input w w' e ∧ (repeatUntilBlank i tm).RunsWithin
-      (wordsCfg input (some (.inl tm.q₀)) w out)
-      (wordsCfg input (if w' i = [] then none else some (.inl tm.q₀)) w' (out ++ e)) (t + 1) S := by
+      ((Tapes.words input w out).cfg (some (.inl tm.q₀)))
+      ((Tapes.words input w' (out ++ e)).cfg (if w' i = [] then none else some (.inl tm.q₀)))
+      (t + 1) S := by
   obtain ⟨w', e, hQ, h⟩ := h input w out hP
   let f : (tm.runningStepRel input).Hom ((repeatUntilBlank i tm).stepRel input) :=
     combineLeftHom (handOver_some _)
   -- reading tape `i` moves no head
   exact ⟨w', e, hQ, (h.running.map f fun _ _ h => ⟨f.map_rel h.1, h.2⟩).trans
-    (.single ⟨by simp [f, step_check], h.workTapePos_mem⟩)⟩
+    (.single ⟨step_iff.mpr (step_check w' (out ++ e)), h.workTapePos_mem⟩)⟩
 
 end RepeatUntilBlank
 
@@ -99,8 +100,8 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
   -- after `n ≤ rounds` rounds, the loop has run for at most `n * (t + 1)` steps within `S`
   -- back to `tm`'s initial state, with `P n` holding
   have hrec : ∀ n ≤ rounds, ∃ (wsn : Fin k → List Symbol) (acc : List Symbol),
-      (repeatUntilBlank i tm).RunsWithin (wordsCfg input (some (.inl tm.q₀)) ws out)
-        (wordsCfg input (some (.inl tm.q₀)) wsn (out ++ acc)) (n * (t + 1)) S ∧
+      (repeatUntilBlank i tm).RunsWithin ((Tapes.words input ws out).cfg (some (.inl tm.q₀)))
+        ((Tapes.words input wsn (out ++ acc)).cfg (some (.inl tm.q₀))) (n * (t + 1)) S ∧
       P n input wsn acc := by
     intro n hn
     induction n with

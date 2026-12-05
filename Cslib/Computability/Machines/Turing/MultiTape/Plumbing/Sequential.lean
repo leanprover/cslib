@@ -19,8 +19,7 @@ of the second, so the handoff costs no extra step.
 
 At the specification level this is `transformsTapes_seq`: transformations compose, with the time
 bounds adding. The postcondition of `TransformsTapes` is what makes the proof direct:
-the first machine halts in a full `wordsCfg`, which is exactly a starting configuration for the
-second.
+the first machine halts on `Tapes.words`, which are exactly starting tapes for the second.
 
 ## Main results
 

@@ -59,7 +59,8 @@ public theorem transformsTapes_clearWork (w : List Symbol) :
     simpa [clearWork, Tapes.words] using
       (((transformsWithin_forwardWork (input := input) 1 w out (Nat.zero_le _)).mono le_rfl
         fun _ => Finset.Icc_subset_Icc_left (by simp)).seq
-          (transformsWithin_rewindWork_erase 1 w out)).mono (by lia) fun _ => subset_rfl⟩
+          (transformsWithin_rewindWork (some none) 1 out le_rfl (t' := fun _ => none)
+            fun z => by grind [tapeOfList_eq_none_iff])).mono (by lia) fun _ => subset_rfl⟩
 
 /-! ### Clearing one of several work tapes -/
 
