@@ -145,6 +145,16 @@ lemma length_output_mono (p : ntm.RunPath input) :
   have : ntm.Step (p i.castSucc) (p i.succ) := p.step i
   grind [Step, Action.apply_output]
 
+/-- The output grows by at most one symbol per step. -/
+lemma length_output_last_le (p : ntm.RunPath input) :
+    p.last.output.length ≤ p.head.output.length + p.length := by
+  induction p using RelSeries.inductionOn' with
+  | singleton c => simp
+  | snoc p c hc ih =>
+    have : ntm.Step p.last c := hc
+    simp only [RelSeries.last_snoc, RelSeries.head_snoc, RelSeries.snoc_length]
+    grind [Step, Action.apply_output]
+
 /-- Once a run path is halted, its configuration stays unchanged. -/
 lemma last_eq_of_head_halted (p : ntm.RunPath input) (h : p.head.Halted) : p.last = p.head := by
   induction p using RelSeries.inductionOn' with
