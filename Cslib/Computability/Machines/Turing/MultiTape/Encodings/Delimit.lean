@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Encoding.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.TransduceOutput
-public import Cslib.Computability.Machines.Turing.MultiTape.Transducer
 import Mathlib.Tactic.DeriveFintype
 
 /-!
@@ -30,19 +29,14 @@ and `undelimitAll`.
 
 * `Cslib.Encoding.undelimitAll_delimit_append` decodes a leading codeword and continues
   decoding the suffix.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_delimit` bounds the cost of writing a codeword.
-* `Turing.MultiTapeTM.ComputableInTimeAndSpace.delimit`: a computable function is computable with
-  the delimited output encoding `Cslib.Encoding.encDelimited`, in time `2 * t + 1`.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_undelimit` and
-  `Turing.MultiTapeTM.computableInTimeAndSpace_undelimitOr` bound the cost of decoding the first
-  word, with a configurable default on empty input for `undelimitOr`.
-* `Turing.MultiTapeTM.ComputableInTimeAndSpace.undelimit` and
-  `Turing.MultiTapeTM.ComputableInTimeAndSpace.dropDelimited`: applying `undelimit` or
-  `dropDelimited` to the output of a computable function does not change the bounds.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_dropDelimited` bounds the cost of copying the
-  suffix after the first codeword.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_undelimitAll` bounds the cost of decoding all
-  codewords and concatenating their contents.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.delimit`: encode the output as a delimited word.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.undelimitOr` and
+  `Turing.MultiTapeTM.ComputableInTimeAndSpace.undelimit`: decode the first word, with an
+  optional default on empty input.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.dropDelimited`: copy the suffix after the first
+  codeword.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.undelimitAll`: decode and concatenate all
+  codewords.
 -/
 
 public section
@@ -106,12 +100,6 @@ private def delimitTransducer : SubsequentialTransducer Unit Bool Bool where
 private lemma evalFrom_delimit (w : List Bool) : delimitTransducer.evalFrom () w = delimit w := by
   induction w <;> simp_all [delimitTransducer]
 
-/-- Writing a delimited code is computable in linear time and zero work space. -/
-theorem computableInTimeAndSpace_delimit :
-    ComputableInTimeAndSpaceOfLength delimit encBits encBits (3 * · + 2) 0 :=
-  (computableInTimeAndSpace_of_subsequential delimitTransducer delimit evalFrom_delimit).mono
-    (fun _ => by simp only [encBits_apply, id_eq]; lia [length_delimit]) fun _ => le_rfl
-
 /-- A function computable with some output encoding is computable with the delimited output
 encoding, in at most twice the time plus one step, and in the same space. -/
 theorem ComputableInTimeAndSpace.delimit {α β : Type*} {f : α → β} {encIn : α ↪ List Bool}
@@ -162,32 +150,25 @@ private lemma evalFrom_undelimit (e : List Bool) :
   · intro q b w
     cases q <;> cases b <;> cases w <;> rfl
 
-/-- `undelimitOr e` is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_undelimitOr (e : List Bool) :
-    ComputableInTimeAndSpaceOfLength (undelimitOr e) encBits encBits (2 * · + e.length + 1) 0 :=
-  (computableInTimeAndSpace_of_subsequential (undelimitTransducer e) (undelimitOr e)
-    (fun w => congrFun₂ (evalFrom_undelimit e) _ w)).mono
-    (fun _ => by simp only [encBits_apply, id_eq]; lia [length_undelimitOr_le]) fun _ => le_rfl
+variable {α β γ : Type*} {f : α → β} {f' : α → γ}
+  {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
 
-/-- `undelimit` is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_undelimit :
-    ComputableInTimeAndSpaceOfLength undelimit encBits encBits (2 * · + 1) 0 := by
-  simpa using computableInTimeAndSpace_undelimitOr []
+/-- Decoding the first delimited word of a computable output adds at most the length of the
+default `e` to the time bound, and uses the same space. -/
+theorem ComputableInTimeAndSpace.undelimitOr (h : ComputableInTimeAndSpace f encIn encOut t s)
+    (e : List Bool) (henc : ∀ a, undelimitOr e (encOut (f a)) = encOut' (f' a)) :
+    ComputableInTimeAndSpace f' encIn encOut' (fun a => t a + e.length) s := by
+  simpa only [Nat.max_self, Nat.one_mul] using
+    h.transduceOutput (undelimitTransducer e) (m := 1) (l := e.length)
+      (fun q b => by cases q <;> simp [undelimitTransducer])
+      (fun q => by cases q <;> simp [undelimitTransducer])
+      fun a => (congrFun₂ (evalFrom_undelimit e) _ _).trans (henc a)
 
-/-- Extracting the word whose delimited code starts the output of a computable function does not
-change the bounds: the output is piped through the transducer for `undelimit`. The resulting
-function and its encoding are specified by `henc`. -/
-theorem ComputableInTimeAndSpace.undelimit {α β γ : Type*} {f : α → β} {f' : α → γ}
-    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
-    (h : ComputableInTimeAndSpace f encIn encOut t s)
+/-- Decoding the first delimited word of a computable output preserves both bounds. -/
+theorem ComputableInTimeAndSpace.undelimit (h : ComputableInTimeAndSpace f encIn encOut t s)
     (henc : ∀ a, undelimit (encOut (f a)) = encOut' (f' a)) :
     ComputableInTimeAndSpace f' encIn encOut' t s :=
-  (h.transduceOutput (undelimitTransducer []) (m := 1) (l := 0)
-    (fun q b => by cases q <;> simp [undelimitTransducer])
-    (fun q => by cases q <;> simp [undelimitTransducer])
-    fun a => by
-      rw [← henc a, ← undelimitOr_nil_left]
-      exact congrFun₂ (evalFrom_undelimit []) _ _).mono (fun _ => by simp) fun _ => le_rfl
+  h.undelimitOr [] (by simpa only [undelimitOr_nil_left] using henc)
 
 /-! ### What follows the first delimited code -/
 
@@ -223,27 +204,15 @@ private lemma evalFrom_dropDelimited :
   · intro q b w
     cases q <;> cases b <;> cases w <;> rfl
 
-/-- `dropDelimited` is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_dropDelimited :
-    ComputableInTimeAndSpaceOfLength dropDelimited encBits encBits (2 * · + 1) 0 :=
-  (computableInTimeAndSpace_of_sequential dropDelimitedTransducer dropDelimited
-    (fun w => congrFun₂ evalFrom_dropDelimited _ w)).mono
-    (fun _ => by simp only [encBits_apply, id_eq]; lia [length_dropDelimited_le]) fun _ => le_rfl
-
-/-- Dropping the delimited code that starts the output of a computable function does not change
-the bounds: the output is piped through the transducer for `dropDelimited`. The resulting function
-and its encoding are specified by `henc`. -/
-theorem ComputableInTimeAndSpace.dropDelimited {α β γ : Type*} {f : α → β} {f' : α → γ}
-    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
-    (h : ComputableInTimeAndSpace f encIn encOut t s)
+/-- Dropping the first delimited word of a computable output preserves both bounds. -/
+theorem ComputableInTimeAndSpace.dropDelimited (h : ComputableInTimeAndSpace f encIn encOut t s)
     (henc : ∀ a, dropDelimited (encOut (f a)) = encOut' (f' a)) :
-    ComputableInTimeAndSpace f' encIn encOut' t s :=
-  (h.transduceOutput dropDelimitedTransducer.toSubsequential (m := 1) (l := 0)
-    (fun q b => by cases q <;> simp [dropDelimitedTransducer])
-    (fun q => by simp)
-    fun a => by
-      rw [← henc a]
-      exact congrFun₂ evalFrom_dropDelimited _ _).mono (fun _ => by simp) fun _ => le_rfl
+    ComputableInTimeAndSpace f' encIn encOut' t s := by
+  simpa only [Nat.max_self, Nat.one_mul, Nat.add_zero] using
+    h.transduceOutput dropDelimitedTransducer.toSubsequential (m := 1) (l := 0)
+      (fun q b => by cases q <;> simp [dropDelimitedTransducer])
+      (fun _ => by simp)
+      fun a => (congrFun₂ evalFrom_dropDelimited _ _).trans (henc a)
 
 /-! ### All delimited codes -/
 
@@ -266,11 +235,14 @@ private lemma evalFrom_undelimitAll :
   · intro q b w
     cases q <;> cases b <;> cases w <;> rfl
 
-/-- `undelimitAll` is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_undelimitAll :
-    ComputableInTimeAndSpaceOfLength undelimitAll encBits encBits (2 * · + 1) 0 :=
-  (computableInTimeAndSpace_of_sequential undelimitAllTransducer undelimitAll
-    (fun w => congrFun₂ evalFrom_undelimitAll _ w)).mono
-    (fun _ => by simp only [encBits_apply, id_eq]; lia [length_undelimitAll_le]) fun _ => le_rfl
+/-- Decoding and concatenating all delimited words of a computable output preserves both bounds. -/
+theorem ComputableInTimeAndSpace.undelimitAll (h : ComputableInTimeAndSpace f encIn encOut t s)
+    (henc : ∀ a, undelimitAll (encOut (f a)) = encOut' (f' a)) :
+    ComputableInTimeAndSpace f' encIn encOut' t s := by
+  simpa only [Nat.max_self, Nat.one_mul, Nat.add_zero] using
+    h.transduceOutput undelimitAllTransducer.toSubsequential (m := 1) (l := 0)
+      (fun q b => by cases q <;> simp [undelimitAllTransducer])
+      (fun _ => by simp)
+      fun a => (congrFun₂ evalFrom_undelimitAll _ _).trans (henc a)
 
 end Turing.MultiTapeTM

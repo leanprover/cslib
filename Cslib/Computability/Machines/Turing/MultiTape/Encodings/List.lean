@@ -7,6 +7,7 @@ Authors: Christian Reitwiessner
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Concatenate
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Delimit
 
@@ -23,6 +24,9 @@ their parts from the same input.
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_append`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_singleton`: building lists from computable
   functions.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_tail`,
+  `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_headD`,
+  `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_flatten`: accessors of a computable list.
 * `Turing.MultiTapeTM.computableInTimeAndSpace_list_tail`,
   `Turing.MultiTapeTM.computableInTimeAndSpace_list_headD`: the tail and the head with a default.
 * `Turing.MultiTapeTM.computableInTimeAndSpace_list_isEmpty`: the emptiness test.
@@ -67,17 +71,37 @@ theorem ComputableInTimeAndSpace.list_singleton {f : γ → α} {t s : γ → �
 
 /-! ### Accessors -/
 
+/-- Taking the tail of a computable list preserves both bounds. -/
+theorem ComputableInTimeAndSpace.list_tail {f : γ → List α} {t s : γ → ℕ}
+    (h : ComputableInTimeAndSpace f encIn (encList enc) t s) :
+    ComputableInTimeAndSpace (fun x => (f x).tail) encIn (encList enc) t s :=
+  h.dropDelimited fun x => by cases f x <;> simp
+
+/-- Taking the head of a computable list adds at most the length of the code of the default
+`d` to the time bound and uses the same space. -/
+theorem ComputableInTimeAndSpace.list_headD {f : γ → List α} {t s : γ → ℕ}
+    (h : ComputableInTimeAndSpace f encIn (encList enc) t s) (d : α) :
+    ComputableInTimeAndSpace (fun x => (f x).headD d) encIn enc
+      (fun x => t x + (enc d).length) s :=
+  h.undelimitOr (enc d) fun x => by cases f x <;> simp
+
+/-- Flattening a computable list of lists preserves both bounds. -/
+theorem ComputableInTimeAndSpace.list_flatten {f : γ → List (List α)} {t s : γ → ℕ}
+    (h : ComputableInTimeAndSpace f encIn (encList (encList enc)) t s) :
+    ComputableInTimeAndSpace (fun x => (f x).flatten) encIn (encList enc) t s :=
+  h.undelimitAll fun x => by induction f x <;> simp [*]
+
 /-- The tail of a list is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_list_tail :
     ComputableInTimeAndSpaceOfLength (List.tail : List α → List α) (encList enc) (encList enc)
-      (2 * · + 1) 0 :=
-  computableInTimeAndSpace_dropDelimited.of_realizes fun l => by cases l <;> simp
+      (· + 1) 0 :=
+  computableInTimeAndSpace_id.list_tail
 
 /-- The head of a list with a fixed default `d` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_list_headD (d : α) :
     ComputableInTimeAndSpaceOfLength (List.headD · d : List α → α) (encList enc) enc
-      (2 * · + (enc d).length + 1) 0 :=
-  (computableInTimeAndSpace_undelimitOr (enc d)).of_realizes fun l => by cases l <;> simp
+      (· + 1 + (enc d).length) 0 :=
+  computableInTimeAndSpace_id.list_headD d
 
 /-- The emptiness test is computable in constant time and zero space, since it is constant except
 on the empty list. -/
@@ -90,7 +114,7 @@ theorem computableInTimeAndSpace_list_isEmpty :
 /-- Concatenating a list of lists is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_list_flatten :
     ComputableInTimeAndSpaceOfLength (List.flatten : List (List α) → List α)
-      (encList (encList enc)) (encList enc) (2 * · + 1) 0 :=
-  computableInTimeAndSpace_undelimitAll.of_realizes fun l => by induction l <;> simp [*]
+      (encList (encList enc)) (encList enc) (· + 1) 0 :=
+  computableInTimeAndSpace_id.list_flatten
 
 end Turing.MultiTapeTM

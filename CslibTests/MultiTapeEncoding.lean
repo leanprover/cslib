@@ -35,7 +35,7 @@ example : ComputableInTimeAndSpaceOfLength
     (fun x : ℕ × Bool × ℕ × Bool × ℕ => (x.2.2.2.2, x.2.2.2.1, x.2.2.1, x.2.1, x.1))
     (encProd encNat (encProd encBool (encProd encNat (encProd encBool encNat))))
     (encProd encNat (encProd encBool (encProd encNat (encProd encBool encNat))))
-    (34 * · + 33) 0 :=
+    (17 * · + 33) 0 :=
   have snd := computableInTimeAndSpace_prod_snd (enc₁ := encNat)
     (enc₂ := encProd encBool (encProd encNat (encProd encBool encNat)))
   (snd.prod_snd.prod_snd.prod_snd.prod_mk <| snd.prod_snd.prod_snd.prod_fst.prod_mk <|
@@ -57,16 +57,16 @@ example : ComputableInTimeAndSpace (fun o : Option ℕ => (o.isSome, o.isNone)) 
 
 -- The default of `getD` is part of the machine and contributes to the running time.
 example : ComputableInTimeAndSpace (Option.getD · 6 : Option ℕ → ℕ) (encOption encNat) encNat
-    (fun o => 2 * (encOption encNat o).length + 4) (fun _ => 0) :=
+    (fun o => (encOption encNat o).length + 4) (fun _ => 0) :=
   (computableInTimeAndSpace_option_getD 6).mono
     (fun _ => by simp [show encNat 6 = [false, true, true] by decide]) fun _ => le_rfl
 
 /-! ### Lists -/
 
-example : ComputableInTimeAndSpace (fun l : List ℕ => l.headD 0 :: l.tail) (encList encNat)
-    (encList encNat) (fun l => 10 * (encList encNat l).length + 9) (fun _ => 0) :=
-  ((computableInTimeAndSpace_list_headD 0).list_cons computableInTimeAndSpace_list_tail).mono
-    (fun _ => by simp; lia) fun _ => le_rfl
+example : ComputableInTimeAndSpaceOfLength (fun l : List ℕ => l.tail.headD 0 :: l.tail)
+    (encList encNat) (encList encNat) (5 * · + 9) 0 :=
+  have tail := computableInTimeAndSpace_list_tail (enc := encNat)
+  ((tail.list_headD 0).list_cons tail).mono (fun _ => by simp; lia) fun _ => le_rfl
 
 example : ComputableInTimeAndSpace (fun l : List ℕ => l ++ l.tail) (encList encNat)
     (encList encNat) (fun l => 4 * (encList encNat l).length + 5) (fun _ => 0) :=

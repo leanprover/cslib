@@ -7,6 +7,7 @@ Authors: Christian Reitwiessner
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Concatenate
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.HeadCases
 
@@ -16,7 +17,8 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.HeadCases
 The accessors of the sum and option encodings `Cslib.Encoding.encSum` and
 `Cslib.Encoding.encOption` only inspect or change the tag bit of a code word. They are computable
 in linear time and zero space, independently of the encodings of the components. The constructors
-prepend a tag bit to the output of a machine computing the component.
+prepend a tag bit to the output of a machine computing the component. Each accessor can also
+be applied to the output of a computable function using its `ComputableInTimeAndSpace` lemma.
 
 ## Main results
 
@@ -81,40 +83,77 @@ theorem ComputableInTimeAndSpace.option_some {f : γ → α}
 
 /-! ### Sums -/
 
+/-- Applying `Sum.isLeft` to a computable sum adds at most one step and uses the same space. -/
+theorem ComputableInTimeAndSpace.sum_isLeft {f : γ → α ⊕ β}
+    (h : ComputableInTimeAndSpace f encIn (encSum enc₁ enc₂) t s) :
+    ComputableInTimeAndSpace (fun x => (f x).isLeft) encIn encBool (fun x => t x + 1) s := by
+  simpa using h.headCases (f' := fun x => (f x).isLeft) (encOut' := encBool)
+    [] (fun b => [!b]) (fun _ => false) (m := 1) (l := 1) (by simp) (by simp)
+    (fun x => by cases f x <;> simp)
+
 /-- `Sum.isLeft` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_sum_isLeft :
-    ComputableInTimeAndSpaceOfLength (Sum.isLeft : α ⊕ β → Bool) (encSum enc₁ enc₂) encBool
-      (2 * · + 2) 0 :=
-  ((computableInTimeAndSpace_headCases [] (fun b => [!b]) fun _ => false).of_realizes
-    fun x => by cases x <;> simp).mono (fun _ => by simp) fun _ => le_rfl
+    ComputableInTimeAndSpaceOfLength (Sum.isLeft : α ⊕ β → Bool) (encSum enc₁ enc₂)
+      encBool (· + 2) 0 :=
+  computableInTimeAndSpace_id.sum_isLeft
+
+/-- Applying `Sum.isRight` to a computable sum adds at most one step and uses the same space. -/
+theorem ComputableInTimeAndSpace.sum_isRight {f : γ → α ⊕ β}
+    (h : ComputableInTimeAndSpace f encIn (encSum enc₁ enc₂) t s) :
+    ComputableInTimeAndSpace (fun x => (f x).isRight) encIn encBool (fun x => t x + 1) s := by
+  simpa using h.headCases (f' := fun x => (f x).isRight) (encOut' := encBool)
+    [] (fun b => [b]) (fun _ => false) (m := 1) (l := 1) (by simp) (by simp)
+    (fun x => by cases f x <;> simp)
 
 /-- `Sum.isRight` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_sum_isRight :
-    ComputableInTimeAndSpaceOfLength (Sum.isRight : α ⊕ β → Bool) (encSum enc₁ enc₂) encBool
-      (2 * · + 2) 0 :=
-  ((computableInTimeAndSpace_headCases [] (fun b => [b]) fun _ => false).of_realizes
-    fun x => by cases x <;> simp).mono (fun _ => by simp) fun _ => le_rfl
+    ComputableInTimeAndSpaceOfLength (Sum.isRight : α ⊕ β → Bool) (encSum enc₁ enc₂)
+      encBool (· + 2) 0 :=
+  computableInTimeAndSpace_id.sum_isRight
+
+/-- Applying `Sum.swap` to a computable sum preserves both bounds. -/
+theorem ComputableInTimeAndSpace.sum_swap {f : γ → α ⊕ β}
+    (h : ComputableInTimeAndSpace f encIn (encSum enc₁ enc₂) t s) :
+    ComputableInTimeAndSpace (fun x => (f x).swap) encIn (encSum enc₂ enc₁) t s := by
+  simpa using h.headCases (f' := fun x => (f x).swap) (encOut' := (encSum enc₂ enc₁))
+    [] (fun b => [!b]) (fun _ => true) (m := 1) (l := 0) (by simp) (by simp)
+    (fun x => by cases f x <;> simp)
 
 /-- `Sum.swap` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_sum_swap :
     ComputableInTimeAndSpaceOfLength (Sum.swap : α ⊕ β → β ⊕ α) (encSum enc₁ enc₂)
-      (encSum enc₂ enc₁) (2 * · + 2) 0 :=
-  ((computableInTimeAndSpace_headCases [] (fun b => [!b]) fun _ => true).of_realizes
-    fun x => by cases x <;> simp).mono (fun _ => by simp) fun _ => le_rfl
+      (encSum enc₂ enc₁) (· + 1) 0 :=
+  computableInTimeAndSpace_id.sum_swap
+
+/-- Applying `Sum.getLeft?` to a computable sum adds at most one step and uses the same space. -/
+theorem ComputableInTimeAndSpace.sum_getLeft? {f : γ → α ⊕ β}
+    (h : ComputableInTimeAndSpace f encIn (encSum enc₁ enc₂) t s) :
+    ComputableInTimeAndSpace (fun x => (f x).getLeft?) encIn (encOption enc₁)
+      (fun x => t x + 1) s := by
+  simpa using h.headCases (f' := fun x => (f x).getLeft?) (encOut' := (encOption enc₁))
+    [] (fun b => [!b]) (! ·) (m := 1) (l := 1) (by simp) (by simp)
+    (fun x => by cases f x <;> simp)
 
 /-- `Sum.getLeft?` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_sum_getLeft? :
     ComputableInTimeAndSpaceOfLength (Sum.getLeft? : α ⊕ β → Option α) (encSum enc₁ enc₂)
-      (encOption enc₁) (2 * · + 2) 0 :=
-  ((computableInTimeAndSpace_headCases [] (fun b => [!b]) fun b => !b).of_realizes
-    fun x => by cases x <;> simp).mono (fun _ => by simp) fun _ => le_rfl
+      (encOption enc₁) (· + 2) 0 :=
+  computableInTimeAndSpace_id.sum_getLeft?
+
+/-- Applying `Sum.getRight?` to a computable sum adds at most one step and uses the same space. -/
+theorem ComputableInTimeAndSpace.sum_getRight? {f : γ → α ⊕ β}
+    (h : ComputableInTimeAndSpace f encIn (encSum enc₁ enc₂) t s) :
+    ComputableInTimeAndSpace (fun x => (f x).getRight?) encIn (encOption enc₂)
+      (fun x => t x + 1) s := by
+  simpa using h.headCases (f' := fun x => (f x).getRight?) (encOut' := (encOption enc₂))
+    [] (fun b => [b]) id (m := 1) (l := 1) (by simp) (by simp)
+    (fun x => by cases f x <;> simp)
 
 /-- `Sum.getRight?` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_sum_getRight? :
     ComputableInTimeAndSpaceOfLength (Sum.getRight? : α ⊕ β → Option β) (encSum enc₁ enc₂)
-      (encOption enc₂) (2 * · + 2) 0 :=
-  ((computableInTimeAndSpace_headCases [] (fun b => [b]) fun b => b).of_realizes
-    fun x => by cases x <;> simp).mono (fun _ => by simp) fun _ => le_rfl
+      (encOption enc₂) (· + 2) 0 :=
+  computableInTimeAndSpace_id.sum_getRight?
 
 /-! ### Options -/
 
@@ -134,11 +173,20 @@ theorem computableInTimeAndSpace_option_isNone :
   (computableInTimeAndSpace_almostConstTime Option.isNone {none} [false]
     fun o ho => by cases o <;> simp_all).mono (fun _ => by simp [almostConstTime]) fun _ => le_rfl
 
+/-- Applying `Option.getD` to a computable option adds at most the length of the code of the
+default `d` to the time bound and uses the same space. -/
+theorem ComputableInTimeAndSpace.option_getD {f : γ → Option α}
+    (h : ComputableInTimeAndSpace f encIn (encOption enc₁) t s) (d : α) :
+    ComputableInTimeAndSpace (fun x => (f x).getD d) encIn enc₁
+      (fun x => t x + (enc₁ d).length) s := by
+  simpa using h.headCases (f' := fun x => (f x).getD d) (encOut' := enc₁)
+    [] (fun b => if b then [] else enc₁ d) id (m := 1) (l := (enc₁ d).length)
+    (by intro b; cases b <;> simp) (by simp) (fun x => by cases f x <;> simp)
+
 /-- `Option.getD` with a fixed default `d` is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_option_getD (d : α) :
     ComputableInTimeAndSpaceOfLength (Option.getD · d : Option α → α) (encOption enc₁) enc₁
-      (2 * · + (enc₁ d).length + 1) 0 :=
-  ((computableInTimeAndSpace_headCases [] (fun b => if b then [] else enc₁ d)
-    fun b => b).of_realizes fun o => by cases o <;> simp).mono (fun _ => by simp) fun _ => le_rfl
+      (· + 1 + (enc₁ d).length) 0 :=
+  computableInTimeAndSpace_id.option_getD d
 
 end Turing.MultiTapeTM
