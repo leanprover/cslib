@@ -49,10 +49,8 @@ theorem ComputesInTimeAndSpace.concatenate {tm₁ : MultiTapeTM k₁ Symbol Stat
   obtain ⟨d₂, S₂, r₂, rfl, h0₂, hs₂⟩ := computesInTimeAndSpace_iff_transformsWithin.mp h₂
   have h0 (l : Fin (k₁ + k₂)) : (0 : ℤ) ∈ Fin.append S₁ S₂ l := by
     cases l using Fin.addCases <;> simp [h0₁, h0₂]
-  -- the tapes when `tm₁` has halted
   let D₁ : Tapes (k₁ + k₂) Symbol input := ⟨d₁.inputPos, Fin.append d₁.workTapes fun _ _ => none,
     Fin.append d₁.workTapePos fun _ => 0, d₁.output⟩
-  -- run `tm₁` on the first tapes, rewind the input, run `tm₂` on the last tapes
   have ha : (tm₁.extendTapes (Fin.castAddEmb k₂)).TransformsWithin (.init _ input) D₁ t₁
       (Fin.append S₁ S₂) :=
     .extendTapes _ (by simpa [Tapes.restrict, Tapes.init, D₁] using r₁)

@@ -397,24 +397,6 @@ theorem computesInTimeAndSpace_iff_exists_runPath {output : List Symbol} {t s : 
     · rw [runFrom_eq_of_halt tm _ h.le hh, hr]
       exact p.last_mem
 
-/-- A machine computes `output` from `input` in time `t` and space `s` exactly when it transforms
-its initial tapes into tapes with that output in at most `t` steps, within cells that contain the
-starting cells and are at most `s` in total. -/
-theorem computesInTimeAndSpace_iff_transformsWithin {output : List Symbol} {t s : ℕ} :
-    tm.ComputesInTimeAndSpace input output t s ↔
-      ∃ d' S, tm.TransformsWithin (.init k input) d' t S ∧ d'.output = output ∧
-        (∀ i, 0 ∈ S i) ∧ ∑ i, (S i).card ≤ s := by
-  rw [computesInTimeAndSpace_iff_exists_runPath]
-  constructor
-  · rintro ⟨p, hh, hl, rfl, ht, hs⟩
-    have h := p.runsWithin fun c hc i => p.mem_visitedByTapeHead.mpr ⟨c, hc, rfl⟩
-    rw [hh, show p.last = p.last.tapes.cfg none from Cfg.ext hl rfl rfl rfl rfl] at h
-    exact ⟨_, _, Relation.RelatesWithinSteps.mono ht h, rfl,
-      fun i => p.mem_visitedByTapeHead.mpr ⟨_, p.head_mem, by rw [hh]; rfl⟩, hs⟩
-  · rintro ⟨d', S, h, rfl, h0, hs⟩
-    obtain ⟨p, hh, hl, ht, hS⟩ := h.exists_runPath h0
-    exact ⟨p, hh, by rw [hl]; rfl, by rw [hl]; rfl, ht, (p.space_le_sum_card hS).trans hs⟩
-
 /-- The machine computes `f` relative to given encodings within the given time and space bounds. -/
 def ComputesFunInTimeAndSpace {α β : Type*} (tm : MultiTapeTM k Symbol State)
     (encIn : α ↪ List Symbol) (encOut : β ↪ List Symbol) (f : α → β) (t s : α → ℕ) : Prop :=

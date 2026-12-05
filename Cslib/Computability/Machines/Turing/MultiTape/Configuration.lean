@@ -238,33 +238,6 @@ sub-machine's configurations into the combined machine by exactly such a state r
 def Cfg.init (q₀ : State) (input : List Symbol) : Cfg k Symbol State input :=
   ⟨some q₀, 1, fun _ _ => none, fun _ => 0, []⟩
 
-/-- The tapes of a configuration: everything but the state. -/
-@[ext]
-structure Tapes (k : ℕ) (Symbol : Type*) (input : List Symbol) where
-  /-- the position of the input head, shifted by one -/
-  inputPos : Fin (input.length + 2)
-  /-- the work tapes -/
-  workTapes : Fin k → ℤ → Option Symbol
-  /-- the positions of the heads on the work tapes -/
-  workTapePos : Fin k → ℤ
-  /-- the contents of the write-only output tape -/
-  output : List Symbol
-
-/-- The configuration with the tapes `d` and the state `q`. -/
-@[simps -fullyApplied]
-def Tapes.cfg (d : Tapes k Symbol input) (q : Option State) : Cfg k Symbol State input :=
-  ⟨q, d.inputPos, d.workTapes, d.workTapePos, d.output⟩
-
-/-- The tapes of a configuration. -/
-@[simps -fullyApplied]
-def Cfg.tapes (c : Cfg k Symbol State input) : Tapes k Symbol input :=
-  ⟨c.inputPos, c.workTapes, c.workTapePos, c.output⟩
-
-/-- The tapes a machine starts on. -/
-@[simps -fullyApplied]
-def Tapes.init (k : ℕ) (input : List Symbol) : Tapes k Symbol input :=
-  ⟨1, fun _ _ => none, fun _ => 0, []⟩
-
 /--
 The effect of an action on a configuration: move the input head, write and move on the work tapes,
 append the emitted symbol to the output tape, and go to the successor state. This is the part of a
