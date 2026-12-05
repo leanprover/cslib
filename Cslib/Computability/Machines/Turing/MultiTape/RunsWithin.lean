@@ -29,8 +29,6 @@ without its state. The combinators come with a rule for it, such as `TransformsW
 
 ## Main results
 
-* `Turing.MultiTapeNTM.RunPath.runsWithin` and `Turing.MultiTapeNTM.RunsWithin.exists_runPath`: a
-  run path is a run within the cells it visits, and a run within cells is a run path.
 * `Turing.MultiTapeTM.computesInTimeAndSpace_iff_transformsWithin`: computing in time `t` and space
   `s` is transforming the initial tapes in `t` steps within at most `s` cells.
 -/
@@ -81,11 +79,6 @@ def RunsWithin (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State in
     (S : Fin k → Finset ℤ) : Prop :=
   ∃ p : ntm.RunPath input, p.head = c ∧ p.last = c' ∧ p.length ≤ t ∧
     ∀ d ∈ p, ∀ i, d.workTapePos i ∈ S i
-
-/-- A path whose heads stay within `S` is a run within `S`. -/
-lemma RunPath.runsWithin (p : ntm.RunPath input) (hS : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ S i) :
-    ntm.RunsWithin p.head p.last p.length S :=
-  ⟨p, rfl, rfl, le_rfl, hS⟩
 
 namespace RunsWithin
 
