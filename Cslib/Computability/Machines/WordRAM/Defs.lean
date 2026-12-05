@@ -22,21 +22,25 @@ Operational semantics, execution relations, computable interpreters, and metathe
 * `Cslib.WordRAM.Cond`: branch conditions comparing two registers (`eq`, `lt`) and `Cond.Holds`.
 * `Cslib.WordRAM.Instr`, `Cslib.WordRAM.Program`: width-independent flat instructions and programs
   parameterized by a `Signature` and finite register count `r`.
-* `Cslib.WordRAM.Data`, `Cslib.WordRAM.State`: register file `Fin r → ℕ`, memory `ℕ → ℕ`, and
-  program counter `pc : ℕ`, with checked (`trySetReg`) and unchecked (`setReg`, `setMem`) updates.
-* `Cslib.WordRAM.Data.init`, `Cslib.WordRAM.State.init`, `Cslib.WordRAM.InputFits`: initial state
-  placing the input length at address `0` and entries at `1, …, n` with all remaining memory `0`.
-* `Cslib.WordRAM.Data.Bounded`: invariant that every register and memory cell holds a `w`-bit word.
+* `Cslib.WordRAM.Data`, `Cslib.WordRAM.State`: `w`-bit register file `Fin r → BitVec w`, memory
+  `BitVec w → BitVec w`, and program counter `pc : ℕ`, with updates (`setReg`, `setMem`) and
+  zero-extension widening (`setWidth`).
+* `Cslib.WordRAM.Data.zero`, `Cslib.WordRAM.State.zero`: zeroed machine data and state.
+* `Cslib.WordRAM.Data.init`, `Cslib.WordRAM.State.init`: initial state for an input word list
+  `input : List (BitVec w)` with `input.length < 2 ^ w`, placing `input.length` at address `0#w`
+  and entries at `1#w, …, (input.length)#w` with all remaining memory `0#w`.
 
 ## Design choices
 
-* **Width-independent syntax and states.** `Program σ r` and `State r` do not index over the word
-  width `w` (using `ℕ` with `Data.Bounded w` rather than `Fin (2 ^ w)` or `BitVec w`), so one
-  program and one state can be compared directly across word widths without dependent casts.
+* **Width-independent syntax, width-indexed states.** `Program σ r` does not index over the word
+  width `w`, so a single fixed program runs at every word width. Machine states `Data w r` and
+  `State w r` store `BitVec w` registers, memory cells, and memory addresses directly, enforcing
+  word-width bounds syntactically without an extrinsic `Data.Bounded` or `InputFits` invariant;
+  states are compared across widths `w ≤ w'` by zero-extension (`Data.setWidth`, `State.setWidth`).
 * **Relation to `Cslib.URM`.** `Cslib.URM` uses unbounded natural-number registers (with inputs in
   registers) and halts on falling off the end of the program. `Cslib.WordRAM` instead uses a fixed
-  finite register count `r`, indirectly addressed memory for arbitrary-length inputs, configurable
-  ALU operations, and explicit `halt`.
+  finite register count `r`, indirectly addressed `w`-bit memory for arbitrary-length inputs,
+  configurable ALU operations, and explicit `halt`.
 
 ## References
 
@@ -49,7 +53,7 @@ namespace Cslib.WordRAM
 
 universe u
 
-variable {σ : Signature.{u}} {r : ℕ}
+variable {σ : Signature.{u}} {w r : ℕ}
 
 /-! ## Branch conditions, instructions, and programs -/
 
@@ -57,19 +61,19 @@ variable {σ : Signature.{u}} {r : ℕ}
 inductive Cond (r : ℕ) where
   /-- Registers `i` and `j` hold equal words. -/
   | eq (i j : Fin r)
-  /-- Register `i` holds a strictly smaller word than register `j`. -/
+  /-- Register `i` holds a strictly smaller unsigned word than register `j`. -/
   | lt (i j : Fin r)
   deriving DecidableEq, Repr
 
 /-- Flat word-RAM instructions over operation signature `σ` and `r` registers. Jump and branch
 targets are zero-based instruction indices. -/
 inductive Instr (σ : Signature.{u}) (r : ℕ) where
-  /-- `const dst val` writes `val` into register `dst`, faulting if `¬Fits w val`. -/
+  /-- `const dst val` writes `BitVec.ofNat w val` into register `dst`, faulting if `2 ^ w ≤ val`. -/
   | const (dst : Fin r) (val : ℕ)
   /-- `copy dst src` copies register `src` into register `dst`. -/
   | copy (dst src : Fin r)
   /-- `alu op dst args` applies operation `op` to registers `args` and writes the result to `dst`,
-  faulting if `op` is undefined or the result does not fit in `w` bits. -/
+  faulting if `op` returns `none`. -/
   | alu (op : σ.Op) (dst : Fin r) (args : Fin (σ.arity op) → Fin r)
   /-- `load dst addr` loads the memory cell addressed by register `addr` into register `dst`. -/
   | load (dst addr : Fin r)
@@ -113,269 +117,336 @@ abbrev Program (σ : Signature.{u}) (r : ℕ) := List (Instr σ r)
 
 /-! ## Data and states -/
 
-/-- Register file and indirectly addressed memory of a machine with `r` registers. -/
+/-- Register file and indirectly addressed memory of a `w`-bit machine with `r` registers. -/
 @[ext]
-structure Data (r : ℕ) where
-  /-- Contents of the `r` registers. -/
-  regs : Fin r → ℕ
-  /-- Contents of memory, indexed by natural-number addresses. -/
-  mem : ℕ → ℕ
+structure Data (w r : ℕ) where
+  /-- Contents of the `r` registers (`w`-bit words). -/
+  regs : Fin r → BitVec w
+  /-- Contents of memory, indexed by `w`-bit addresses. -/
+  mem : BitVec w → BitVec w
 
-/-- Unchecked update of register `i` to `val`. -/
-def Data.setReg (x : Data r) (i : Fin r) (val : ℕ) : Data r :=
+/-- All-zero machine data (all registers and memory cells `0#w`). -/
+def Data.zero : Data w r where
+  regs _ := 0#w
+  mem _ := 0#w
+
+/-- All registers are `0#w` in `Data.zero`. -/
+@[simp]
+theorem Data.zero_regs (i : Fin r) : (Data.zero : Data w r).regs i = 0#w := rfl
+
+/-- All memory cells are `0#w` in `Data.zero`. -/
+@[simp]
+theorem Data.zero_mem (a : BitVec w) : (Data.zero : Data w r).mem a = 0#w := rfl
+
+/-- Update register `i` to `val`. -/
+def Data.setReg (x : Data w r) (i : Fin r) (val : BitVec w) : Data w r :=
   ⟨Function.update x.regs i val, x.mem⟩
 
-/-- Unchecked update of memory address `addr` to `val`. -/
-def Data.setMem (x : Data r) (addr val : ℕ) : Data r :=
+/-- Update memory address `addr` to `val`. -/
+def Data.setMem (x : Data w r) (addr val : BitVec w) : Data w r :=
   ⟨x.regs, Function.update x.mem addr val⟩
 
 /-- Reading register `i` after `setReg i val` returns `val`. -/
 @[simp]
-theorem Data.setReg_regs_self (x : Data r) (i : Fin r) (val : ℕ) :
+theorem Data.setReg_regs_self (x : Data w r) (i : Fin r) (val : BitVec w) :
     (x.setReg i val).regs i = val := by
   simp [setReg]
 
 /-- Reading register `j ≠ i` after `setReg i val` returns `x.regs j`. -/
 @[simp]
-theorem Data.setReg_regs_of_ne {x : Data r} {i j : Fin r} {val : ℕ} (h : j ≠ i) :
+theorem Data.setReg_regs_of_ne {x : Data w r} {i j : Fin r} {val : BitVec w} (h : j ≠ i) :
     (x.setReg i val).regs j = x.regs j := by
   simp [setReg, h]
 
 /-- Setting a register leaves memory unchanged. -/
 @[simp]
-theorem Data.setReg_mem (x : Data r) (i : Fin r) (val : ℕ) :
+theorem Data.setReg_mem (x : Data w r) (i : Fin r) (val : BitVec w) :
     (x.setReg i val).mem = x.mem := rfl
 
 /-- Reading address `addr` after `setMem addr val` returns `val`. -/
 @[simp]
-theorem Data.setMem_mem_self (x : Data r) (addr val : ℕ) :
+theorem Data.setMem_mem_self (x : Data w r) (addr val : BitVec w) :
     (x.setMem addr val).mem addr = val := by
   simp [setMem]
 
 /-- Reading address `b ≠ addr` after `setMem addr val` returns `x.mem b`. -/
 @[simp]
-theorem Data.setMem_mem_of_ne {x : Data r} {addr b val : ℕ} (h : b ≠ addr) :
+theorem Data.setMem_mem_of_ne {x : Data w r} {addr b val : BitVec w} (h : b ≠ addr) :
     (x.setMem addr val).mem b = x.mem b := by
   simp [setMem, h]
 
 /-- Writing to memory leaves registers unchanged. -/
 @[simp]
-theorem Data.setMem_regs (x : Data r) (addr val : ℕ) :
+theorem Data.setMem_regs (x : Data w r) (addr val : BitVec w) :
     (x.setMem addr val).regs = x.regs := rfl
 
 /-- Setting a register to its current value leaves `Data` unchanged. -/
 @[simp]
-theorem Data.setReg_eq_self (x : Data r) (i : Fin r) : x.setReg i (x.regs i) = x :=
+theorem Data.setReg_eq_self (x : Data w r) (i : Fin r) : x.setReg i (x.regs i) = x :=
   Data.ext (Function.update_eq_self i x.regs) rfl
 
 /-- Setting the same register twice keeps the second value. -/
 @[simp]
-theorem Data.setReg_setReg (x : Data r) (i : Fin r) (u val : ℕ) :
+theorem Data.setReg_setReg (x : Data w r) (i : Fin r) (u val : BitVec w) :
     (x.setReg i u).setReg i val = x.setReg i val :=
   Data.ext (Function.update_idem ..) rfl
 
 /-- Writing a memory cell to its current value leaves `Data` unchanged. -/
 @[simp]
-theorem Data.setMem_eq_self (x : Data r) (addr : ℕ) : x.setMem addr (x.mem addr) = x :=
+theorem Data.setMem_eq_self (x : Data w r) (addr : BitVec w) : x.setMem addr (x.mem addr) = x :=
   Data.ext rfl (Function.update_eq_self addr x.mem)
 
 /-- Writing the same memory cell twice keeps the second value. -/
 @[simp]
-theorem Data.setMem_setMem (x : Data r) (addr u val : ℕ) :
+theorem Data.setMem_setMem (x : Data w r) (addr u val : BitVec w) :
     (x.setMem addr u).setMem addr val = x.setMem addr val :=
   Data.ext rfl (Function.update_idem ..)
 
 /-- Register updates and memory writes commute. -/
-theorem Data.setReg_setMem (x : Data r) (i : Fin r) (u addr val : ℕ) :
+theorem Data.setReg_setMem (x : Data w r) (i : Fin r) (u addr val : BitVec w) :
     (x.setReg i u).setMem addr val = (x.setMem addr val).setReg i u := rfl
 
-/-- Checked update of register `i` to `val` at word width `w`: succeeds if `Fits w val` and
-faults (`none`) otherwise. -/
-def Data.trySetReg (x : Data r) (w : ℕ) (i : Fin r) (val : ℕ) : Option (Data r) :=
-  if Fits w val then some (x.setReg i val) else none
+/-- Widen `Data w r` to `Data w' r` by zero-extending every register and every memory cell below
+`2 ^ w`, and setting addresses `≥ 2 ^ w` to `0#w'`. -/
+def Data.setWidth (w' : ℕ) (x : Data w r) : Data w' r where
+  regs i := (x.regs i).setWidth w'
+  mem a := if a.toNat < 2 ^ w then (x.mem (a.setWidth w)).setWidth w' else 0#w'
 
-/-- When `val` fits in `w` bits, `trySetReg` succeeds and updates register `i`. -/
+/-- Widening `Data` zero-extends every register. -/
 @[simp]
-theorem Data.trySetReg_of_fits {x : Data r} {w : ℕ} {i : Fin r} {val : ℕ} (h : Fits w val) :
-    x.trySetReg w i val = some (x.setReg i val) := by
-  simp [trySetReg, h]
+theorem Data.setWidth_regs (w' : ℕ) (x : Data w r) (i : Fin r) :
+    (x.setWidth w').regs i = (x.regs i).setWidth w' := rfl
 
-/-- When `val` does not fit in `w` bits, `trySetReg` returns `none`. -/
+/-- At `w ≤ w'`, reading a widened address `a.setWidth w'` from `x.setWidth w'` returns
+`(x.mem a).setWidth w'`. -/
+theorem Data.setWidth_mem_setWidth {w' : ℕ} (x : Data w r) (a : BitVec w) (hw : w ≤ w') :
+    (x.setWidth w').mem (a.setWidth w') = (x.mem a).setWidth w' := by
+  have hlt : (a.setWidth w').toNat < 2 ^ w := by
+    rw [toNat_setWidth_of_le _ hw]
+    exact a.isLt
+  have hback : (a.setWidth w').setWidth w = a := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_setWidth, toNat_setWidth_of_le _ hw, Nat.mod_eq_of_lt a.isLt]
+  simp only [setWidth, hlt, ↓reduceIte, hback]
+
+/-- Addresses at or above `2 ^ w` hold `0#w'` in `x.setWidth w'`. -/
+theorem Data.setWidth_mem_of_le {w' : ℕ} (x : Data w r) {a : BitVec w'} (ha : 2 ^ w ≤ a.toNat) :
+    (x.setWidth w').mem a = 0#w' := by
+  simp only [setWidth, Nat.not_lt.2 ha, ↓reduceIte]
+
+/-- Widening `Data` to its own width is the identity. -/
 @[simp]
-theorem Data.trySetReg_of_not_fits {x : Data r} {w : ℕ} {i : Fin r} {val : ℕ} (h : ¬Fits w val) :
-    x.trySetReg w i val = none := by
-  simp [trySetReg, h]
+theorem Data.setWidth_self (x : Data w r) : x.setWidth w = x := by
+  ext i : 2
+  · simp [setWidth]
+  · simp [setWidth, i.isLt]
 
-/-- `x.trySetReg w i val = some y` iff `val` fits in `w` bits and `x.setReg i val = y`. -/
-@[simp]
-theorem Data.trySetReg_eq_some_iff {x y : Data r} {w : ℕ} {i : Fin r} {val : ℕ} :
-    x.trySetReg w i val = some y ↔ Fits w val ∧ x.setReg i val = y := by
-  simp only [trySetReg, Option.ite_none_right_eq_some, Option.some.injEq]
+/-- `Data.setWidth` commutes with `Data.setReg`. -/
+theorem Data.setWidth_setReg (w' : ℕ) (x : Data w r) (i : Fin r) (val : BitVec w) :
+    (x.setReg i val).setWidth w' = (x.setWidth w').setReg i (val.setWidth w') := by
+  ext j : 2
+  · rcases eq_or_ne j i with rfl | hj
+    · simp [setWidth]
+    · simp [setWidth, hj]
+  · rfl
 
-/-- `x.trySetReg w i val = none` iff `val` does not fit in `w` bits. -/
-@[simp]
-theorem Data.trySetReg_eq_none_iff {x : Data r} {w : ℕ} {i : Fin r} {val : ℕ} :
-    x.trySetReg w i val = none ↔ ¬Fits w val := by
-  simp only [trySetReg, ite_eq_right_iff, reduceCtorEq, imp_false]
+/-- At `w ≤ w'`, `Data.setWidth` commutes with `Data.setMem`. -/
+theorem Data.setWidth_setMem {w' : ℕ} (x : Data w r) (addr val : BitVec w) (hw : w ≤ w') :
+    (x.setMem addr val).setWidth w' =
+      (x.setWidth w').setMem (addr.setWidth w') (val.setWidth w') := by
+  ext a : 2
+  · rfl
+  · by_cases hlt : a.toNat < 2 ^ w
+    · have ha : (a.setWidth w).setWidth w' = a := by
+        apply BitVec.eq_of_toNat_eq
+        rw [toNat_setWidth_of_le _ hw, BitVec.toNat_setWidth, Nat.mod_eq_of_lt hlt]
+      by_cases heq : a = addr.setWidth w'
+      · subst heq
+        rw [setWidth_mem_setWidth _ _ hw, setMem_mem_self, setMem_mem_self]
+      · have hne : a.setWidth w ≠ addr := fun h => heq (by rw [← ha, h])
+        simp only [setWidth, hlt, ↓reduceIte, setMem_mem_of_ne hne, setMem_mem_of_ne heq]
+    · have hne : a ≠ addr.setWidth w' := by
+        intro h
+        subst h
+        exact hlt (by rw [toNat_setWidth_of_le _ hw]; exact addr.isLt)
+      simp only [setWidth, hlt, ↓reduceIte, setMem_mem_of_ne hne]
 
-/-- A machine state: the program counter and the register/memory data. -/
+/-- A `w`-bit machine state: the program counter and the register/memory data. -/
 @[ext]
-structure State (r : ℕ) where
+structure State (w r : ℕ) where
   /-- Zero-based index of the next instruction to execute. -/
   pc : ℕ
-  /-- Current register and memory contents. -/
-  data : Data r
+  /-- Current `w`-bit register and memory contents. -/
+  data : Data w r
+
+/-- Zeroed machine state (`pc = 0` and `Data.zero`). -/
+@[simps]
+def State.zero : State w r := ⟨0, .zero⟩
+
+/-- Widen a `w`-bit machine state to `w'` bits, preserving `pc` and widening `data`. -/
+@[simps]
+def State.setWidth (w' : ℕ) (s : State w r) : State w' r := ⟨s.pc, s.data.setWidth w'⟩
+
+/-- Widening a `State` to its own width is the identity. -/
+@[simp]
+theorem State.setWidth_self (s : State w r) : s.setWidth w = s := by
+  ext <;> simp
 
 /-- Whether a branch condition holds of the register file. -/
-def Cond.Holds : Cond r → Data r → Prop
+def Cond.Holds : Cond r → Data w r → Prop
   | .eq i j, x => x.regs i = x.regs j
   | .lt i j, x => x.regs i < x.regs j
 
 /-- Decidability of `Cond.Holds`. -/
-instance (c : Cond r) (x : Data r) : Decidable (c.Holds x) :=
+instance (c : Cond r) (x : Data w r) : Decidable (c.Holds x) :=
   match c with
   | .eq i j => inferInstanceAs (Decidable (x.regs i = x.regs j))
   | .lt i j => inferInstanceAs (Decidable (x.regs i < x.regs j))
 
-/-- `Cond.eq i j` holds iff registers `i` and `j` hold equal values. -/
+/-- `Cond.eq i j` holds iff registers `i` and `j` hold equal words. -/
 @[simp]
-theorem Cond.holds_eq {i j : Fin r} {x : Data r} : (Cond.eq i j).Holds x ↔ x.regs i = x.regs j :=
+theorem Cond.holds_eq {i j : Fin r} {x : Data w r} : (Cond.eq i j).Holds x ↔ x.regs i = x.regs j :=
   Iff.rfl
 
 /-- `Cond.lt i j` holds iff register `i` is strictly less than register `j`. -/
 @[simp]
-theorem Cond.holds_lt {i j : Fin r} {x : Data r} : (Cond.lt i j).Holds x ↔ x.regs i < x.regs j :=
+theorem Cond.holds_lt {i j : Fin r} {x : Data w r} : (Cond.lt i j).Holds x ↔ x.regs i < x.regs j :=
   Iff.rfl
 
-/-! ## Input convention and word bounds -/
+/-- Zero-extension to `w' ≥ w` preserves and reflects branch conditions. -/
+theorem Cond.holds_setWidth_iff {w' : ℕ} {c : Cond r} {x : Data w r} (hw : w ≤ w') :
+    c.Holds (x.setWidth w') ↔ c.Holds x := by
+  cases c with
+  | eq i j => exact (setWidth_injective_of_le hw).eq_iff
+  | lt i j => exact setWidth_lt_setWidth_iff hw
 
-/-- Initial machine data for an input word list: all registers `0`, `input.length` at memory
-address `0`, the input words at addresses `1, …, input.length`, and `0` elsewhere. Placing the
-input and zero-initializing memory beyond `input.length` are uncharged calling conventions. -/
-def Data.init (input : List ℕ) : Data r where
-  regs _ := 0
-  mem a := if a = 0 then input.length else input[a - 1]?.getD 0
+/-! ## Input convention -/
 
-/-- Initial machine state for an input word list: program counter `0` and `Data.init input`. -/
+/-- Initial machine data for an input word list `input : List (BitVec w)` whose length fits in `w`
+bits (`input.length < 2 ^ w`): all registers `0#w`, `BitVec.ofNat w input.length` at memory
+address `0#w`, the input words at addresses `1#w, …, (input.length)#w`, and `0#w` elsewhere.
+Placing the input and zero-initializing memory beyond `input.length` are uncharged calling
+conventions. -/
+def Data.init (input : List (BitVec w)) (_hlen : input.length < 2 ^ w) : Data w r where
+  regs _ := 0#w
+  mem a := if a = 0#w then BitVec.ofNat w input.length else input[a.toNat - 1]?.getD 0#w
+
+/-- Initial machine state for an input word list: program counter `0` and `Data.init input hlen`. -/
 @[simps]
-def State.init (input : List ℕ) : State r := ⟨0, .init input⟩
+def State.init (input : List (BitVec w)) (hlen : input.length < 2 ^ w) : State w r :=
+  ⟨0, .init input hlen⟩
 
-/-- Default `Data r` (empty input, all registers and memory `0`). -/
-instance : Inhabited (Data r) := ⟨.init []⟩
+/-- Default `Data w r` (`Data.zero`). -/
+instance : Inhabited (Data w r) := ⟨.zero⟩
 
-/-- Default `State r` (`pc = 0`, all registers and memory `0`). -/
-instance : Inhabited (State r) := ⟨.init []⟩
+/-- Default `State w r` (`State.zero`). -/
+instance : Inhabited (State w r) := ⟨.zero⟩
 
-/-- All registers start at `0` in `Data.init`. -/
+/-- `Data.init` on the empty input equals `Data.zero`. -/
 @[simp]
-theorem Data.init_regs (input : List ℕ) (i : Fin r) : (Data.init input).regs i = 0 := rfl
+theorem Data.init_nil (hlen : ([] : List (BitVec w)).length < 2 ^ w) :
+    (Data.init ([] : List (BitVec w)) hlen : Data w r) = .zero := by
+  ext a : 2
+  · rfl
+  · simp [init, zero]
 
-/-- Memory address `0` holds `input.length` in `Data.init`. -/
+/-- All registers start at `0#w` in `Data.init`. -/
 @[simp]
-theorem Data.init_mem_zero (input : List ℕ) : (Data.init input : Data r).mem 0 = input.length :=
-  rfl
+theorem Data.init_regs (input : List (BitVec w)) (hlen : input.length < 2 ^ w) (i : Fin r) :
+    (Data.init input hlen).regs i = 0#w := rfl
 
-/-- Memory address `a + 1` holds `input[a]?.getD 0` in `Data.init`. -/
+/-- Memory address `0#w` holds `BitVec.ofNat w input.length` in `Data.init`. -/
 @[simp]
-theorem Data.init_mem_succ (input : List ℕ) (a : ℕ) :
-    (Data.init input : Data r).mem (a + 1) = input[a]?.getD 0 := rfl
+theorem Data.init_mem_zero (input : List (BitVec w)) (hlen : input.length < 2 ^ w) :
+    (Data.init input hlen : Data w r).mem 0#w = BitVec.ofNat w input.length := rfl
 
-/-- For `a < input.length`, memory address `a + 1` holds `input[a]` in `Data.init`. -/
-theorem Data.init_mem_succ_of_lt {input : List ℕ} {a : ℕ} (ha : a < input.length) :
-    (Data.init input : Data r).mem (a + 1) = input[a] := by
-  simp [ha]
+/-- Any nonzero address `a` holds `input[a.toNat - 1]?.getD 0#w` in `Data.init`. -/
+theorem Data.init_mem_of_ne_zero (input : List (BitVec w)) (hlen : input.length < 2 ^ w)
+    {a : BitVec w} (ha : a ≠ 0#w) :
+    (Data.init input hlen : Data w r).mem a = input[a.toNat - 1]?.getD 0#w := by
+  simp only [init, ha, ↓reduceIte]
 
-/-- For `input.length ≤ a`, memory address `a + 1` is `0` in `Data.init`. -/
-theorem Data.init_mem_succ_of_le {input : List ℕ} {a : ℕ} (ha : input.length ≤ a) :
-    (Data.init input : Data r).mem (a + 1) = 0 := by
-  simp [ha]
+/-- For `a + 1 < 2 ^ w`, memory address `BitVec.ofNat w (a + 1)` holds `input[a]?.getD 0#w` in
+`Data.init`. -/
+theorem Data.init_mem_ofNat_succ (input : List (BitVec w)) (hlen : input.length < 2 ^ w)
+    {a : ℕ} (ha : a + 1 < 2 ^ w) :
+    (Data.init input hlen : Data w r).mem (BitVec.ofNat w (a + 1)) = input[a]?.getD 0#w := by
+  have hne : BitVec.ofNat w (a + 1) ≠ 0#w := by
+    intro h
+    have hval := congrArg BitVec.toNat h
+    simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.zero_mod] at hval
+    omega
+  rw [init_mem_of_ne_zero input hlen hne, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha,
+    Nat.add_sub_cancel]
+
+/-- For `a < input.length`, memory address `BitVec.ofNat w (a + 1)` holds `input[a]` in
+`Data.init`. -/
+theorem Data.init_mem_ofNat_succ_of_lt {input : List (BitVec w)} (hlen : input.length < 2 ^ w)
+    {a : ℕ} (ha : a < input.length) :
+    (Data.init input hlen : Data w r).mem (BitVec.ofNat w (a + 1)) = input[a] := by
+  rw [init_mem_ofNat_succ input hlen (by omega), List.getElem?_eq_getElem ha, Option.getD_some]
+
+/-- For `input.length ≤ a` with `a + 1 < 2 ^ w`, memory address `BitVec.ofNat w (a + 1)` is `0#w`
+in `Data.init`. -/
+theorem Data.init_mem_ofNat_succ_of_le {input : List (BitVec w)} (hlen : input.length < 2 ^ w)
+    {a : ℕ} (hle : input.length ≤ a) (ha : a + 1 < 2 ^ w) :
+    (Data.init input hlen : Data w r).mem (BitVec.ofNat w (a + 1)) = 0#w := by
+  rw [init_mem_ofNat_succ input hlen ha, List.getElem?_eq_none hle, Option.getD_none]
+
+/-- Widening `Data.init input hlen` to `w' ≥ w` yields `Data.init` on the zero-extended input. -/
+theorem Data.setWidth_init {w' : ℕ} (input : List (BitVec w)) (hlen : input.length < 2 ^ w)
+    (hw : w ≤ w') :
+    (Data.init input hlen : Data w r).setWidth w' =
+      Data.init (input.map (BitVec.setWidth w'))
+        (by simpa only [List.length_map] using
+          hlen.trans_le (Nat.pow_le_pow_right Nat.two_pos hw)) := by
+  ext a : 2
+  · simp [setWidth, init]
+  · by_cases ha0 : a = 0#w'
+    · subst ha0
+      have h0 : (0#w').toNat < 2 ^ w := by simpa using Nat.two_pow_pos w
+      have h0w : (0#w').setWidth w = 0#w := by simp
+      simp only [setWidth, h0, ↓reduceIte, h0w, init_mem_zero, List.length_map,
+        setWidth_ofNat_of_lt hlen hw]
+    · have ha_pos : 0 < a.toNat := Nat.pos_of_ne_zero fun h0 =>
+        ha0 (BitVec.eq_of_toNat_eq (by simpa using h0))
+      by_cases hlt : a.toNat < 2 ^ w
+      · have hne : a.setWidth w ≠ 0#w := by
+          intro h
+          have hval := congrArg BitVec.toNat h
+          rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt hlt, BitVec.toNat_zero] at hval
+          omega
+        simp only [setWidth, hlt, ↓reduceIte, init_mem_of_ne_zero _ _ hne,
+          init_mem_of_ne_zero _ _ ha0, BitVec.toNat_setWidth, Nat.mod_eq_of_lt hlt,
+          List.getElem?_map]
+        cases input[a.toNat - 1]? with
+        | none => simp
+        | some v => simp
+      · have hge : input.length ≤ a.toNat - 1 := by omega
+        simp only [setWidth, hlt, ↓reduceIte, init_mem_of_ne_zero _ _ ha0, List.getElem?_map,
+          List.getElem?_eq_none hge, Option.map_none, Option.getD_none]
+
+/-- Widening `State.init input hlen` to `w' ≥ w` yields `State.init` on the zero-extended input. -/
+theorem State.setWidth_init {w' : ℕ} (input : List (BitVec w)) (hlen : input.length < 2 ^ w)
+    (hw : w ≤ w') :
+    (State.init input hlen : State w r).setWidth w' =
+      State.init (input.map (BitVec.setWidth w'))
+        (by simpa only [List.length_map] using
+          hlen.trans_le (Nat.pow_le_pow_right Nat.two_pos hw)) :=
+  State.ext rfl (Data.setWidth_init input hlen hw)
 
 -- Standalone `attribute [scoped grind =]` attaches these dotted declarations (`Data.*`, `Cond.*`,
 -- `State.*`) to `Cslib.WordRAM` rather than their inner prefix sub-namespaces, so
 -- `open Cslib.WordRAM` activates them.
 attribute [scoped grind =]
+  Data.zero_regs Data.zero_mem
   Data.setReg_regs_self Data.setReg_regs_of_ne Data.setReg_mem
   Data.setMem_mem_self Data.setMem_mem_of_ne Data.setMem_regs
-  Data.trySetReg_eq_some_iff Data.trySetReg_eq_none_iff
+  Data.setWidth_regs
   Cond.holds_eq Cond.holds_lt
+  State.zero_pc State.zero_data
+  State.setWidth_pc State.setWidth_data
   State.init_pc State.init_data
-  Data.init_regs Data.init_mem_zero Data.init_mem_succ_of_lt Data.init_mem_succ_of_le
-
-/-- An input fits word width `w` when its length and every entry fit in `w` bits. -/
-def InputFits (w : ℕ) (input : List ℕ) : Prop :=
-  Fits w input.length ∧ ∀ x ∈ input, Fits w x
-
-/-- Decidability of `InputFits w input`. -/
-instance (w : ℕ) (input : List ℕ) : Decidable (InputFits w input) :=
-  inferInstanceAs (Decidable (_ ∧ _))
-
-/-- The empty input fits in every word width `w`. -/
-@[simp, scoped grind .]
-theorem inputFits_nil (w : ℕ) : InputFits w [] :=
-  ⟨fits_zero w, by simp⟩
-
-/-- An input that fits in `w` bits also fits in every larger word width `w'`. -/
-theorem InputFits.mono {w w' : ℕ} {input : List ℕ} (h : InputFits w input) (hw : w ≤ w') :
-    InputFits w' input :=
-  ⟨h.1.mono hw, fun x hx => (h.2 x hx).mono hw⟩
-
-/-- Every finite input list fits at some word width at least any prescribed lower bound. -/
-theorem exists_inputFits (input : List ℕ) (lower : ℕ) :
-    ∃ w, lower ≤ w ∧ InputFits w input := by
-  refine ⟨max lower (max input.length (input.max?.getD 0)), le_max_left _ _,
-    (fits_self _).of_le ((le_max_left _ _).trans (le_max_right _ _)), fun x hx => ?_⟩
-  cases hmax : input.max? with
-  | none => cases List.max?_eq_none_iff.1 hmax ▸ hx
-  | some m =>
-    have hxm : x ≤ m := (List.max?_eq_some_iff.1 hmax).2 x hx
-    exact (fits_self _).of_le ((hxm.trans (le_max_right _ _)).trans (le_max_right _ _))
-
-/-- Every register and every memory cell of `x` holds a `w`-bit word. -/
-def Data.Bounded (x : Data r) (w : ℕ) : Prop :=
-  (∀ i, Fits w (x.regs i)) ∧ ∀ a, Fits w (x.mem a)
-
-/-- Word-bounded data remains bounded at every larger word width. -/
-theorem Data.Bounded.mono {x : Data r} {w w' : ℕ} (hx : x.Bounded w) (hw : w ≤ w') :
-    x.Bounded w' :=
-  ⟨fun i => (hx.1 i).mono hw, fun a => (hx.2 a).mono hw⟩
-
-/-- Initial data for `input` is word-bounded at width `w` iff `InputFits w input`. -/
-@[simp]
-theorem Data.bounded_init_iff {w : ℕ} {input : List ℕ} :
-    (Data.init input : Data r).Bounded w ↔ InputFits w input := by
-  constructor
-  · intro hb
-    refine ⟨hb.2 0, fun x hx => ?_⟩
-    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hx
-    simpa [hi] using hb.2 (i + 1)
-  · intro hi
-    refine ⟨fun _ => fits_zero w, fun a => ?_⟩
-    rcases a with _ | a
-    · exact hi.1
-    · rw [init_mem_succ]
-      cases hv : input[a]? with
-      | none => exact fits_zero w
-      | some val => exact hi.2 val (List.mem_of_getElem? hv)
-
-/-- Initial data for a fitting input is word-bounded. -/
-theorem InputFits.bounded_init {w : ℕ} {input : List ℕ} (h : InputFits w input) :
-    (Data.init input : Data r).Bounded w :=
-  Data.bounded_init_iff.2 h
-
-/-- Setting a register to a `w`-bit word preserves `Data.Bounded w`. -/
-theorem Data.Bounded.setReg {x : Data r} {w : ℕ} (hx : x.Bounded w) {i : Fin r} {val : ℕ}
-    (hv : Fits w val) : (x.setReg i val).Bounded w := by
-  refine ⟨fun j => ?_, hx.2⟩
-  rcases eq_or_ne j i with rfl | hj
-  · simp [hv]
-  · simp [hj, hx.1 j]
-
-/-- Writing a `w`-bit word to memory preserves `Data.Bounded w`. -/
-theorem Data.Bounded.setMem {x : Data r} {w : ℕ} (hx : x.Bounded w) {addr val : ℕ}
-    (hv : Fits w val) : (x.setMem addr val).Bounded w := by
-  refine ⟨hx.1, fun b => ?_⟩
-  rcases eq_or_ne b addr with rfl | hb
-  · simp [hv]
-  · simp [hb, hx.2 b]
+  Data.init_regs Data.init_mem_zero Data.init_mem_ofNat_succ_of_lt Data.init_mem_ofNat_succ_of_le
 
 end Cslib.WordRAM

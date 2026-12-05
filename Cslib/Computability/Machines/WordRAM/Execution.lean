@@ -17,8 +17,8 @@ Defines single-step and multi-step unit-cost execution for flat word-RAM program
 [Cormen, Leiserson, Rivest and Stein][CLRS2009], Section 2.2 and the overflow-faulting formalization
 of [MIT–ULB CompGeom Group][Tromino2025]. Provides fuel-bounded computable interpreters
 distinguishing halting, faulting, and fuel exhaustion, together with the core operational
-metatheory: determinism, interpreter soundness and completeness, word-boundedness preservation,
-word-size monotonicity, and semantic refinement.
+metatheory: determinism, interpreter soundness and completeness, word-size monotonicity, and
+semantic refinement.
 
 ## Main definitions
 
@@ -41,29 +41,26 @@ word-size monotonicity, and semantic refinement.
 * `Cslib.WordRAM.Next.deterministic`, `Cslib.WordRAM.Runs.deterministic`,
   `Cslib.WordRAM.HaltsState.unique`, `Cslib.WordRAM.Halts.unique`, `Cslib.WordRAM.Faults.unique`:
   determinism of steps, runs, final data, outputs, and exact instruction counts.
-* `Cslib.WordRAM.Runs.bounded_init`, `Cslib.WordRAM.HaltsState.bounded_init`,
-  `Cslib.WordRAM.Halts.fits_init`: word-boundedness invariant from fitting inputs.
-* `Cslib.WordRAM.HaltsState.mono_width`, `Cslib.WordRAM.Halts.mono_width`: word-size monotonicity
-  for word-bounded executions of width-monotonic programs.
-* `Cslib.WordRAM.HaltsState.of_refines`, `Cslib.WordRAM.Halts.of_refines`: semantic refinement
-  lifts word-bounded executions of the same program across compatible semantics (such as from
+* `Cslib.WordRAM.HaltsState.mono_width`, `Cslib.WordRAM.Halts.mono_width` (and their `_init`
+  corollaries): unconditional word-size monotonicity via `State.setWidth` for width-monotonic
+  programs.
+* `Cslib.WordRAM.HaltsState.of_refines`, `Cslib.WordRAM.Halts.of_refines`: unconditional semantic
+  refinement lifting executions of the same program across compatible semantics (such as from
   `Semantics.exact` to `Semantics.totalNat` via `Semantics.exact_refines_totalNat`, or to modular
   wrap-around semantics).
 
 ## Cost model and trust boundaries
 
 * **Charged work.** Every executed instruction costs `1`, including the final `halt`.
+* **Syntactic word bounds.** Every register, memory cell, memory address, and halting output has
+  type `BitVec w`, and `Data.init` requires `input.length < 2 ^ w` so `mem[0#w]` faithfully stores
+  the input length without address wrap-around. No out-of-range value can exist in a state or pass
+  through `copy`, `load`, `store`, `branch`, or `halt`.
 * **Uncharged calling conventions.** Placing the input at `mem[0..n]` (`Data.init`),
-  zero-initializing the rest of the `2 ^ w` addressable cells beyond `mem[0..n]` (and in fact all
-  addresses `> n` in `Data.init`), and inspecting the halting output or final memory are uncharged.
-  Free zero-initialization is benign up to `O(1)` time overhead via lazy initialization, but is a
-  trust boundary for exact instruction counts and for future space metering (which should track
-  touched or maximum addresses).
-* **Caller obligation (`InputFits`).** Only `Instr.const` and `Instr.alu` check `Fits w`. Starting
-  from an input satisfying `InputFits w input`, `Runs.bounded_init` ensures every reachable
-  register, memory cell, and memory address accessed by `load`/`store` stays strictly below `2 ^ w`.
-  Downstream complexity predicates must require `InputFits w input`; running from an unbounded
-  initial state does not enforce word bounds on `copy`, `load`, `store`, `branch`, or `halt`.
+  zero-initializing the rest of the `2 ^ w` addressable cells beyond `mem[0..n]`, and inspecting
+  the halting output or final memory are uncharged. Free zero-initialization is benign up to `O(1)`
+  time overhead via lazy initialization, but is a trust boundary for exact instruction counts and
+  for future space metering (which should track touched or maximum addresses).
 * **Scope.** Programs are fixed finite lists separate from data memory (Harvard architecture).
   Space metering, width schedules (such as `w = Ω(log n)`), structured control flow, and
   Turing-machine or bit-cost simulations are separate developments.
@@ -81,35 +78,34 @@ namespace Cslib.WordRAM
 
 universe u
 
-variable {σ : Signature.{u}} {r : ℕ}
+variable {σ : Signature.{u}} {w r : ℕ}
 
 /-! ## Single-step operational semantics -/
 
-/-- Outcome of executing a single instruction: a successor state, a halting configuration (retaining
-final registers and memory alongside the scalar output word), or a fault. -/
-inductive Outcome (r : ℕ) where
+/-- Outcome of executing a single instruction at word width `w`: a successor state, a halting
+configuration (retaining final registers and memory alongside the scalar output word), or a
+fault. -/
+inductive Outcome (w r : ℕ) where
   /-- Execution continues in state `s`. -/
-  | next (s : State r)
+  | next (s : State w r)
   /-- Execution halts with final data `data` and scalar output `val`. -/
-  | halt (data : Data r) (val : ℕ)
+  | halt (data : Data w r) (val : BitVec w)
   /-- Execution faults (out-of-bounds fetch, undefined operation, or overflow). -/
   | fault
 
 /-- Execute one instruction of program `p` under semantics `S` at word width `w`. Fetching past
-the end of `p`, applying an undefined operation, or producing an out-of-range constant or ALU
-result faults. -/
-def step (S : Semantics σ) (w : ℕ) (p : Program σ r) (s : State r) : Outcome r :=
+the end of `p`, loading an out-of-range constant `val ≥ 2 ^ w`, or applying an ALU operation that
+returns `none` faults. -/
+def step (S : Semantics σ) (w : ℕ) (p : Program σ r) (s : State w r) : Outcome w r :=
   match p[s.pc]? with
   | none => .fault
   | some (.const dst val) =>
-    match s.data.trySetReg w dst val with
-    | some x => .next ⟨s.pc + 1, x⟩
-    | none => .fault
+    if val < 2 ^ w then .next ⟨s.pc + 1, s.data.setReg dst (BitVec.ofNat w val)⟩ else .fault
   | some (.copy dst src) =>
     .next ⟨s.pc + 1, s.data.setReg dst (s.data.regs src)⟩
   | some (.alu f dst args) =>
-    match (S.interp w f (s.data.regs ∘ args)).bind (s.data.trySetReg w dst) with
-    | some x => .next ⟨s.pc + 1, x⟩
+    match S.interp w f (s.data.regs ∘ args) with
+    | some val => .next ⟨s.pc + 1, s.data.setReg dst val⟩
     | none => .fault
   | some (.load dst addr) =>
     .next ⟨s.pc + 1, s.data.setReg dst (s.data.mem (s.data.regs addr))⟩
@@ -124,48 +120,41 @@ def step (S : Semantics σ) (w : ℕ) (p : Program σ r) (s : State r) : Outcome
 
 section Step
 
-variable {S : Semantics σ} {w : ℕ} {p : Program σ r} {s : State r}
+variable {S : Semantics σ} {p : Program σ r} {s : State w r}
 
 /-- Stepping past the end of `p` faults. -/
 theorem step_of_length_le (h : p.length ≤ s.pc) : step S w p s = .fault := by
   simp [step, List.getElem?_eq_none h]
 
-/-- Stepping on `const dst val` when `val` fits updates `dst` and advances `pc`. -/
+/-- Stepping on `const dst val` when `val < 2 ^ w` updates `dst` and advances `pc`. -/
 theorem step_const {dst : Fin r} {val : ℕ} (hp : p[s.pc]? = some (.const dst val))
-    (h : Fits w val) : step S w p s = .next ⟨s.pc + 1, s.data.setReg dst val⟩ := by
-  simp only [step, hp, Data.trySetReg_of_fits h]
+    (h : val < 2 ^ w) :
+    step S w p s = .next ⟨s.pc + 1, s.data.setReg dst (BitVec.ofNat w val)⟩ := by
+  simp only [step, hp, h, ↓reduceIte]
 
-/-- Stepping on `const dst val` when `val` does not fit faults. -/
+/-- Stepping on `const dst val` when `2 ^ w ≤ val` faults. -/
 theorem step_const_fault {dst : Fin r} {val : ℕ} (hp : p[s.pc]? = some (.const dst val))
-    (h : ¬Fits w val) : step S w p s = .fault := by
-  simp only [step, hp, Data.trySetReg_of_not_fits h]
+    (h : ¬val < 2 ^ w) : step S w p s = .fault := by
+  simp only [step, hp, h, ↓reduceIte]
 
 /-- Stepping on `copy dst src` copies register `src` into `dst` and advances `pc`. -/
 theorem step_copy {dst src : Fin r} (hp : p[s.pc]? = some (.copy dst src)) :
     step S w p s = .next ⟨s.pc + 1, s.data.setReg dst (s.data.regs src)⟩ := by
   simp only [step, hp]
 
-/-- Stepping on `alu f dst args` when `f` returns a fitting `val` updates `dst` and advances
-`pc`. -/
-theorem step_alu {f : σ.Op} {dst : Fin r} {args : Fin (σ.arity f) → Fin r} {val : ℕ}
+/-- Stepping on `alu f dst args` when `f` returns `some val` updates `dst` and advances `pc`. -/
+theorem step_alu {f : σ.Op} {dst : Fin r} {args : Fin (σ.arity f) → Fin r} {val : BitVec w}
     (hp : p[s.pc]? = some (.alu f dst args))
-    (hf : S.interp w f (s.data.regs ∘ args) = some val) (hv : Fits w val) :
+    (hf : S.interp w f (s.data.regs ∘ args) = some val) :
     step S w p s = .next ⟨s.pc + 1, s.data.setReg dst val⟩ := by
-  simp only [step, hp, hf, Option.bind_some, Data.trySetReg_of_fits hv]
+  simp only [step, hp, hf]
 
-/-- Stepping on `alu f dst args` faults if `f` is undefined. -/
-theorem step_alu_fault_none {f : σ.Op} {dst : Fin r} {args : Fin (σ.arity f) → Fin r}
+/-- Stepping on `alu f dst args` faults if `f` returns `none`. -/
+theorem step_alu_fault {f : σ.Op} {dst : Fin r} {args : Fin (σ.arity f) → Fin r}
     (hp : p[s.pc]? = some (.alu f dst args))
     (hf : S.interp w f (s.data.regs ∘ args) = none) :
     step S w p s = .fault := by
-  simp only [step, hp, hf, Option.bind_none]
-
-/-- Stepping on `alu f dst args` faults if the computed value does not fit in `w` bits. -/
-theorem step_alu_fault_overflow {f : σ.Op} {dst : Fin r} {args : Fin (σ.arity f) → Fin r}
-    {val : ℕ} (hp : p[s.pc]? = some (.alu f dst args))
-    (hf : S.interp w f (s.data.regs ∘ args) = some val) (hv : ¬Fits w val) :
-    step S w p s = .fault := by
-  simp only [step, hp, hf, Option.bind_some, Data.trySetReg_of_not_fits hv]
+  simp only [step, hp, hf]
 
 /-- Stepping on `load dst addr` loads `mem[regs addr]` into `dst` and advances `pc`. -/
 theorem step_load {dst addr : Fin r} (hp : p[s.pc]? = some (.load dst addr)) :
@@ -193,7 +182,7 @@ theorem step_halt {i : Fin r} (hp : p[s.pc]? = some (.halt i)) :
   simp only [step, hp]
 
 /-- Characterization of halting steps. -/
-theorem step_eq_halt_iff {d : Data r} {val : ℕ} :
+theorem step_eq_halt_iff {d : Data w r} {val : BitVec w} :
     step S w p s = .halt d val ↔
       d = s.data ∧ ∃ i, p[s.pc]? = some (.halt i) ∧ s.data.regs i = val := by
   constructor
@@ -220,12 +209,12 @@ end Step
 
 /-- Single-step non-halting transition relation: one step of `p` under `S` at word width `w` leads
 from `s` to `t`. -/
-def Next (S : Semantics σ) (w : ℕ) (p : Program σ r) (s t : State r) : Prop :=
+def Next (S : Semantics σ) (w : ℕ) (p : Program σ r) (s t : State w r) : Prop :=
   step S w p s = .next t
 
 namespace Next
 
-variable {S : Semantics σ} {w : ℕ} {p : Program σ r} {s t : State r}
+variable {S : Semantics σ} {p : Program σ r} {s t : State w r}
 
 /-- `Next S w p` is deterministic: each state has at most one successor. -/
 theorem deterministic : Relator.RightUnique (Next S w p) :=
@@ -233,7 +222,7 @@ theorem deterministic : Relator.RightUnique (Next S w p) :=
 
 /-- `Next` introduction for `const`. -/
 theorem of_const {dst : Fin r} {val : ℕ} (hp : p[s.pc]? = some (.const dst val))
-    (hv : Fits w val) : Next S w p s ⟨s.pc + 1, s.data.setReg dst val⟩ :=
+    (hv : val < 2 ^ w) : Next S w p s ⟨s.pc + 1, s.data.setReg dst (BitVec.ofNat w val)⟩ :=
   step_const hp hv
 
 /-- `Next` introduction for `copy`. -/
@@ -242,11 +231,11 @@ theorem of_copy {dst src : Fin r} (hp : p[s.pc]? = some (.copy dst src)) :
   step_copy hp
 
 /-- `Next` introduction for `alu`. -/
-theorem of_alu {f : σ.Op} {dst : Fin r} {args : Fin (σ.arity f) → Fin r} {val : ℕ}
+theorem of_alu {f : σ.Op} {dst : Fin r} {args : Fin (σ.arity f) → Fin r} {val : BitVec w}
     (hp : p[s.pc]? = some (.alu f dst args))
-    (hf : S.interp w f (s.data.regs ∘ args) = some val) (hv : Fits w val) :
+    (hf : S.interp w f (s.data.regs ∘ args) = some val) :
     Next S w p s ⟨s.pc + 1, s.data.setReg dst val⟩ :=
-  step_alu hp hf hv
+  step_alu hp hf
 
 /-- `Next` introduction for `load`. -/
 theorem of_load {dst addr : Fin r} (hp : p[s.pc]? = some (.load dst addr)) :
@@ -280,15 +269,15 @@ theorem of_branch_neg {c : Cond r} {target : ℕ} (hp : p[s.pc]? = some (.branch
 
 /-- Case analysis on a continuing transition `Next S w p s t`. -/
 @[elab_as_elim]
-theorem casesOn {motive : (t : State r) → Next S w p s t → Prop}
+theorem casesOn {motive : (t : State w r) → Next S w p s t → Prop}
     (h : Next S w p s t)
-    (const : ∀ dst val (hp : p[s.pc]? = some (.const dst val)) (hv : Fits w val),
-      motive ⟨s.pc + 1, s.data.setReg dst val⟩ (of_const hp hv))
+    (const : ∀ dst val (hp : p[s.pc]? = some (.const dst val)) (hv : val < 2 ^ w),
+      motive ⟨s.pc + 1, s.data.setReg dst (BitVec.ofNat w val)⟩ (of_const hp hv))
     (copy : ∀ dst src (hp : p[s.pc]? = some (.copy dst src)),
       motive ⟨s.pc + 1, s.data.setReg dst (s.data.regs src)⟩ (of_copy hp))
     (alu : ∀ f dst args val (hp : p[s.pc]? = some (.alu f dst args))
-      (hf : S.interp w f (s.data.regs ∘ args) = some val) (hv : Fits w val),
-      motive ⟨s.pc + 1, s.data.setReg dst val⟩ (of_alu hp hf hv))
+      (hf : S.interp w f (s.data.regs ∘ args) = some val),
+      motive ⟨s.pc + 1, s.data.setReg dst val⟩ (of_alu hp hf))
     (load : ∀ dst addr (hp : p[s.pc]? = some (.load dst addr)),
       motive ⟨s.pc + 1, s.data.setReg dst (s.data.mem (s.data.regs addr))⟩ (of_load hp))
     (store : ∀ addr src (hp : p[s.pc]? = some (.store addr src)),
@@ -304,8 +293,7 @@ theorem casesOn {motive : (t : State r) → Next S w p s t → Prop}
   · cases h'
   · next dst val hpc =>
     split at h'
-    · next x hx =>
-      obtain ⟨hv, rfl⟩ := Data.trySetReg_eq_some_iff.1 hx
+    · next hv =>
       cases h'
       exact const dst val hpc hv
     · cases h'
@@ -314,11 +302,9 @@ theorem casesOn {motive : (t : State r) → Next S w p s t → Prop}
     exact copy dst src hpc
   · next f dst args hpc =>
     split at h'
-    · next x hx =>
-      obtain ⟨val, hf, hput⟩ := Option.bind_eq_some_iff.1 hx
-      obtain ⟨hv, rfl⟩ := Data.trySetReg_eq_some_iff.1 hput
+    · next val hf =>
       cases h'
-      exact alu f dst args val hpc hf hv
+      exact alu f dst args val hpc hf
     · cases h'
   · next dst addr hpc =>
     cases h'
@@ -338,76 +324,77 @@ end Next
 
 /-- `Runs S w p s t n`: running `p` under `S` at word width `w` leads from `s` to `t` in exactly
 `n` continuing steps. -/
-abbrev Runs (S : Semantics σ) (w : ℕ) (p : Program σ r) : State r → State r → ℕ → Prop :=
+abbrev Runs (S : Semantics σ) (w : ℕ) (p : Program σ r) : State w r → State w r → ℕ → Prop :=
   Relation.RelatesInSteps (Next S w p)
 
 /-- Fixed-length runs are deterministic. -/
-theorem Runs.deterministic {S : Semantics σ} {w : ℕ} {p : Program σ r} {n : ℕ} :
+theorem Runs.deterministic {S : Semantics σ} {p : Program σ r} {n : ℕ} :
     Relator.RightUnique fun s t => Runs S w p s t n :=
   Relation.RelatesInSteps.rightUnique Next.deterministic
 
 /-- `HaltsState S w p s d val n`: running `p` under `S` at word width `w` from `s` halts with
 final data `d` (registers and memory) and scalar output `val` after executing exactly `n`
 instructions, the final `halt` included. -/
-def HaltsState (S : Semantics σ) (w : ℕ) (p : Program σ r) (s : State r) (d : Data r)
-    (val n : ℕ) : Prop :=
+def HaltsState (S : Semantics σ) (w : ℕ) (p : Program σ r) (s : State w r) (d : Data w r)
+    (val : BitVec w) (n : ℕ) : Prop :=
   ∃ t m, Runs S w p s t m ∧ step S w p t = .halt d val ∧ n = m + 1
 
 /-- `Halts S w p s val n`: running `p` under `S` at word width `w` from `s` halts with scalar
 output `val` after executing exactly `n` instructions, discarding final registers and memory. -/
-def Halts (S : Semantics σ) (w : ℕ) (p : Program σ r) (s : State r) (val n : ℕ) : Prop :=
+def Halts (S : Semantics σ) (w : ℕ) (p : Program σ r) (s : State w r) (val : BitVec w)
+    (n : ℕ) : Prop :=
   ∃ d, HaltsState S w p s d val n
 
 /-- `Faults S w p s n`: running `p` under `S` at word width `w` from `s` faults on its `n`-th
 instruction (after `n - 1` continuing steps). -/
-def Faults (S : Semantics σ) (w : ℕ) (p : Program σ r) (s : State r) (n : ℕ) : Prop :=
+def Faults (S : Semantics σ) (w : ℕ) (p : Program σ r) (s : State w r) (n : ℕ) : Prop :=
   ∃ t m, Runs S w p s t m ∧ step S w p t = .fault ∧ n = m + 1
 
 /-! ## Computable fuel-bounded interpreters -/
 
 /-- Outcome of `runState`: halts with full final data, faults with exact step count, or exhausts
 fuel. -/
-inductive RunState (r : ℕ) where
+inductive RunState (w r : ℕ) where
   /-- Halted with final data `data` and output `val` after `steps` instructions. -/
-  | halt (data : Data r) (val steps : ℕ)
+  | halt (data : Data w r) (val : BitVec w) (steps : ℕ)
   /-- Faulted on instruction `steps`. -/
   | fault (steps : ℕ)
   /-- Exhausted the fuel budget without halting or faulting. -/
   | outOfFuel
 
 /-- Decidable scalar summary of `RunState`, suitable for concrete evaluation via `decide`. -/
-inductive RunResult where
+inductive RunResult (w : ℕ) where
   /-- Halted with output `val` after `steps` instructions. -/
-  | halt (val steps : ℕ)
+  | halt (val : BitVec w) (steps : ℕ)
   /-- Faulted on instruction `steps`. -/
   | fault (steps : ℕ)
   /-- Exhausted the fuel budget without halting or faulting. -/
   | outOfFuel
   deriving DecidableEq, Repr
 
-/-- Discard the final `Data r` from a `RunState`, retaining the scalar outcome and step count. -/
-def RunState.toResult : RunState r → RunResult
+/-- Discard the final `Data w r` from a `RunState`, retaining the scalar outcome and step count. -/
+def RunState.toResult : RunState w r → RunResult w
   | .halt _ val steps => .halt val steps
   | .fault steps => .fault steps
   | .outOfFuel => .outOfFuel
 
 /-- `RunState.toResult` on `.halt`. -/
 @[simp]
-theorem RunState.toResult_halt (d : Data r) (val steps : ℕ) :
+theorem RunState.toResult_halt (d : Data w r) (val : BitVec w) (steps : ℕ) :
     (RunState.halt d val steps).toResult = .halt val steps := rfl
 
 /-- `RunState.toResult` on `.fault`. -/
 @[simp]
 theorem RunState.toResult_fault (steps : ℕ) :
-    (RunState.fault (r := r) steps).toResult = .fault steps := rfl
+    (RunState.fault (w := w) (r := r) steps).toResult = .fault steps := rfl
 
 /-- `RunState.toResult` on `.outOfFuel`. -/
 @[simp]
 theorem RunState.toResult_outOfFuel :
-    (RunState.outOfFuel (r := r)).toResult = .outOfFuel := rfl
+    (RunState.outOfFuel (w := w) (r := r)).toResult = .outOfFuel := rfl
 
-/-- Computable fuel-bounded interpreter preserving full halting data (`Data r`). -/
-def runState (S : Semantics σ) (w : ℕ) (p : Program σ r) : ℕ → State r → RunState r
+/-- Computable fuel-bounded interpreter preserving full halting data (`Data w r`). -/
+def runState (S : Semantics σ) (w : ℕ) (p : Program σ r) : ℕ → State w r → RunState w r
   | 0, _ => .outOfFuel
   | fuel + 1, s =>
     match step S w p s with
@@ -419,15 +406,15 @@ def runState (S : Semantics σ) (w : ℕ) (p : Program σ r) : ℕ → State r �
     | .halt d val => .halt d val 1
     | .fault => .fault 1
 
-/-- Computable fuel-bounded interpreter returning a decidable `RunResult` (halting output and step
-count, faulting step count, or `outOfFuel`). -/
-def run (S : Semantics σ) (w : ℕ) (p : Program σ r) (fuel : ℕ) (s : State r) : RunResult :=
+/-- Computable fuel-bounded interpreter returning a decidable `RunResult w` (halting output and
+step count, faulting step count, or `outOfFuel`). -/
+def run (S : Semantics σ) (w : ℕ) (p : Program σ r) (fuel : ℕ) (s : State w r) : RunResult w :=
   (runState S w p fuel s).toResult
 
 section HaltsAndRun
 
-variable {S : Semantics σ} {w : ℕ} {p : Program σ r} {s t : State r}
-  {d d' : Data r} {val val' fuel m n n' : ℕ}
+variable {S : Semantics σ} {p : Program σ r} {s t : State w r}
+  {d d' : Data w r} {val val' : BitVec w} {fuel m n n' : ℕ}
 
 /-- A state that immediately halts does so in `1` instruction. -/
 theorem HaltsState.halt (h : step S w p s = .halt d val) : HaltsState S w p s d val 1 :=
@@ -507,7 +494,11 @@ theorem runState_succ :
         | .fault n => .fault (n + 1)
         | .outOfFuel => .outOfFuel
       | .halt d val => .halt d val 1
-      | .fault => .fault 1 := rfl
+      | .fault => .fault 1 := by
+  rw [runState]
+  cases step S w p s with
+  | next t => dsimp only; cases runState S w p fuel t <;> rfl
+  | halt _ _ | fault => rfl
 
 /-- Zero fuel always returns `.outOfFuel` from `run`. -/
 @[simp]
@@ -752,63 +743,6 @@ theorem Faults.not_halts (hf : Faults S w p s m) : ¬Halts S w p s val n :=
 
 end HaltsAndRun
 
-/-! ## Word-boundedness invariant -/
-
-section Bounded
-
-variable {S : Semantics σ} {w : ℕ} {p : Program σ r} {s t : State r} {d : Data r} {val n : ℕ}
-
-/-- A single machine transition preserves word bounds. -/
-theorem Next.bounded (h : Next S w p s t) (hs : s.data.Bounded w) : t.data.Bounded w := by
-  cases h using Next.casesOn with
-  | const _ _ _ hv => exact hs.setReg hv
-  | copy _ src _ => exact hs.setReg (hs.1 src)
-  | alu _ _ _ _ _ _ hv => exact hs.setReg hv
-  | load _ addr _ => exact hs.setReg (hs.2 (s.data.regs addr))
-  | store _ src _ => exact hs.setMem (hs.1 src)
-  | jump _ _ => exact hs
-  | branch _ _ _ => exact hs
-
-/-- Multi-step runs preserve word bounds. -/
-theorem Runs.bounded (h : Runs S w p s t n) (hs : s.data.Bounded w) : t.data.Bounded w := by
-  induction h with
-  | refl => exact hs
-  | tail _ _ _ _ hstep ih => exact hstep.bounded ih
-
-/-- Every state reachable from a fitting input holds only `w`-bit words in all registers and memory
-cells. -/
-theorem Runs.bounded_init {input : List ℕ} (h : Runs S w p (State.init input) t n)
-    (hi : InputFits w input) : t.data.Bounded w :=
-  h.bounded hi.bounded_init
-
-/-- A halting execution from word-bounded data produces word-bounded final data and a `w`-bit
-output word. -/
-theorem HaltsState.bounded (h : HaltsState S w p s d val n) (hs : s.data.Bounded w) :
-    d.Bounded w ∧ Fits w val := by
-  obtain ⟨t, _, hr, ht, rfl⟩ := h
-  obtain ⟨rfl, i, _, rfl⟩ := step_eq_halt_iff.1 ht
-  have hb := hr.bounded hs
-  exact ⟨hb, hb.1 i⟩
-
-/-- A halting execution from a fitting input produces word-bounded final data and a `w`-bit
-output word. -/
-theorem HaltsState.bounded_init {input : List ℕ}
-    (h : HaltsState S w p (State.init input) d val n) (hi : InputFits w input) :
-    d.Bounded w ∧ Fits w val :=
-  h.bounded hi.bounded_init
-
-/-- A scalar halting execution from word-bounded data returns a `w`-bit output word. -/
-theorem Halts.fits (h : Halts S w p s val n) (hs : s.data.Bounded w) : Fits w val :=
-  let ⟨_, hd⟩ := h
-  (hd.bounded hs).2
-
-/-- A scalar halting execution from a fitting input returns a `w`-bit output word. -/
-theorem Halts.fits_init {input : List ℕ} (h : Halts S w p (State.init input) val n)
-    (hi : InputFits w input) : Fits w val :=
-  h.fits hi.bounded_init
-
-end Bounded
-
 /-! ## Word-size monotonicity -/
 
 /-- Whether an instruction is width-monotonic under semantics `S` (trivially true for every
@@ -883,57 +817,77 @@ theorem Program.widthMono_append {S : Semantics σ} {p q : Program σ r} :
 
 section MonoWidth
 
-variable {S : Semantics σ} {w w' : ℕ} {p : Program σ r} {s t : State r} {d : Data r} {val n : ℕ}
+variable {S : Semantics σ} {w' : ℕ} {p : Program σ r} {s t : State w r} {d : Data w r}
+  {val : BitVec w} {n : ℕ}
 
-/-- A continuing step of a width-monotonic program from word-bounded data is preserved at every
-larger word width. -/
-theorem Next.mono_width (h : Next S w p s t) (hp : p.WidthMono S) (hs : s.data.Bounded w)
-    (hw : w ≤ w') : Next S w' p s t := by
+/-- A continuing step of a width-monotonic program lifts unconditionally via `State.setWidth` to
+every larger word width `w' ≥ w`. -/
+theorem Next.mono_width (h : Next S w p s t) (hp : p.WidthMono S) (hw : w ≤ w') :
+    Next S w' p (s.setWidth w') (t.setWidth w') := by
   cases h using Next.casesOn with
-  | const dst val hpc hv => exact Next.of_const hpc (hv.mono hw)
-  | copy dst src hpc => exact Next.of_copy hpc
-  | alu f dst args val hpc hf hv =>
+  | const dst val hpc hv =>
+    have hv' : val < 2 ^ w' := hv.trans_le (Nat.pow_le_pow_right Nat.two_pos hw)
+    simpa only [State.setWidth, Data.setWidth_setReg, setWidth_ofNat_of_lt hv hw] using
+      Next.of_const (S := S) (s := s.setWidth w') hpc hv'
+  | copy dst src hpc =>
+    simpa only [State.setWidth, Data.setWidth_setReg, Data.setWidth_regs] using
+      Next.of_copy (S := S) (s := s.setWidth w') hpc
+  | alu f dst args val hpc hf =>
     have hm : S.WidthMono f := hp _ (List.mem_of_getElem? hpc)
-    exact Next.of_alu hpc (hm (fun i => hs.1 (args i)) hf hv hw) (hv.mono hw)
-  | load dst addr hpc => exact Next.of_load hpc
-  | store addr src hpc => exact Next.of_store hpc
-  | jump target hpc => exact Next.of_jump hpc
-  | branch c target hpc => exact Next.of_branch hpc
+    simpa only [State.setWidth, Data.setWidth_setReg] using
+      Next.of_alu (S := S) (s := s.setWidth w') hpc (hm hf hw)
+  | load dst addr hpc =>
+    simpa only [State.setWidth, Data.setWidth_setReg, Data.setWidth_regs,
+      Data.setWidth_mem_setWidth _ _ hw] using
+      Next.of_load (S := S) (s := s.setWidth w') hpc
+  | store addr src hpc =>
+    simpa only [State.setWidth, Data.setWidth_setMem _ _ _ hw, Data.setWidth_regs] using
+      Next.of_store (S := S) (s := s.setWidth w') hpc
+  | jump target hpc =>
+    exact Next.of_jump (S := S) (s := s.setWidth w') hpc
+  | branch c target hpc =>
+    simpa only [State.setWidth, Cond.holds_setWidth_iff hw] using
+      Next.of_branch (S := S) (s := s.setWidth w') hpc
 
-/-- Multi-step runs of a width-monotonic program from word-bounded data lift to every larger word
-width. -/
-theorem Runs.mono_width (h : Runs S w p s t n) (hp : p.WidthMono S) (hs : s.data.Bounded w)
-    (hw : w ≤ w') : Runs S w' p s t n := by
-  induction h with
-  | refl => exact .refl _
-  | tail _ _ _ hr hstep ih =>
-    exact .tail _ _ _ _ ih (hstep.mono_width hp (Runs.bounded hr hs) hw)
+/-- Multi-step runs of a width-monotonic program lift unconditionally to every larger word width. -/
+theorem Runs.mono_width (h : Runs S w p s t n) (hp : p.WidthMono S) (hw : w ≤ w') :
+    Runs S w' p (s.setWidth w') (t.setWidth w') n :=
+  h.map (State.setWidth w') fun _ _ hstep => hstep.mono_width hp hw
 
-/-- Word-size monotonicity: a halting execution of a width-monotonic program from word-bounded
-data succeeds with the same final data, output, and exact instruction count at every larger word
-width. -/
+/-- Word-size monotonicity: a halting execution of a width-monotonic program succeeds with
+zero-extended final data and output and the same exact instruction count at every larger word
+width `w' ≥ w`. -/
 theorem HaltsState.mono_width (h : HaltsState S w p s d val n) (hp : p.WidthMono S)
-    (hs : s.data.Bounded w) (hw : w ≤ w') : HaltsState S w' p s d val n := by
+    (hw : w ≤ w') : HaltsState S w' p (s.setWidth w') (d.setWidth w') (val.setWidth w') n := by
   obtain ⟨t, m, hr, ht, rfl⟩ := h
-  exact ⟨t, m, hr.mono_width hp hs hw, step_eq_halt_iff.2 (step_eq_halt_iff.1 ht), rfl⟩
+  obtain ⟨rfl, i, hpc, rfl⟩ := step_eq_halt_iff.1 ht
+  exact ⟨t.setWidth w', m, hr.mono_width hp hw, step_halt hpc, rfl⟩
 
-/-- Word-size monotonicity for halting executions with final data from a fitting input. -/
-theorem HaltsState.mono_width_init {input : List ℕ}
-    (h : HaltsState S w p (State.init input) d val n) (hp : p.WidthMono S)
-    (hi : InputFits w input) (hw : w ≤ w') : HaltsState S w' p (State.init input) d val n :=
-  h.mono_width hp hi.bounded_init hw
+/-- Word-size monotonicity for halting executions with final data from `State.init`. -/
+theorem HaltsState.mono_width_init {input : List (BitVec w)} (hlen : input.length < 2 ^ w)
+    (h : HaltsState S w p (State.init input hlen) d val n) (hp : p.WidthMono S) (hw : w ≤ w') :
+    HaltsState S w' p
+      (State.init (input.map (BitVec.setWidth w'))
+        (by simpa only [List.length_map] using
+          hlen.trans_le (Nat.pow_le_pow_right Nat.two_pos hw)))
+      (d.setWidth w') (val.setWidth w') n :=
+  State.setWidth_init input hlen hw ▸ h.mono_width hp hw
 
-/-- Word-size monotonicity for scalar halting executions from word-bounded data. -/
-theorem Halts.mono_width (h : Halts S w p s val n) (hp : p.WidthMono S)
-    (hs : s.data.Bounded w) (hw : w ≤ w') : Halts S w' p s val n :=
+/-- Word-size monotonicity for scalar halting executions. -/
+theorem Halts.mono_width (h : Halts S w p s val n) (hp : p.WidthMono S) (hw : w ≤ w') :
+    Halts S w' p (s.setWidth w') (val.setWidth w') n :=
   let ⟨d, hd⟩ := h
-  ⟨d, hd.mono_width hp hs hw⟩
+  ⟨d.setWidth w', hd.mono_width hp hw⟩
 
-/-- Word-size monotonicity for scalar halting executions from a fitting input. -/
-theorem Halts.mono_width_init {input : List ℕ} (h : Halts S w p (State.init input) val n)
-    (hp : p.WidthMono S) (hi : InputFits w input) (hw : w ≤ w') :
-    Halts S w' p (State.init input) val n :=
-  h.mono_width hp hi.bounded_init hw
+/-- Word-size monotonicity for scalar halting executions from `State.init`. -/
+theorem Halts.mono_width_init {input : List (BitVec w)} (hlen : input.length < 2 ^ w)
+    (h : Halts S w p (State.init input hlen) val n) (hp : p.WidthMono S) (hw : w ≤ w') :
+    Halts S w' p
+      (State.init (input.map (BitVec.setWidth w'))
+        (by simpa only [List.length_map] using
+          hlen.trans_le (Nat.pow_le_pow_right Nat.two_pos hw)))
+      (val.setWidth w') n :=
+  State.setWidth_init input hlen hw ▸ h.mono_width hp hw
 
 end MonoWidth
 
@@ -941,52 +895,36 @@ end MonoWidth
 
 section Refinement
 
-variable {S₁ S₂ : Semantics σ} {w : ℕ} {p : Program σ r} {s t : State r} {d : Data r} {val n : ℕ}
+variable {S₁ S₂ : Semantics σ} {p : Program σ r} {s t : State w r} {d : Data w r}
+  {val : BitVec w} {n : ℕ}
 
-/-- A continuing transition from word-bounded data is preserved under semantic refinement. -/
-theorem Next.of_refines (h : Next S₁ w p s t) (href : S₁.Refines S₂) (hs : s.data.Bounded w) :
-    Next S₂ w p s t := by
+/-- A continuing transition is preserved unconditionally under semantic refinement. -/
+theorem Next.of_refines (h : Next S₁ w p s t) (href : S₁.Refines S₂) : Next S₂ w p s t := by
   cases h using Next.casesOn with
   | const dst val hpc hv => exact Next.of_const hpc hv
   | copy dst src hpc => exact Next.of_copy hpc
-  | alu f dst args val hpc hf hv =>
-    exact Next.of_alu hpc (href (fun i => hs.1 (args i)) hf hv) hv
+  | alu f dst args val hpc hf => exact Next.of_alu hpc (href hf)
   | load dst addr hpc => exact Next.of_load hpc
   | store addr src hpc => exact Next.of_store hpc
   | jump target hpc => exact Next.of_jump hpc
   | branch c target hpc => exact Next.of_branch hpc
 
-/-- Multi-step runs from word-bounded data are preserved under semantic refinement. -/
-theorem Runs.of_refines (h : Runs S₁ w p s t n) (href : S₁.Refines S₂) (hs : s.data.Bounded w) :
-    Runs S₂ w p s t n := by
-  induction h with
-  | refl => exact .refl _
-  | tail _ _ _ hr hstep ih =>
-    exact .tail _ _ _ _ ih (hstep.of_refines href (Runs.bounded hr hs))
+/-- Multi-step runs are preserved unconditionally under semantic refinement. -/
+theorem Runs.of_refines (h : Runs S₁ w p s t n) (href : S₁.Refines S₂) : Runs S₂ w p s t n :=
+  h.map id fun _ _ hstep => hstep.of_refines href
 
-/-- Halting executions (with final data, output, and exact step count) from word-bounded data are
-preserved under semantic refinement. -/
-theorem HaltsState.of_refines (h : HaltsState S₁ w p s d val n) (href : S₁.Refines S₂)
-    (hs : s.data.Bounded w) : HaltsState S₂ w p s d val n := by
+/-- Halting executions (with final data, output, and exact step count) are preserved
+unconditionally under semantic refinement. -/
+theorem HaltsState.of_refines (h : HaltsState S₁ w p s d val n) (href : S₁.Refines S₂) :
+    HaltsState S₂ w p s d val n := by
   obtain ⟨t, m, hr, ht, rfl⟩ := h
-  exact ⟨t, m, hr.of_refines href hs, step_eq_halt_iff.2 (step_eq_halt_iff.1 ht), rfl⟩
+  exact ⟨t, m, hr.of_refines href, step_eq_halt_iff.2 (step_eq_halt_iff.1 ht), rfl⟩
 
-/-- Halting executions from a fitting input are preserved under semantic refinement. -/
-theorem HaltsState.of_refines_init {input : List ℕ}
-    (h : HaltsState S₁ w p (State.init input) d val n) (href : S₁.Refines S₂)
-    (hi : InputFits w input) : HaltsState S₂ w p (State.init input) d val n :=
-  h.of_refines href hi.bounded_init
-
-/-- Scalar halting executions from word-bounded data are preserved under semantic refinement. -/
-theorem Halts.of_refines (h : Halts S₁ w p s val n) (href : S₁.Refines S₂)
-    (hs : s.data.Bounded w) : Halts S₂ w p s val n :=
+/-- Scalar halting executions are preserved unconditionally under semantic refinement. -/
+theorem Halts.of_refines (h : Halts S₁ w p s val n) (href : S₁.Refines S₂) :
+    Halts S₂ w p s val n :=
   let ⟨d, hd⟩ := h
-  ⟨d, hd.of_refines href hs⟩
-
-/-- Scalar halting executions from a fitting input are preserved under semantic refinement. -/
-theorem Halts.of_refines_init {input : List ℕ} (h : Halts S₁ w p (State.init input) val n)
-    (href : S₁.Refines S₂) (hi : InputFits w input) : Halts S₂ w p (State.init input) val n :=
-  h.of_refines href hi.bounded_init
+  ⟨d, hd.of_refines href⟩
 
 end Refinement
 
