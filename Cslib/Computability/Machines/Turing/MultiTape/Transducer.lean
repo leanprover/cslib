@@ -6,6 +6,8 @@ Authors: Christian Reitwiessner
 
 module
 
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.TransduceOutput
 public import Cslib.Computability.Automata.DA.Transducer
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 
@@ -178,9 +180,9 @@ theorem computableInTimeAndSpace_of_subsequential {State : Type} [Finite State]
     (h : ∀ w, transducer.eval w = f w) :
     ComputableInTimeAndSpace f (Function.Embedding.refl _) (Function.Embedding.refl _)
       (fun w => w.length + (f w).length + 1) (fun _ => 0) := by
-  obtain ⟨m, hbound⟩ := transducer.exists_outputBoundedBy_of_finite
-  refine ⟨0, _, inferInstance, ofSubsequential transducer m, fun w => ?_⟩
-  simpa [h w] using computesInTimeAndSpace_ofSubsequential transducer hbound w
+  simpa only [Function.Embedding.coe_refl, id_eq, Nat.add_right_comm] using
+    (computableInTimeAndSpace_id (enc := Function.Embedding.refl _)).transduceOutput_length
+      transducer (encOut' := Function.Embedding.refl _) h
 
 /-- A function realized by a finite sequential transducer has the same time and space bounds
 as its subsequential extension with empty final output. -/

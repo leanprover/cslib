@@ -122,20 +122,14 @@ private lemma evalFrom_succTransducer :
   · intro c b w
     cases c <;> cases b <;> simp [succTransducer]
 
-private lemma eval_succTransducer (w : List Bool) :
-    succTransducer.eval w = bitsSucc w := by
-  change succTransducer.evalFrom true w = bitsSucc w
-  simp [evalFrom_succTransducer]
-
 variable {α : Type*} {f : α → ℕ} {encIn : α ↪ List Bool} {t s : α → ℕ}
 
 /-- Taking the successor of a computable number adds at most one step and uses the same space. -/
 theorem ComputableInTimeAndSpace.nat_succ (h : ComputableInTimeAndSpace f encIn encNat t s) :
-    ComputableInTimeAndSpace (fun x => f x + 1) encIn encNat (fun x => t x + 1) s := by
-  simpa only [Nat.max_self, Nat.one_mul] using
-    h.transduceOutput succTransducer (m := 1) (l := 1) (fun _ _ => by simp [succTransducer])
-      (fun q => by cases q <;> simp [succTransducer])
-      fun x => (eval_succTransducer _).trans (bitsSucc_encNat (f x))
+    ComputableInTimeAndSpace (fun x => f x + 1) encIn encNat (fun x => t x + 1) s :=
+  h.transduceOutput_add succTransducer (l := 1) (fun _ _ => by simp [succTransducer])
+    (fun q => by cases q <;> simp [succTransducer])
+    fun x => (congrFun₂ evalFrom_succTransducer true _).trans (bitsSucc_encNat (f x))
 
 /-- The successor is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_nat_succ :
@@ -180,12 +174,11 @@ private lemma evalFrom_predTransducer : predTransducer.evalFrom = predFrom := by
 
 /-- Taking the predecessor of a computable number adds at most one step and uses the same space. -/
 theorem ComputableInTimeAndSpace.nat_pred (h : ComputableInTimeAndSpace f encIn encNat t s) :
-    ComputableInTimeAndSpace (fun x => f x - 1) encIn encNat (fun x => t x + 1) s := by
-  simpa only [Nat.max_self, Nat.one_mul] using
-    h.transduceOutput predTransducer (m := 1) (l := 1)
-      (fun q b => by cases q <;> cases b <;> simp [predTransducer])
-      (fun q => by cases q <;> simp [predTransducer])
-      fun x => (congrFun₂ evalFrom_predTransducer _ _).trans (bitsPred_encNat (f x))
+    ComputableInTimeAndSpace (fun x => f x - 1) encIn encNat (fun x => t x + 1) s :=
+  h.transduceOutput_add predTransducer (l := 1)
+    (fun q b => by cases q <;> cases b <;> simp [predTransducer])
+    (fun q => by cases q <;> simp [predTransducer])
+    fun x => (congrFun₂ evalFrom_predTransducer _ _).trans (bitsPred_encNat (f x))
 
 /-- The predecessor is computable in linear time and zero space. -/
 theorem computableInTimeAndSpace_nat_pred :
@@ -194,9 +187,8 @@ theorem computableInTimeAndSpace_nat_pred :
 
 /-- Halving a computable number preserves both bounds: it drops the least significant bit. -/
 theorem ComputableInTimeAndSpace.nat_div_two (h : ComputableInTimeAndSpace f encIn encNat t s) :
-    ComputableInTimeAndSpace (fun x => f x / 2) encIn encNat t s := by
-  simpa using h.headCases (f' := fun x => f x / 2) (encOut' := encNat)
-    [] (fun _ => []) (fun _ => true) (m := 1) (l := 0) (by simp) (by simp)
+    ComputableInTimeAndSpace (fun x => f x / 2) encIn encNat t s :=
+  h.headCases_add [] (fun _ => []) (fun _ => true) (l := 0) (by simp) (by simp)
     (fun x => by
       rw [encNat_apply, encNat_apply, ← Nat.div2_val, Nat.div2_bits_eq_tail]
       cases (f x).bits <;> simp)
@@ -208,9 +200,8 @@ theorem computableInTimeAndSpace_nat_div_two :
 
 /-- Taking the parity of a computable number adds at most one step and uses the same space. -/
 theorem ComputableInTimeAndSpace.nat_bodd (h : ComputableInTimeAndSpace f encIn encNat t s) :
-    ComputableInTimeAndSpace (fun x => (f x).bodd) encIn encBool (fun x => t x + 1) s := by
-  simpa using h.headCases (f' := fun x => (f x).bodd) (encOut' := encBool)
-    [false] (fun b => [b]) (fun _ => false) (m := 1) (l := 1) (by simp) (by simp)
+    ComputableInTimeAndSpace (fun x => (f x).bodd) encIn encBool (fun x => t x + 1) s :=
+  h.headCases_add [false] (fun b => [b]) (fun _ => false) (l := 1) (by simp) (by simp)
     (fun x => by
       rw [encNat_apply, Nat.bodd_eq_bits_head]
       cases (f x).bits <;> simp)

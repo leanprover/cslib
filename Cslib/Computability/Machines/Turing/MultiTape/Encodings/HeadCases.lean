@@ -112,22 +112,38 @@ theorem ComputableInTimeAndSpace.headCases {α β γ : Type*} {f : α → β} {f
     ComputableInTimeAndSpace f' encIn encOut' (fun a => max 1 m * t a + l) s := by
   simpa only [← max_assoc, max_self] using
     h.transduceOutput (headCasesTransducer e g keep) (m := max 1 m) (l := l)
-      (fun q b => by
-        cases q with
-        | start =>
-          cases hb : keep b
-          · simp [headCasesTransducer, hb]
-          · simpa [headCasesTransducer, hb] using hg b
-        | copy => exact le_max_left ..
-        | discard => simp [headCasesTransducer])
-      (fun q => by
-        cases q with
-        | start => exact he
-        | copy => simp [headCasesTransducer]
-        | discard b =>
-          cases hb : keep b
-          · simpa [headCasesTransducer, hb] using hg b
-          · simp [headCasesTransducer, hb])
+      (fun q b => by cases q <;> grind [headCasesTransducer])
+      (fun q => by cases q <;> grind [headCasesTransducer])
       fun a => (congrFun₂ (evalFrom_headCases e g keep) _ _).trans (henc a)
+
+/-- If the copying branches replace the first bit with at most one bit, only the final output
+adds to the time bound. -/
+theorem ComputableInTimeAndSpace.headCases_add {α β γ : Type*} {f : α → β} {f' : α → γ}
+    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
+    (h : ComputableInTimeAndSpace f encIn encOut t s)
+    (e : List Bool) (g : Bool → List Bool) (keep : Bool → Bool) {l : ℕ}
+    (hg : ∀ b, (g b).length ≤ if keep b then 1 else l) (he : e.length ≤ l)
+    (henc : ∀ a, Cslib.Encoding.headCases e g keep (encOut (f a)) = encOut' (f' a)) :
+    ComputableInTimeAndSpace f' encIn encOut' (fun a => t a + l) s := by
+  simpa only [Nat.max_self, Nat.one_mul] using h.headCases e g keep (m := 1) hg he henc
+
+/-- Prepending one bit to the output of a computable function takes time at most `2 * t + 1`
+and preserves its space bound. -/
+theorem ComputableInTimeAndSpace.cons {α β γ : Type*} {f : α → β} {f' : α → γ}
+    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
+    (h : ComputableInTimeAndSpace f encIn encOut t s) (b : Bool)
+    (henc : ∀ a, encOut' (f' a) = b :: encOut (f a)) :
+    ComputableInTimeAndSpace f' encIn encOut' (fun a => 2 * t a + 1) s := by
+  refine (h.transduceOutput_length (headCasesTransducer [b] (fun c => [b, c]) (fun _ => true))
+    (fun a => ?_)).mono (fun a => ?_) (fun _ => le_rfl)
+  · rw [henc]
+    change (headCasesTransducer [b] (fun c => [b, c]) (fun _ => true)).evalFrom .start
+      (encOut (f a)) = _
+    rw [evalFrom_headCases]
+    cases encOut (f a) <;> rfl
+  · rw [henc]
+    have := h.length_le a
+    simp only [List.length_cons]
+    omega
 
 end Turing.MultiTapeTM

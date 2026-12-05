@@ -399,6 +399,12 @@ def ComputesInTimeAndSpace (tm : MultiTapeTM k Symbol State)
     (input output : List Symbol) (t s : ℕ) : Prop :=
   tm.Computes input output ∧ tm.RunsInTime input t ∧ tm.RunsInSpace input s
 
+/-- The time and space bounds of a computation can be weakened independently. -/
+theorem ComputesInTimeAndSpace.mono {output : List Symbol} {t s t' s' : ℕ}
+    (h : tm.ComputesInTimeAndSpace input output t s) (ht : t ≤ t') (hs : s ≤ s') :
+    tm.ComputesInTimeAndSpace input output t' s' :=
+  ⟨h.1, h.2.1.mono ht, h.2.2.mono hs⟩
+
 /-- A deterministic computation satisfies time and space bounds exactly when it has a halted
 run path with those bounds and the required output. -/
 theorem computesInTimeAndSpace_iff_exists_runPath {output : List Symbol} {t s : ℕ} :
@@ -428,6 +434,14 @@ theorem computesInTimeAndSpace_iff_exists_runPath {output : List Symbol} {t s : 
     · rw [runFrom_eq_of_halt tm _ h.le hh, hr]
       exact p.last_mem
 
+/-- A machine cannot write more symbols than it takes steps. -/
+theorem ComputesInTimeAndSpace.length_le {output : List Symbol} {t s : ℕ}
+    (h : tm.ComputesInTimeAndSpace input output t s) : output.length ≤ t := by
+  obtain ⟨p, hh, _, rfl, ht, _⟩ := computesInTimeAndSpace_iff_exists_runPath.mp h
+  have hp := p.length_output_last_le
+  simp [hh, MultiTapeNTM.initCfg, Cfg.init] at hp
+  exact hp.trans ht
+
 /-- The machine computes `f` relative to given encodings within the given time and space bounds. -/
 def ComputesFunInTimeAndSpace {α β : Type*} (tm : MultiTapeTM k Symbol State)
     (encIn : α ↪ List Symbol) (encOut : β ↪ List Symbol) (f : α → β) (t s : α → ℕ) : Prop :=
@@ -439,7 +453,7 @@ theorem ComputesFunInTimeAndSpace.mono {α β : Type*}
     (h : tm.ComputesFunInTimeAndSpace encIn encOut f t s)
     (ht : ∀ a, t a ≤ t' a) (hs : ∀ a, s a ≤ s' a) :
     tm.ComputesFunInTimeAndSpace encIn encOut f t' s' :=
-  fun a ↦ ⟨(h a).1, (h a).2.1.mono (ht a), (h a).2.2.mono (hs a)⟩
+  fun a => (h a).mono (ht a) (hs a)
 
 /-- Computability by a deterministic machine with a binary tape alphabet and finitely many states,
 within the supplied input-indexed bounds. -/
@@ -466,6 +480,13 @@ theorem ComputableInTimeAndSpace.mono {α β : Type*}
     ComputableInTimeAndSpace f encIn encOut t' s' := by
   obtain ⟨k, State, hfinite, tm, htm⟩ := h
   exact ⟨k, State, hfinite, tm, htm.mono ht hs⟩
+
+/-- An encoded result is no longer than the time bound of its computation. -/
+theorem ComputableInTimeAndSpace.length_le {α β : Type*} {f : α → β} {encIn : α ↪ List Bool}
+    {encOut : β ↪ List Bool} {t s : α → ℕ} (h : ComputableInTimeAndSpace f encIn encOut t s)
+    (a : α) : (encOut (f a)).length ≤ t a :=
+  let ⟨_, _, _, _, htm⟩ := h
+  (htm a).length_le
 
 open scoped Classical in
 /-- The Boolean indicator function of a set. -/
