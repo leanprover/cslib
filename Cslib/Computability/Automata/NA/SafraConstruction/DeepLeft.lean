@@ -157,7 +157,7 @@ theorem deepLeft_trans :
   · exact lt_not_prefix_right_has_prefix hlt1.1 hlt1.2 hpf2
   · exact Or.inr (lt_not_prefix_right_lt_not_prefix hlt1.1 hlt1.2 hlt2.1 hlt2.2)
 
-/-- `DeepLeft is a linear order. -/
+/-- `DeepLeft` is a linear order. -/
 instance : IsLinearOrder (List α) DeepLeft where
   refl := deepLeft_refl
   trans _ _ _ := deepLeft_trans
