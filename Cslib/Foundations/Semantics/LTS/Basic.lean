@@ -76,7 +76,7 @@ def IsTerminal (lts : LTS State Label) (s : State) : Prop :=
   ∀ μ s', ¬lts.Tr s μ s'
 
 /-- The immediate successors of a state. -/
-def successors (s : State) : Set State :=
+def successors (lts : LTS State Label) (s : State) : Set State :=
   {s' | ∃ a, lts.Tr s a s'}
 
 section MultiStep
