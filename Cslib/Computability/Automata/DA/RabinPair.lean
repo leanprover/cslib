@@ -50,42 +50,43 @@ def toBuchiNA (da : DA.RabinPair State Symbol) : NA.Buchi (State × Bool) Symbol
     start := {s | s.fst = da.start ∧ (s.snd = true → s.fst ∉ rej)}
     accept := {s | s.snd = true ∧ s.fst ∈ acc} }
 
+lemma toBuchiNA_run_fst {da : DA.RabinPair State Symbol} {as : ωSequence Symbol}
+    {ss : ωSequence (State × Bool)} (hrun : da.toBuchiNA.Run as ss) (k : ℕ) :
+    (ss k).1 = da.run as k := by
+  induction k with
+  | zero => exact hrun.start.left
+  | succ k ih => rw [(hrun.trans k).left, ih, run_succ]
+
+lemma toBuchiNA_fst_notMem_pair_snd {da : DA.RabinPair State Symbol} {as : ωSequence Symbol}
+    {ss : ωSequence (State × Bool)} (hrun : da.toBuchiNA.Run as ss) {k : ℕ}
+    (hk : (ss k).snd = true) : (ss k).fst ∉ da.pair.snd := by
+  cases k with
+  | zero => exact hrun.start.right hk
+  | succ k => exact (hrun.trans k).right.right hk
+
 theorem toBuchiNA.to_rabinPair_accepts {da : DA.RabinPair State Symbol} {as : ωSequence Symbol}
     (h : Accepts da.toBuchiNA as) : Accepts da as := by
-  obtain ⟨da, acc, rej⟩ := da
   obtain ⟨ss, hrun, hacc⟩ := h
-  have h1 : ∀ k, (ss k).fst = da.run as k := by
-    intro k
-    induction k with
-    | zero => exact hrun.start.left
-    | succ k ih => rw [(hrun.trans k).left, ih, DA.run_succ]
-  have h2 : ∀ k, (ss k).snd = true → (ss k).fst ∉ rej := by
-    intro k
-    cases k with
-    | zero => exact hrun.start.right
-    | succ k => exact (hrun.trans k).right.right
-  obtain ⟨k0, hk0⟩ := hacc.exists
-  have h3 : ∀ k ≥ k0, (ss k).snd = true := by
-    intro k hk
-    induction k, hk using Nat.le_induction with
-    | base => exact hk0.left
-    | succ k _ ih => exact (hrun.trans k).right.left ih
-  refine ⟨hacc.mono fun k ⟨_, _⟩ ↦ ?_, eventually_atTop.mpr ⟨k0, fun k _ ↦ ?_⟩⟩ <;>
-  grind
+  obtain ⟨k0, hk0, hk0'⟩ := hacc.exists
+  simp_rw [Accepts, ← toBuchiNA_run_fst hrun]
+  refine ⟨hacc.mono fun k ⟨_, hk⟩ ↦ hk, eventually_atTop.mpr ⟨k0, fun k hk ↦ ?_⟩⟩
+  apply toBuchiNA_fst_notMem_pair_snd hrun
+  induction k, hk using Nat.le_induction with
+  | base => exact hk0
+  | succ k hk ih => exact (hrun.trans k).right.left ih
 
+open scoped ωSequence in
 theorem toBuchiNA.of_rabinPair_accepts {da : DA.RabinPair State Symbol} {as : ωSequence Symbol}
     (h : Accepts da as) : Accepts da.toBuchiNA as := by
-  classical
   obtain ⟨da, acc, rej⟩ := da
   obtain ⟨hacc, hrej⟩ := h
   obtain ⟨N, hN⟩ := eventually_atTop.mp hrej
-  refine ⟨⟨fun k ↦ (da.run as k, (N ≤ k))⟩, ⟨⟨rfl, fun h ↦ hN 0 ?_⟩, fun k ↦ ?_⟩, ?_⟩
+  refine ⟨⟨fun k ↦ ⟨da.run as k, N ≤ k⟩⟩, ⟨⟨rfl, fun h ↦ hN 0 ?_⟩, fun k ↦ ?_⟩, ?_⟩
   · simpa using h
-  · refine ⟨DA.run_succ, fun h ↦ ?_, fun h ↦ hN _ ?_⟩
-    · simpa using Nat.le_succ_of_le (by simpa using h)
-    · simpa using h
-  · refine (hacc.and_eventually (eventually_ge_atTop N)).mono fun k hk ↦ ⟨?_, hk.left⟩
-    simpa using hk.right
+  · refine ⟨DA.run_succ, ?_, ?_⟩
+    all_goals grind
+  · refine (hacc.and_eventually (eventually_ge_atTop N)).mono fun k ⟨hk, hk'⟩ ↦ ⟨?_, hk⟩
+    grind
 
 /-- A Rabin automaton `da` and the Büchi automaton `da.toBuchiNA` accept the same language. -/
 theorem toBuchiNA_language_eq (da : DA.RabinPair State Symbol) :
@@ -102,14 +103,8 @@ namespace Rabin
 accepted by the single-pair Rabin automata derived from its pairs of accept/reject states. -/
 theorem rabin_language_eq_iSup_rabinPair (da : DA.Rabin State Symbol) :
     language da = ⨆ p ∈ da.pairs, language (DA.RabinPair.mk da.toDA p) := by
-  apply ωLanguage.mem_ext
-  intro xs
-  simp only [ωLanguage.mem_iSup, mem_language]
-  constructor
-  · rintro ⟨⟨acc, rej⟩, hp, h⟩
-    exact ⟨(acc, rej), hp, h⟩
-  · rintro ⟨⟨acc, rej⟩, hp, h⟩
-    exact ⟨(acc, rej), hp, h⟩
+  ext xs
+  simp_rw [← ωLanguage.mem_def, ωLanguage.mem_iSup, mem_language, Accepts, bex_def]
 
 end Rabin
 

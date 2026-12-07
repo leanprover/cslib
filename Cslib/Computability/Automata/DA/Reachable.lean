@@ -46,7 +46,7 @@ def toReachableDA (da : DA State Symbol) : DA (da.reachable) Symbol where
 /-- Every state in every infinite run of the restricted automaton is essentially
 the same state in a run of the original automaton. -/
 theorem toReachableDA_run (da : DA State Symbol) (as : ωSequence Symbol) (n : ℕ) :
-    (da.toReachableDA.run as n).val = da.run as n := by
+    (da.toReachableDA.run as n : State) = da.run as n := by
   induction n with
   | zero => rfl
   | succ n ih =>
@@ -65,19 +65,17 @@ def toReachableDA (da : DA.Rabin State Symbol) : DA.Rabin (da.reachable) Symbol 
 accepted by a deterministic Rabin automaton. -/
 theorem toReachableDA_language_eq (da : DA.Rabin State Symbol) :
     language da.toReachableDA = language da := by
-  have hrun := DA.toReachableDA_run da.toDA
   ext xs
   constructor
   · rintro ⟨_, ⟨acc, rej, hp, rfl⟩, h1, h2⟩
     refine ⟨⟨acc, rej⟩, hp, h1.mono fun k hk => ?_, h2.mono fun k hk => ?_⟩
-    · rw [← hrun]; exact hk
-    · rw [← hrun]; exact hk
+    all_goals rwa [← da.toDA.toReachableDA_run]
   · rintro ⟨⟨acc, rej⟩, hp, h1, h2⟩
     refine ⟨_, ⟨acc, rej, hp, rfl⟩, h1.mono fun k hk => ?_, h2.mono fun k hk => ?_⟩
-    · change (da.toDA.toReachableDA.run xs k).val ∈ acc
-      rw [hrun]; exact hk
-    · change (da.toDA.toReachableDA.run xs k).val ∉ rej
-      rw [hrun]; exact hk
+    · change ↑(da.toDA.toReachableDA.run xs k) ∈ acc
+      rwa [da.toDA.toReachableDA_run]
+    · change ↑(da.toDA.toReachableDA.run xs k) ∉ rej
+      rwa [da.toDA.toReachableDA_run]
 
 end Rabin
 
