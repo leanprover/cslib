@@ -71,9 +71,9 @@ lemma mem_or_mem_of_mem_smash {p q : RelSeries r} {h : p.last = q.head} {a : α}
   refine Fin.addCases (m := p.length) (n := q.length + 1) (fun j => .inl ⟨j.castSucc, ?_⟩)
     (fun j => .inr ⟨j, ?_⟩) j <;> simp [smash]
 
-/-- Construct a path where every element satisfies a property `Q`, by induction on the number
-of segments. The boundary invariant `Boundary i b t` holds after `i` segments, when the path
-ends at `b` and has total length `t`. Each new segment must preserve `Q` throughout and
+/-- Construct a path from segments where every element satisfies a property `Q`, by induction on
+the number of segments. The boundary invariant `Boundary i b t` holds after `i` segments, when the
+path ends at `b` and has total length `t`. Each new segment must preserve `Q` throughout and
 establish the next boundary invariant with its length added to `t`. -/
 lemma exists_of_segments {n : ℕ} {start : α}
     {Boundary : Fin (n + 1) → α → ℕ → Prop} {Q : α → Prop}
