@@ -153,4 +153,18 @@ instance {InSymbol OutSymbol : Type v} :
 
 end SequentialTransducer
 
+namespace SubsequentialTransducer
+
+/-- The output on `x ++ y` consists of the transition outputs on `x` and the output on `y` from
+the state reached after `x`. -/
+theorem evalFrom_append {State InSymbol OutSymbol : Type*}
+    (transducer : SubsequentialTransducer State InSymbol OutSymbol) (q : State)
+    (x y : List InSymbol) :
+    transducer.evalFrom q (x ++ y) =
+      transducer.toSequentialTransducer.evalFrom q x ++
+        transducer.evalFrom (transducer.mtr q x) y := by
+  induction x generalizing q <;> simp_all [FLTS.mtr]
+
+end SubsequentialTransducer
+
 end Cslib.Automata
