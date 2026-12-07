@@ -93,17 +93,23 @@ lemma space_le_sum_card (p : ntm.RunPath input) {S : Fin k → Finset ℤ}
     (h : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ S i) : p.space ≤ ∑ i, (S i).card :=
   Finset.sum_le_sum fun i _ => p.spaceUsedByTape_le_card fun c hc => h c hc i
 
-/-- A path whose configurations all lie on another path visits no more cells. -/
-lemma space_le_of_subset {p q : ntm.RunPath input} (h : ∀ c ∈ q, c ∈ p) : q.space ≤ p.space :=
-  q.space_le_sum_card fun c hc _ =>
-    let ⟨n, hn⟩ := h c hc
-    hn ▸ Finset.mem_image_of_mem _ (Finset.mem_univ n)
-
 /-- A path visits exactly the head positions of its configurations. -/
 @[simp]
 lemma mem_visitedByTapeHead (p : ntm.RunPath input) {i : Fin k} {z : ℤ} :
     z ∈ p.visitedByTapeHead i ↔ ∃ c ∈ p, c.workTapePos i = z := by
   simp [visitedByTapeHead, RelSeries.mem_def]
+
+/-- A path uses no more space than another if its head positions all occur on the other path. -/
+lemma space_le_of_workTapePos {other : MultiTapeNTM k Symbol State'}
+    {p : ntm.RunPath input} {q : other.RunPath input'}
+    (h : ∀ c ∈ q, ∃ d ∈ p, c.workTapePos = d.workTapePos) : q.space ≤ p.space :=
+  q.space_le_sum_card fun c hc i => by
+    obtain ⟨d, hd, heq⟩ := h c hc
+    exact p.mem_visitedByTapeHead.mpr ⟨d, hd, (congrFun heq i).symm⟩
+
+/-- A path whose configurations all lie on another path visits no more cells. -/
+lemma space_le_of_subset {p q : ntm.RunPath input} (h : ∀ c ∈ q, c ∈ p) : q.space ≤ p.space :=
+  space_le_of_workTapePos fun c hc => ⟨c, h c hc, rfl⟩
 
 /-- A prefix of a path visits only cells that the path visits. -/
 lemma visitedByTapeHead_take_subset (p : ntm.RunPath input) (j : Fin (p.length + 1)) (i : Fin k) :
