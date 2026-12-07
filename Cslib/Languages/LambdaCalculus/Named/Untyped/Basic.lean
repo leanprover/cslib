@@ -30,7 +30,7 @@ namespace Cslib
 
 universe u
 
-variable {Var : Type u} [DecidableEq Var] [HasFresh Var]
+variable {Var : Type u} [DecidableEq Var]
 
 namespace LambdaCalculus.Named.Untyped
 
@@ -43,11 +43,18 @@ deriving DecidableEq
 
 namespace Term
 
+omit [DecidableEq Var] in
+/-- Strong induction on the size of a term. -/
+theorem induction_by_sizeOf {C : Term Var → Prop}
+    (step : ∀ m : Term Var, (∀ m1 : Term Var, sizeOf m1 < sizeOf m → C m1) → C m) :
+    ∀ m : Term Var, C m :=
+  WellFounded.fix (r := sizeOfWFRel.rel) sizeOfWFRel.wf step
+
 /-- Free variables. -/
 @[simp, scoped grind =]
 def fv : Term Var → Finset Var
   | var x => {x}
-  | abs x m => m.fv \ {x}
+  | abs x m => m.fv.erase x
   | app m n => m.fv ∪ n.fv
 
 /-- Bound variables. -/
@@ -64,6 +71,10 @@ def vars : Term Var → Finset Var
   | abs x m => m.vars ∪ {x}
   | app m n => m.vars ∪ n.vars
 
+/-- A variable in a term is either free or bound. -/
+theorem vars_eq_fv_union_bv {m : Term Var} : m.vars = m.fv ∪ m.bv := by
+  induction m <;> grind
+
 /-- Variable renaming, applying to both free and bound variables.
     `m.rename x y` changes all occurrences of `x` into `y` in `m`. -/
 @[simp, scoped grind =]
@@ -72,6 +83,23 @@ def rename (m : Term Var) (x y : Var) : Term Var :=
   | var z => var (if z = x then y else z)
   | abs z m' => abs (if z = x then y else z) (m'.rename x y)
   | app n1 n2 => app (n1.rename x y) (n2.rename x y)
+
+/-- The action `π · E` of a permutation on a term, as used in [Crole2012].
+
+Since some lemmas in section 6 are proven for general permutations, we have to introduce
+this notion here as well and derive the special case using `swap` accordingly. -/
+def permute (m : Term Var) (π : Equiv.Perm Var) : Term Var :=
+  match m with
+  | var x => var (π x)
+  | abs x m => abs (π x) (m.permute π)
+  | app m n => app (m.permute π) (n.permute π)
+
+/-- The action of the transposition `(x y)` on a term: simultaneously swaps all occurrences
+of `x` and `y`. Corresponds to `(x y) · E` in [Crole2012] (Section 2).
+
+`swap` is one special case of a permutation: the transposition that exchanges exactly two atoms
+a and b and fixes everything else. -/
+def swap (m : Term Var) (x y : Var) : Term Var := m.permute (Equiv.swap x y)
 
 /-- **Definition 3.1** [Crole2012]: `∼p` - α-equivalence via permutation (swapping) with
 non-occurrence side condition.
@@ -89,7 +117,6 @@ inductive AlphaEquiv : Term Var → Term Var → Prop where
 instance instHasAlphaEquivTerm : HasAlphaEquiv (Term Var) where
   AlphaEquiv := AlphaEquiv
 
-omit [HasFresh Var] in
 /-- Allow grind to recognise the notation of α-equivalence. -/
 @[simp, scoped grind _=_]
 theorem AlphaEquiv_def (m n : Term Var) : m =α n ↔ AlphaEquiv m n := by
@@ -104,7 +131,6 @@ inductive Subst : Term Var → Var → Term Var → Term Var → Prop where
   | app {m n x r m' n'} : m.Subst x r m' → n.Subst x r n' → (app m n).Subst x r (app m' n')
   | alpha {m m' r r' n n' x} : m =α m' → r =α r' → n =α n' → Subst m x r n → m'.Subst x r' n'
 
-omit [HasFresh Var] in
 /-- Renaming preserves size. -/
 @[simp, scoped grind =]
 theorem rename_eq_sizeOf {m : Term Var} {x y : Var} : sizeOf (m.rename x y) = sizeOf m := by
@@ -113,7 +139,7 @@ theorem rename_eq_sizeOf {m : Term Var} {x y : Var} : sizeOf (m.rename x y) = si
 /-- Capture-avoiding substitution. `m.subst x r` replaces the free occurrences of variable `x`
 in `m` with `r`. -/
 @[simp, scoped grind =]
-def subst (m : Term Var) (x : Var) (r : Term Var) :
+def subst [HasFresh Var] (m : Term Var) (x : Var) (r : Term Var) :
     Term Var :=
   match m with
   | var y => if y = x then r else var y
@@ -130,13 +156,13 @@ termination_by m
 decreasing_by all_goals grind
 
 /-- `Term.subst` is a substitution for λ-terms. Gives access to the notation `m[x := n]`. -/
-instance instHasSubstitutionTerm :
+instance instHasSubstitutionTerm [HasFresh Var] :
     HasSubstitution (Term Var) Var (Term Var) where
   subst := subst
 
 /-- Allow grind to recognise the notation of substitution. -/
 @[simp, scoped grind _=_]
-theorem subst_def (m r : Term Var) (x : Var) : m[x := r] = m.subst x r := by
+theorem subst_def [HasFresh Var] (m r : Term Var) (x : Var) : m[x := r] = m.subst x r := by
   rfl
 
 /-- Contexts. -/

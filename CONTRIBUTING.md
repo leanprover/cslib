@@ -6,6 +6,7 @@
 - [Principles and Coding Style](#principles-and-coding-style)
 - [Continuous Integration](#continuous-integration)
   - [Pull Request Titles](#pull-request-titles)
+  - [Pull Request Labels](#pull-request-labels)
   - [Testing](#testing)
   - [Linting](#linting)
   - [Imports](#imports)
@@ -68,11 +69,21 @@ Please refer to [CODESTYLE](/CODESTYLE.md).
 There are a number of checks that run in continuous integration. Here is a brief guide that includes
 instructions on how to run these locally.
 
+Adaptations for upcoming Lean releases are developed in
+[downstream-lean4](https://github.com/leanprover/downstream-lean4).
+Its export PRs target CSLib's current `bump/v4.X.0` branch and use the corresponding Mathlib bump branch.
+Contribute adaptations in `downstream-lean4` and review the exported PRs in CSLib.
+
 ## Pull Request Titles
 
 It is required that pull request titles begin with one of the following categories followed by a
 colon: `feat`, `fix`, `doc`, `style`, `refactor`, `test`, `chore`, `perf`. These may optionally be followed by a
 parenthetical containing what area of the library the PR is working on.
+
+## Pull Request Labels
+
+Anyone can add a label to a PR by commenting. For instance, writing `awaiting-author` on its own line
+will add this label, or `-awaiting-author` will remove it. Any of [these labels](/.github/workflows/labels-from-comment.yml) are supported.
 
 ## Testing
 
@@ -86,11 +97,10 @@ You can run these locally with `lake test` and `lake exe checkInitImports` respe
 
 ## Linting
 
-CSLib uses a number of linters, mostly inherited from Batteries and Mathlib. These come in three varieties:
+CSLib uses a number of linters, mostly inherited from Batteries and Mathlib. These come in two varieties:
 
 - *syntax linters*, which appear as you write your code and will give warnings in `lake build`
 - *environment linters*, which can be run using `lake lint` or the `#lint` command
-- *text linters*, which can be run with `lake exe lint-style` and fixed automatically with the `--fix` option
 
 ## Imports
 
@@ -131,7 +141,6 @@ If you are looking for a concrete starting point, please look at:
 
 - The CSLib Zulip channels.
 - Our [GitHub issues](https://github.com/leanprover/cslib/issues).
-
 
 ## Working groups
 
