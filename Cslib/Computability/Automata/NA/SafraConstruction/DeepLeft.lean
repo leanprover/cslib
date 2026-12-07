@@ -41,22 +41,27 @@ lemma take_le_take_of_le (h : x ≤ y) (n : ℕ) : x.take n ≤ y.take n := by
     case inr.rel h _ => simpa using le_of_lt <| Lex.rel h
     case inr.cons ih _  => simpa using cons_le_cons _ (ih _)
 
-/-- Two lists that agree up to a position where the first has a smaller element are strictly
-ordered lexicographically. -/
-theorem append_cons_lt {a b : α} (x y z : List α) (hab : a < b) :
-    x ++ a :: y < x ++ b :: z :=
-  Lex.append_left _ (Lex.rel hab) x
+/-- `LeftOf x y` means that `x` is to the left of `y` in the tree of lists, namely,
+`x < y` lexicographically and `x` is not a prefix of `y`. -/
+def LeftOf (x y : List α) : Prop :=
+  x < y ∧ ¬ x <+: y
 
-/-- Two lists that agree up to a position where the first has a smaller element are not in the
-prefix relation. -/
-theorem append_cons_not_prefix {a b : α} (x y z : List α) (hab : a < b) :
-    ¬ x ++ a :: y <+: x ++ b :: z := by
-  grind [prefix_append_right_inj]
+/-- Two lists that agree up to a position where the first has a smaller element are in the
+`LeftOf` relation. -/
+theorem append_cons_leftOf {a b : α} (x y z : List α) (hab : a < b) :
+    LeftOf (x ++ a :: y) (x ++ b :: z) :=
+  ⟨Lex.append_left _ (Lex.rel hab) x, by grind [prefix_append_right_inj]⟩
 
-/-- When `x < y` but `x` is not a prefix of `y`, the two lists share a common prefix `z` and
-then their respective next elements `a` and `b` satisfy `a < b`. -/
-theorem proper_prefix_of_lt_not_prefix (hlt : x < y) (hnp : ¬ x <+: y) :
+/-- If `x` is to the left of `y`, then `y` is not a prefix of `x`. -/
+theorem leftOf_not_prefix (hlo : LeftOf x y) : ¬ y <+: x := by
+  rintro ⟨r, rfl⟩
+  exact lt_irrefl (y ++ r) (Lex.append_right _ r hlo.left)
+
+/-- When `x` is to the left of `y`, the two lists share a common prefix `z` and then their
+respective next elements `a` and `b` satisfy `a < b`. -/
+theorem leftOf_proper_prefix (hlo : LeftOf x y) :
     ∃ z a b x' y', a < b ∧ x = z ++ a :: x' ∧ y = z ++ b :: y' := by
+  obtain ⟨hlt, hnp⟩ := hlo
   induction hlt with
   | nil => exact absurd nil_prefix hnp
   | rel h => exact ⟨[], _, _, _, _, h, rfl, rfl⟩
@@ -65,101 +70,92 @@ theorem proper_prefix_of_lt_not_prefix (hlt : x < y) (hnp : ¬ x <+: y) :
       ih fun hc => hnp (cons_prefix_cons.mpr ⟨rfl, hc⟩)
     exact ⟨c :: z, a, b, x', y', hab, rfl, rfl⟩
 
-/-- When `x < y` but `x` is not a prefix of `y`, the two lists differ at a position inside `x`,
-which is therefore also a position at which any extension `z` of `x` is less than `y`. -/
-theorem lt_not_prefix_left_is_prefix_lt (hlt : x < y) (hnp : ¬ x <+: y) (hp : x <+: z) :
-    z < y := by
+/-- When `x` is to the left of `y`, the two lists differ at a position inside `x`, which is
+therefore also a position at which any extension `z` of `x` is less than `y`. -/
+theorem leftOf_left_is_prefix_lt (hlo : LeftOf x y) (hp : x <+: z) : z < y := by
   obtain ⟨t, rfl⟩ := hp
-  obtain ⟨u, a, b, x', y', hab, rfl, rfl⟩ := proper_prefix_of_lt_not_prefix hlt hnp
+  obtain ⟨u, a, b, x', y', hab, rfl, rfl⟩ := leftOf_proper_prefix hlo
   simp only [append_assoc, cons_append]
-  exact append_cons_lt u (x' ++ t) y' hab
+  exact (append_cons_leftOf u (x' ++ t) y' hab).left
 
-/-- When `x < y` but `x` is not a prefix of `y`, any prefix `z` of `y` is either a prefix of `x`
-(if it ends before the position where `x` and `y` differ) or else `x` differs from `z` at that
-position. -/
-theorem lt_not_prefix_right_has_prefix (hlt : x < y) (hnp : ¬ x <+: y) (hp : z <+: y) :
-    z <+: x ∨ (x < z ∧ ¬ x <+: z) := by
+/-- When `x` is to the left of `y`, any prefix `z` of `y` is either a prefix of `x` (if it ends
+before the position where `x` and `y` differ) or else `x` is to the left of `z`. -/
+theorem leftOf_right_has_prefix (hlo : LeftOf x y) (hp : z <+: y) :
+    z <+: x ∨ LeftOf x z := by
   obtain ⟨r, hr⟩ := hp
-  obtain ⟨u, a, b, x', y', hab, rfl, rfl⟩ := proper_prefix_of_lt_not_prefix hlt hnp
+  obtain ⟨u, a, b, x', y', hab, rfl, rfl⟩ := leftOf_proper_prefix hlo
   rcases append_eq_append_iff.mp hr with ⟨v, rfl, -⟩ | ⟨v, rfl, hv⟩
   · exact Or.inl ((prefix_append z v).trans (prefix_append _ _))
   · rcases v with _ | ⟨c, v⟩
     · exact Or.inl (by simp)
     · obtain ⟨rfl, -⟩ := cons_eq_cons.mp hv
-      exact Or.inr ⟨append_cons_lt u x' v hab, append_cons_not_prefix u x' v hab⟩
+      exact Or.inr (append_cons_leftOf u x' v hab)
 
-/-- Strict lexicographic order is preserved by extending the larger. -/
-theorem lt_not_prefix_right_is_prefix_lt (hlt : x < y) (hp : y <+: z) : x < z := by
+/-- When `x` is to the left of `y`, `x` is also to the left of any extension `z` of `y`. -/
+theorem leftOf_right_is_prefix_leftOf (hlo : LeftOf x y) (hp : y <+: z) : LeftOf x z := by
   obtain ⟨r, rfl⟩ := hp
-  exact Lex.append_right _ r hlt
-
-/-- Strict lexicographic order without the prefix relation is preserved by extending the larger:
-the smaller is not a prefix of the extension. -/
-theorem lt_not_prefix_right_is_prefix_not_prefix (hlt : x < y) (hnp : ¬ x <+: y)
-    (hp : y <+: z) : ¬ x <+: z := by
-  obtain ⟨r, rfl⟩ := hp
-  obtain ⟨u, a, b, x', y', hab, rfl, rfl⟩ := proper_prefix_of_lt_not_prefix hlt hnp
+  refine ⟨Lex.append_right _ r hlo.left, ?_⟩
+  obtain ⟨u, a, b, x', y', hab, rfl, rfl⟩ := leftOf_proper_prefix hlo
   simp only [append_assoc, cons_append]
-  exact append_cons_not_prefix u x' (y' ++ r) hab
+  exact (append_cons_leftOf u x' (y' ++ r) hab).right
 
-/-- Strict lexicographic order without the prefix relation is transitive: the prefix part. (The
-`<` part is just `lt_trans`.) -/
-theorem lt_not_prefix_right_lt_not_prefix_not_prefix (hltxy : x < y) (hnpxy : ¬ x <+: y)
-    (hltyz : y < z) (hnpyz : ¬ y <+: z) : ¬ x <+: z := by
-  obtain ⟨v, c, d, y', z', hcd, rfl, rfl⟩ := proper_prefix_of_lt_not_prefix hltyz hnpyz
-  rcases lt_not_prefix_right_has_prefix hltxy hnpxy (prefix_append v _) with ⟨w, rfl⟩ | h
-  · have hlt : w < c :: y' := (append_left_lt_iff v).mp hltxy
+/-- `LeftOf` is transitive: the prefix part. (The `<` part is just `lt_trans`.) -/
+theorem leftOf_right_leftOf_not_prefix (hloxy : LeftOf x y) (hloyz : LeftOf y z) :
+    ¬ x <+: z := by
+  obtain ⟨v, c, d, y', z', hcd, rfl, rfl⟩ := leftOf_proper_prefix hloyz
+  rcases leftOf_right_has_prefix hloxy (prefix_append v _) with ⟨w, rfl⟩ | h
+  · have hlt : w < c :: y' := (append_left_lt_iff v).mp hloxy.left
     rcases w with _ | ⟨e, w⟩
-    · exact absurd (by simp) hnpxy
+    · exact absurd (by simp) hloxy.right
     · have hed : e < d := by
         cases hlt with
         | rel h => exact lt_trans h hcd
         | cons _ => exact hcd
-      exact append_cons_not_prefix v w z' hed
-  · exact lt_not_prefix_right_is_prefix_not_prefix h.left h.right (prefix_append v _)
+      exact (append_cons_leftOf v w z' hed).right
+  · exact (leftOf_right_is_prefix_leftOf h (prefix_append v _)).right
 
-/-- When `y < z` but `y` is not a prefix of `z`, any prefix `x` of `y` is either a prefix of `z`
-or else differs from `z` at the same position as `y`. -/
-theorem prefix_right_lt_not_prefix (hp : x <+: y) (hlt : y < z) (hnp : ¬ y <+: z) :
-    x <+: z ∨ (x < z ∧ ¬ x <+: z) := by
+/-- When `y` is to the left of `z`, any prefix `x` of `y` is either a prefix of `z` or else
+`x` is to the left of `z`. -/
+theorem prefix_right_leftOf (hp : x <+: y) (hlo : LeftOf y z) :
+    x <+: z ∨ LeftOf x z := by
   obtain ⟨r, hr⟩ := hp
-  obtain ⟨u, a, b, y', z', hab, rfl, rfl⟩ := proper_prefix_of_lt_not_prefix hlt hnp
+  obtain ⟨u, a, b, y', z', hab, rfl, rfl⟩ := leftOf_proper_prefix hlo
   rcases append_eq_append_iff.mp hr with ⟨v, rfl, -⟩ | ⟨v, rfl, hv⟩
   · exact Or.inl ((prefix_append x v).trans (prefix_append _ _))
   · rcases v with _ | ⟨c, v⟩
     · exact Or.inl (by simp)
     · obtain ⟨rfl, -⟩ := cons_eq_cons.mp hv
-      exact Or.inr ⟨append_cons_lt u v z' hab, append_cons_not_prefix u v z' hab⟩
+      exact Or.inr (append_cons_leftOf u v z' hab)
 
-/-- `DeepLeft x y` iff either `y` is a prefix of `x` (corresponding to `Deep`),
-or `x < y` lexicographically and `x` is not a prefix of `y` (corresponding to `Left`). -/
+/-- `DeepLeft x y` iff either `x` is an extension of `y` (corresponding to `Deep`),
+or `x` is to the left of `y` (corresponding to `Left`). -/
 def DeepLeft (x y : List α) : Prop :=
-  y <+: x ∨ (x < y ∧ ¬ x <+: y)
+  y <+: x ∨ LeftOf x y
 
 /-- `DeepLeft` is a total order. -/
 theorem deepLeft_total (x y : List α) :
     DeepLeft x y ∨ DeepLeft y x := by
-  grind [DeepLeft]
+  grind [DeepLeft, LeftOf]
 
 /-- `DeepLeft` is reflexive. -/
 theorem deepLeft_refl (p : List α) : DeepLeft p p := by
-  grind [DeepLeft]
+  grind [DeepLeft, LeftOf]
 
 /-- `DeepLeft` is antisymmetric. -/
 theorem deepLeft_antisymm :
     DeepLeft x y → DeepLeft y x → x = y := by
-  grind [DeepLeft, IsPrefix.eq_of_length_le]
+  grind [DeepLeft, LeftOf, IsPrefix.eq_of_length_le]
 
 /-- `DeepLeft` is transitive. -/
 theorem deepLeft_trans :
     DeepLeft x y → DeepLeft y z → DeepLeft x z := by
   rintro (hpf1 | hlt1) (hpf2 | hlt2)
-  · grind [DeepLeft]
-  · exact Or.inr ⟨lt_not_prefix_left_is_prefix_lt hlt2.left hlt2.right hpf1,
+  · grind [DeepLeft, LeftOf]
+  · exact Or.inr ⟨leftOf_left_is_prefix_lt hlt2 hpf1,
       fun h ↦ hlt2.right (hpf1.trans h)⟩
-  · exact lt_not_prefix_right_has_prefix hlt1.left hlt1.right hpf2
+  · exact leftOf_right_has_prefix hlt1 hpf2
   · exact Or.inr ⟨lt_trans hlt1.left hlt2.left,
-      lt_not_prefix_right_lt_not_prefix_not_prefix hlt1.left hlt1.right hlt2.left hlt2.right⟩
+      leftOf_right_leftOf_not_prefix hlt1 hlt2⟩
 
 /-- `DeepLeft` is a linear order. -/
 instance : IsLinearOrder (List α) DeepLeft where
@@ -191,10 +187,6 @@ NOTE: What we really would like to have is a version of `Finset.min'` for unbund
 noncomputable def deepLeftMin (s : Set (List α)) (hf : s.Finite) (hne : s.Nonempty) : List α :=
   Classical.choose (deepLeft_min_exists s hf hne)
 
--- theorem deepLeftMin_spec (s : Set (List α)) (hf : s.Finite) (hne : s.Nonempty) :
---     deepLeftMin s hf hne ∈ s ∧ ∀ y ∈ s, DeepLeft (deepLeftMin s hf hne) y :=
---   Classical.choose_spec (deepLeft_min_exists s hf hne)
-
 theorem deepLeftMin_mem (s : Set (List α)) (hf : s.Finite) (hne : s.Nonempty) :
     deepLeftMin s hf hne ∈ s :=
   Classical.choose_spec (deepLeft_min_exists s hf hne) |>.left
@@ -218,7 +210,7 @@ theorem prefix_deepLeft (ht : x <+: y) (h : DeepLeft y z) :
   · rcases prefix_or_prefix_of_prefix ht hp with h | h
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
-  · rcases prefix_right_lt_not_prefix ht hlt hnp with h | h
+  · rcases prefix_right_leftOf ht ⟨hlt, hnp⟩ with h | h
     · exact Or.inl h
     · exact Or.inr (Or.inr h)
 
@@ -231,7 +223,7 @@ theorem prefix_deepLeft_has_prefix (hz : x <+: y) (h : DeepLeft y z)
     exact deepLeft_refl w
   · rw [(hy.trans h).eq_of_length hl.symm]
     exact deepLeft_refl x
-  · rcases lt_not_prefix_right_has_prefix hlt hnp hy with h | h
+  · rcases leftOf_right_has_prefix ⟨hlt, hnp⟩ hy with h | h
     · rw [h.eq_of_length hl.symm]
       exact deepLeft_refl x
     · exact Or.inr h
