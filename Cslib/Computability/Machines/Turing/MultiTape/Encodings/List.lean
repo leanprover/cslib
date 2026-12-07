@@ -28,10 +28,7 @@ their parts from the same input.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_tail`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_headD`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_flatten`: accessors of a computable list.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_list_tail`,
-  `Turing.MultiTapeTM.computableInTimeAndSpace_list_headD`: the tail and the head with a default.
 * `Turing.MultiTapeTM.computableInTimeAndSpace_list_isEmpty`: the emptiness test.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_list_flatten`: concatenating a list of lists.
 -/
 
 public section
@@ -74,41 +71,26 @@ theorem ComputableInTimeAndSpace.list_singleton {f : γ → α} {t s : γ → �
 
 /-- Taking the tail of a computable list preserves both bounds. -/
 theorem ComputableInTimeAndSpace.list_tail {f : γ → List α} {t s : γ → ℕ}
-    (h : ComputableInTimeAndSpace f encIn (encList enc) t s) :
+    (h : ComputableInTimeAndSpace f encIn (encList enc) t s := by
+      exact computableInTimeAndSpace_id) :
     ComputableInTimeAndSpace (fun x => (f x).tail) encIn (encList enc) t s :=
   h.dropDelimited fun x => by cases f x <;> simp
-
-/-- The tail of a list is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_list_tail :
-    ComputableInTimeAndSpaceOfLength (List.tail : List α → List α) (encList enc) (encList enc)
-      (· + 1) 0 :=
-  computableInTimeAndSpace_id.list_tail
 
 /-- Taking the head of a computable list adds at most the length of the code of the default
 `d` to the time bound and uses the same space. -/
 theorem ComputableInTimeAndSpace.list_headD {f : γ → List α} {t s : γ → ℕ}
-    (h : ComputableInTimeAndSpace f encIn (encList enc) t s) (d : α) :
+    (h : ComputableInTimeAndSpace f encIn (encList enc) t s := by
+      exact computableInTimeAndSpace_id) (d : α) :
     ComputableInTimeAndSpace (fun x => (f x).headD d) encIn enc
       (fun x => t x + (enc d).length) s :=
   h.undelimitOr (enc d) fun x => by cases f x <;> simp
 
-/-- The head of a list with a fixed default `d` is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_list_headD (d : α) :
-    ComputableInTimeAndSpaceOfLength (List.headD · d : List α → α) (encList enc) enc
-      (· + 1 + (enc d).length) 0 :=
-  computableInTimeAndSpace_id.list_headD d
-
 /-- Flattening a computable list of lists preserves both bounds. -/
 theorem ComputableInTimeAndSpace.list_flatten {f : γ → List (List α)} {t s : γ → ℕ}
-    (h : ComputableInTimeAndSpace f encIn (encList (encList enc)) t s) :
+    (h : ComputableInTimeAndSpace f encIn (encList (encList enc)) t s := by
+      exact computableInTimeAndSpace_id) :
     ComputableInTimeAndSpace (fun x => (f x).flatten) encIn (encList enc) t s :=
   h.undelimitAll fun x => by induction f x <;> simp [*]
-
-/-- Concatenating a list of lists is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_list_flatten :
-    ComputableInTimeAndSpaceOfLength (List.flatten : List (List α) → List α)
-      (encList (encList enc)) (encList enc) (· + 1) 0 :=
-  computableInTimeAndSpace_id.list_flatten
 
 /-- The emptiness test is computable in constant time and zero space, since it is constant except
 on the empty list. -/

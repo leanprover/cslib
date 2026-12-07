@@ -38,10 +38,6 @@ or the end of the input.
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.nat_pred`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.nat_div_two`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.nat_bodd`: operations on a computable output.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_nat_succ`: the successor.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_nat_pred`: the predecessor.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_nat_div_two`: halving.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_nat_bodd`: the parity.
 * `Turing.MultiTapeTM.computableInTimeAndSpace_nat_decide_eq_zero`: the test for zero.
 -/
 
@@ -125,16 +121,12 @@ private lemma evalFrom_succTransducer :
 variable {α : Type*} {f : α → ℕ} {encIn : α ↪ List Bool} {t s : α → ℕ}
 
 /-- Taking the successor of a computable number adds at most one step and uses the same space. -/
-theorem ComputableInTimeAndSpace.nat_succ (h : ComputableInTimeAndSpace f encIn encNat t s) :
+theorem ComputableInTimeAndSpace.nat_succ
+    (h : ComputableInTimeAndSpace f encIn encNat t s := by exact computableInTimeAndSpace_id) :
     ComputableInTimeAndSpace (fun x => f x + 1) encIn encNat (fun x => t x + 1) s :=
   h.transduceOutput_add succTransducer (l := 1) (fun _ _ => by simp [succTransducer])
     (fun q => by cases q <;> simp [succTransducer])
     fun x => (congrFun₂ evalFrom_succTransducer true _).trans (bitsSucc_encNat (f x))
-
-/-- The successor is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_nat_succ :
-    ComputableInTimeAndSpaceOfLength (· + 1) encNat encNat (· + 2) 0 :=
-  computableInTimeAndSpace_id.nat_succ
 
 /-- Borrowing, holding the bit that ended the borrow, or holding a bit to copy. -/
 private inductive PredState : Type
@@ -173,43 +165,31 @@ private lemma evalFrom_predTransducer : predTransducer.evalFrom = predFrom := by
     cases q <;> cases b <;> cases w <;> rfl
 
 /-- Taking the predecessor of a computable number adds at most one step and uses the same space. -/
-theorem ComputableInTimeAndSpace.nat_pred (h : ComputableInTimeAndSpace f encIn encNat t s) :
+theorem ComputableInTimeAndSpace.nat_pred
+    (h : ComputableInTimeAndSpace f encIn encNat t s := by exact computableInTimeAndSpace_id) :
     ComputableInTimeAndSpace (fun x => f x - 1) encIn encNat (fun x => t x + 1) s :=
   h.transduceOutput_add predTransducer (l := 1)
     (fun q b => by cases q <;> cases b <;> simp [predTransducer])
     (fun q => by cases q <;> simp [predTransducer])
     fun x => (congrFun₂ evalFrom_predTransducer _ _).trans (bitsPred_encNat (f x))
 
-/-- The predecessor is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_nat_pred :
-    ComputableInTimeAndSpaceOfLength (· - 1) encNat encNat (· + 2) 0 :=
-  computableInTimeAndSpace_id.nat_pred
-
 /-- Halving a computable number preserves both bounds: it drops the least significant bit. -/
-theorem ComputableInTimeAndSpace.nat_div_two (h : ComputableInTimeAndSpace f encIn encNat t s) :
+theorem ComputableInTimeAndSpace.nat_div_two
+    (h : ComputableInTimeAndSpace f encIn encNat t s := by exact computableInTimeAndSpace_id) :
     ComputableInTimeAndSpace (fun x => f x / 2) encIn encNat t s :=
   h.headCases_add [] (fun _ => []) (fun _ => true) (l := 0) (by simp) (by simp)
     (fun x => by
       rw [encNat_apply, encNat_apply, ← Nat.div2_val, Nat.div2_bits_eq_tail]
       cases (f x).bits <;> simp)
 
-/-- Halving is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_nat_div_two :
-    ComputableInTimeAndSpaceOfLength (· / 2) encNat encNat (· + 1) 0 :=
-  computableInTimeAndSpace_id.nat_div_two
-
 /-- Taking the parity of a computable number adds at most one step and uses the same space. -/
-theorem ComputableInTimeAndSpace.nat_bodd (h : ComputableInTimeAndSpace f encIn encNat t s) :
+theorem ComputableInTimeAndSpace.nat_bodd
+    (h : ComputableInTimeAndSpace f encIn encNat t s := by exact computableInTimeAndSpace_id) :
     ComputableInTimeAndSpace (fun x => (f x).bodd) encIn encBool (fun x => t x + 1) s :=
   h.headCases_add [false] (fun b => [b]) (fun _ => false) (l := 1) (by simp) (by simp)
     (fun x => by
       rw [encNat_apply, Nat.bodd_eq_bits_head]
       cases (f x).bits <;> simp)
-
-/-- The parity is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_nat_bodd :
-    ComputableInTimeAndSpaceOfLength Nat.bodd encNat encBool (· + 2) 0 :=
-  computableInTimeAndSpace_id.nat_bodd
 
 /-- The test for zero is computable in constant time and zero space, since it is constant except
 on zero. -/
