@@ -415,13 +415,11 @@ lemma par_le_par {G H K L : Fact P} (hGK : G ≤ K) (hHL : H ≤ L) : (G ⅋ H) 
 
 @[simp] lemma par_assoc {G H K : Fact P} : ((G ⅋ H) ⅋ K) = (G ⅋ H ⅋ K) := by simp [par_of_tensor]
 
-instance parAssociative {M : Type*} [PhaseSpace M] :
-    Std.Associative (α := Fact M) (· ⅋ ·) := ⟨fun _ _ _ => par_assoc⟩
+instance parAssociative : Std.Associative (α := Fact P) (· ⅋ ·) := ⟨fun _ _ _ => par_assoc⟩
 
 lemma par_comm (G H : Fact P) : (G ⅋ H) = (H ⅋ G) := by simp [par_of_tensor, tensor_comm]
 
-instance parCommutative {M : Type*} [PhaseSpace M] :
-    Std.Commutative (α := Fact M) (· ⅋ ·) := ⟨par_comm⟩
+instance parCommutative : Std.Commutative (α := Fact P) (· ⅋ ·) := ⟨par_comm⟩
 
 /--
 Linear implication between facts,
@@ -658,39 +656,29 @@ def interpProp [PhaseSpace M] (v : Atom → Fact M) : Proposition Atom → Fact 
 @[inherit_doc] scoped notation:max "⟦" P "⟧" v:90 => interpProp v P
 
 /-- Semantic interpretation of a sequent as the par-fold of its members. -/
-def Sequent.toFact (M : Type*) [PhaseSpace M]
-    (v : Atom → Fact M) (Γ : Sequent Atom) : Fact M :=
-  (Γ.map (fun A => (interpProp v A : Fact M))).fold (· ⅋ ·) ⊥
+def Sequent.toFact (v : Atom → Fact P) (Γ : Sequent Atom) : Fact P :=
+  (Γ.map (interpProp v)).fold (· ⅋ ·) ⊥
 
-theorem Sequent.toFact_nil {M : Type*} [PhaseSpace M] (v : Atom → Fact M) :
-    Sequent.toFact M v (0 : Sequent Atom) = ⊥ := by simp [Sequent.toFact]
+theorem Sequent.toFact_nil (v : Atom → Fact P) : Sequent.toFact v (0 : Sequent Atom) = ⊥ := rfl
 
-theorem Sequent.toFact_add {M : Type*} [PhaseSpace M]
-    (v : Atom → Fact M) (Γ Δ : Sequent Atom) :
-    Sequent.toFact M v (Γ + Δ) = Sequent.toFact M v Γ ⅋ Sequent.toFact M v Δ := by
-  simp only [Sequent.toFact]
-  rw [Multiset.map_add]
-  have := Multiset.fold_add
-    (fun (x y : Fact M) => x ⅋ y) ⊥ ⊥ (Γ.map fun A => interpProp v A)
-    (Δ.map fun A => interpProp v A)
-  rwa [bot_par] at this
+theorem Sequent.toFact_add (v : Atom → Fact P) (Γ Δ : Sequent Atom) :
+    Sequent.toFact v (Γ + Δ) = Sequent.toFact v Γ ⅋ Sequent.toFact v Δ := by
+  simpa [toFact, bot_par] using Multiset.fold_add (fun (x y : Fact P) => x ⅋ y) ⊥ ⊥
+    (Γ.map (interpProp v)) (Δ.map (interpProp v))
 
-@[simp] theorem Sequent.toFact_cons {M : Type*} [PhaseSpace M]
-    (v : Atom → Fact M) (A : Proposition Atom) (Γ : Sequent Atom) :
-    Sequent.toFact M v (A ::ₘ Γ) = interpProp v A ⅋ Sequent.toFact M v Γ := by
+@[simp] theorem Sequent.toFact_cons (v : Atom → Fact P) (A : Proposition Atom)
+    (Γ : Sequent Atom) : Sequent.toFact v (A ::ₘ Γ) = interpProp v A ⅋ Sequent.toFact v Γ := by
   simp [Sequent.toFact]
 
 theorem Sequent.singleton_eq_cons_zero (A : Proposition Atom) :
     {A} = A ::ₘ 0 := rfl
 
-@[simp] theorem Sequent.toFact_singleton {M : Type*} [PhaseSpace M]
-    (v : Atom → Fact M) (A : Proposition Atom) :
-    Sequent.toFact M v ({A} : Sequent Atom) = interpProp v A ⅋ ⊥ := by
+@[simp] theorem Sequent.toFact_singleton (v : Atom → Fact P) (A : Proposition Atom) :
+    Sequent.toFact v ({A} : Sequent Atom) = interpProp v A ⅋ ⊥ := by
   rw [Sequent.singleton_eq_cons_zero, Sequent.toFact_cons, Sequent.toFact_nil]
 
 theorem Sequent.pair_eq_cons_cons (A B : Proposition Atom) :
-    ({A, B} : Sequent Atom) = A ::ₘ B ::ₘ 0 := by
-  rw [Multiset.insert_eq_cons, Sequent.singleton_eq_cons_zero]
+    ({A, B} : Sequent Atom) = A ::ₘ B ::ₘ 0 := rfl
 
 end PhaseSpace
 

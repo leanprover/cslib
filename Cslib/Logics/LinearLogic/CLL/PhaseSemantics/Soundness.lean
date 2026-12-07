@@ -50,8 +50,7 @@ theorem PhaseSpace.Fact.isValid_monotone
     interpProp v (Proposition.atomDual a) = (v a)ᗮ := rfl
 
 theorem dualFact_coe (S : Set M) :
-    (dualFact S) = S⫠ := by
-  simp [dualFact]
+    (dualFact S) = S⫠ := rfl
 
 @[simp] theorem interpProp_bang
     (v : Atom → Fact M) (A : Proposition Atom) :
@@ -91,10 +90,10 @@ theorem dualFact_coe (S : Set M) :
 theorem quest_contract_le (G : Fact M) :
     (ʔG ⅋ ʔG) ≤ ʔG := by
   intro m hm x ⟨hxG, hxI⟩
-  exact hxI.1.eq ▸ hm (x * x) (Set.mem_mul.mpr ⟨x, orth_extensive _ ⟨hxG, hxI⟩,
-    x, orth_extensive _ ⟨hxG, hxI⟩, rfl⟩)
+  rw [← hxI.1.eq]
+  exact hm _ <| Set.mul_mem_mul (orth_extensive _ ⟨hxG, hxI⟩) (orth_extensive _ ⟨hxG, hxI⟩)
 
-theorem quest_le (G : Fact M) : G ≤ ʔG := by
+theorem le_quest (G : Fact M) : G ≤ ʔG := by
   intro x hx y ⟨hy, _⟩
   exact mul_comm y x ▸ hy x hx
 
@@ -103,10 +102,13 @@ theorem bot_le_quest (G : Fact M) :
   intro m hm x ⟨_, hxI⟩
   exact mul_comm m x ▸ (mem_one.mp hxI.2) m hm
 
-theorem quest_idem_le {G : Fact M} :
+theorem quest_quest_le {G : Fact M} :
     ʔ(ʔG) ≤ ʔG := by
   intro m hm x hx
   exact hm x ⟨fun y hy => mul_comm x y ▸ hy x hx, hx.2⟩
+
+theorem quest_idem {G : Fact M} : ʔ(ʔG) = ʔG :=
+  le_antisymm quest_quest_le (le_quest _)
 
 theorem quest_monotone {G H : Fact M}
     (hGH : G ≤ H) : (ʔG : Fact M) ≤ ʔH := by
@@ -172,7 +174,7 @@ theorem quest_par_le {G H : Fact M} :
 
 theorem Sequent.toFact_allQuest_quest_stable
     {v : Atom → Fact M} {Γ : Sequent Atom} (hQuest : Γ.allQuest) :
-    ʔ(Sequent.toFact M v Γ) ≤ Sequent.toFact M v Γ := by
+    ʔ(Sequent.toFact v Γ) ≤ Sequent.toFact v Γ := by
   induction Γ using Multiset.induction_on with
   | empty =>
     intro m hm
@@ -182,7 +184,7 @@ theorem Sequent.toFact_allQuest_quest_stable
     cases A <;> simp only [Sequent.allQuest, Multiset.map_cons,
       Multiset.fold_cons_left, Bool.false_and, Bool.false_eq_true] at hQuest ⊢
     simp only [Sequent.toFact_cons, interpProp_quest]
-    exact le_trans quest_par_le (par_le_par quest_idem_le (ih hQuest))
+    exact le_trans quest_par_le (par_le_par quest_quest_le (ih hQuest))
 
 /-! ## Validity helpers -/
 
@@ -198,8 +200,8 @@ theorem bang_valid_of_stable_context {G H : Fact M}
 
 theorem bang_valid_of_allQuest
     {v : Atom → Fact M} {a : Proposition Atom} {Γ : Sequent Atom}
-    (hΓ : Γ.allQuest) (hall : (interpProp v a ⅋ Sequent.toFact M v Γ).IsValid) :
-    ((bang (interpProp v a)) ⅋ Sequent.toFact M v Γ).IsValid :=
+    (hΓ : Γ.allQuest) (hall : (interpProp v a ⅋ Sequent.toFact v Γ).IsValid) :
+    ((bang (interpProp v a)) ⅋ Sequent.toFact v Γ).IsValid :=
   bang_valid_of_stable_context (Sequent.toFact_allQuest_quest_stable hΓ) hall
 
 theorem interpProp_dual
@@ -224,17 +226,17 @@ theorem ax_valid (v : Atom → Fact M) (A : Proposition Atom) :
 
 theorem cut_valid {v : Atom → Fact M}
     {A : Proposition Atom} {Γ Δ : Sequent Atom}
-    (hΓ : (interpProp v A ⅋ Sequent.toFact M v Γ).IsValid)
-    (hΔ : ((interpProp v A)ᗮ ⅋ Sequent.toFact M v Δ).IsValid) :
-    (Sequent.toFact M v Γ ⅋ Sequent.toFact M v Δ).IsValid := by
-  exact isValid_monotone
+    (hΓ : (interpProp v A ⅋ Sequent.toFact v Γ).IsValid)
+    (hΔ : ((interpProp v A)ᗮ ⅋ Sequent.toFact v Δ).IsValid) :
+    (Sequent.toFact v Γ ⅋ Sequent.toFact v Δ).IsValid :=
+  isValid_monotone
     (par_le_par le_rfl (le_trans (orth_antitone (isValid_par_iff.mp hΓ))
     (isValid_par_iff.mp hΔ)))
     (isValid_par_iff.mpr le_rfl)
 
 theorem quest_valid_of_valid {G : Fact M}
     (hG : G.IsValid) : (ʔG).IsValid :=
-  isValid_monotone (quest_le G) hG
+  isValid_monotone (le_quest G) hG
 
 /-! ### Semantic counterparts of the inference rules -/
 
@@ -265,7 +267,7 @@ theorem top_valid {G : Fact M} : ((⊤ : Fact M) ⅋ G).IsValid := by
   simp [Fact.IsValid]
 
 theorem quest_valid {A G : Fact M} (h : (A ⅋ G).IsValid) : ((ʔA) ⅋ G).IsValid :=
-  isValid_monotone (par_le_par (quest_le _) le_rfl) h
+  isValid_monotone (par_le_par (le_quest _) le_rfl) h
 
 theorem weaken_valid {A G : Fact M} (hG : G.IsValid) : ((ʔA) ⅋ G).IsValid := by
   have : (⊥ ⅋ G) ≤ (ʔA) ⅋ G := par_le_par (bot_le_quest A) le_rfl
@@ -280,7 +282,7 @@ theorem contract_valid {A G : Fact M} (h : ((ʔA) ⅋ (ʔA) ⅋ G).IsValid) : ((
 
 theorem soundness (Γ : Sequent Atom) :
     Derivable Γ → ∀ (M : Type*) [PhaseSpace M] (v : Atom → Fact M),
-    (Sequent.toFact M v Γ).IsValid := by
+    (Sequent.toFact v Γ).IsValid := by
   intro ⟨p⟩ M _ v
   induction p with
   | @ax a =>
