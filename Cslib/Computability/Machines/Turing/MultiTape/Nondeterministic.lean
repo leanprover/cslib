@@ -71,6 +71,25 @@ lemma mem_or_mem_of_mem_smash {p q : RelSeries r} {h : p.last = q.head} {a : α}
   refine Fin.addCases (m := p.length) (n := q.length + 1) (fun j => .inl ⟨j.castSucc, ?_⟩)
     (fun j => .inr ⟨j, ?_⟩) j <;> simp [smash]
 
+/-- Join successive path segments. The invariant records the endpoint and exact elapsed
+length after each segment, and every vertex of the resulting series satisfies `Q`. -/
+lemma exists_of_segments {n : ℕ} {a : α} {P : Fin (n + 1) → α → ℕ → Prop} {Q : α → Prop}
+    (hstart : P 0 a 0) (ha : Q a)
+    (step : ∀ i : Fin n, ∀ b t, P i.castSucc b t → ∃ q : RelSeries r, q.head = b ∧
+      P i.succ q.last (t + q.length) ∧ ∀ x ∈ q, Q x) :
+    ∃ p : RelSeries r, p.head = a ∧ P (Fin.last n) p.last p.length ∧ ∀ x ∈ p, Q x := by
+  suffices ∀ i, ∃ p : RelSeries r, p.head = a ∧ P i p.last p.length ∧ ∀ x ∈ p, Q x from
+    this (Fin.last n)
+  intro i
+  induction i using Fin.induction with
+  | zero =>
+    exact ⟨.singleton _ a, rfl, hstart, fun _ ⟨_, h⟩ => h ▸ ha⟩
+  | succ i ih =>
+    obtain ⟨p, hh, hp, hm⟩ := ih
+    obtain ⟨q, hq, hpq, hmq⟩ := step i _ _ hp
+    exact ⟨p.smash q hq.symm, by simpa using hh, by simpa using hpq,
+      fun x hx => (mem_or_mem_of_mem_smash hx).elim (hm x) (hmq x)⟩
+
 end RelSeries
 
 namespace Turing
