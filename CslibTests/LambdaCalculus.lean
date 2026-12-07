@@ -68,8 +68,8 @@ example : TermAlpha.abs x (TermAlpha.var x) = TermAlpha.abs y (TermAlpha.var y) 
   simp only [rename]
   apply AlphaEquiv.refl
 
-/-- One β-step on `Λα`: `(λx. x) z →βα z`. -/
-example : TermAlpha.app (TermAlpha.abs x (TermAlpha.var x)) (TermAlpha.var z) →βα
+/-- One β-step on `Λα`: `(λx. x) z ⭢βα z`. -/
+example : TermAlpha.app (TermAlpha.abs x (TermAlpha.var x)) (TermAlpha.var z) ⭢βα
     TermAlpha.var z := by
   convert BetaAlpha.red x (TermAlpha.var x) (TermAlpha.var z)
   rw [TermAlpha.var, TermAlpha.var, TermAlpha.subst_mk]

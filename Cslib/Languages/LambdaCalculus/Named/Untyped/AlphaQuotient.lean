@@ -6,6 +6,7 @@ Authors: Chris Anto Fröschl
 
 module
 
+public import Cslib.Foundations.Relation.Attr
 public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquiv
 
 /-! # Named λ-terms up to α-equivalence
@@ -87,6 +88,7 @@ lemma subst_mk (m n : Term Var) (x : Var) :
 end TermAlpha
 
 /-- β-reduction on `Λα`, with the usual rules. -/
+@[reduction_sys "βα"]
 inductive BetaAlpha : TermAlpha Var → TermAlpha Var → Prop where
   /-- Contraction of a β-redex. -/
   | red (x : Var) (M N : TermAlpha Var) :
@@ -101,9 +103,8 @@ inductive BetaAlpha : TermAlpha Var → TermAlpha Var → Prop where
   | abs {M N : TermAlpha Var} (x : Var) :
       BetaAlpha M N → BetaAlpha (TermAlpha.abs x M) (TermAlpha.abs x N)
 
-@[inherit_doc] scoped infix:39 " →βα " => BetaAlpha
-
 /-- η-reduction on `Λα`. -/
+@[reduction_sys "ηα"]
 inductive EtaAlpha : TermAlpha Var → TermAlpha Var → Prop where
   /-- Contraction of an η-redex `λx. M x` with `x` not free in `M`. -/
   | red (x : Var) (m : Term Var) (h : x ∉ m.fv) :
@@ -118,8 +119,6 @@ inductive EtaAlpha : TermAlpha Var → TermAlpha Var → Prop where
   /-- Congruence under an abstraction. -/
   | abs {M N : TermAlpha Var} (x : Var) :
       EtaAlpha M N → EtaAlpha (TermAlpha.abs x M) (TermAlpha.abs x N)
-
-@[inherit_doc] scoped infix:39 " →ηα " => EtaAlpha
 
 end LambdaCalculus.Named.Untyped
 
