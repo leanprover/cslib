@@ -7,7 +7,7 @@ module
 
 public import Cslib.Computability.Circuit.Basic
 
-import Mathlib.Tactic.DeriveFintype
+import Mathlib.Tactic.DeriveFintype -- shake: keep
 
 /-!
 # Boolean circuits

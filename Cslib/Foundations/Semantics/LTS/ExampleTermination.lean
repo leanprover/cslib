@@ -9,7 +9,7 @@ module
 public import Cslib.Foundations.Semantics.LTS.Basic
 
 import Cslib.Foundations.Relation.Termination
-import Cslib.Foundations.Semantics.LTS.Termination
+import Cslib.Foundations.Semantics.LTS.Termination -- shake: keep
 
 /-!
 # Examples separating boundedness, termination, and acyclicity

@@ -8,7 +8,7 @@ module
 
 public import Cslib.Init
 
-import Mathlib.Tactic.DeriveFintype
+import Mathlib.Tactic.DeriveFintype -- shake: keep
 
 /-! # Truth values of Kleene's strong three-valued logic
 
