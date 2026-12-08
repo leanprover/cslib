@@ -205,6 +205,7 @@ public import Cslib.Foundations.Order.AlgebraIntervals
 public import Cslib.Foundations.Order.FixedPoints
 public import Cslib.Foundations.Order.Heyting
 public import Cslib.Foundations.Order.Huntington
+public import Cslib.Foundations.Order.Residual
 public import Cslib.Foundations.Relation.Attr
 public import Cslib.Foundations.Relation.Basic
 public import Cslib.Foundations.Relation.Confluence
