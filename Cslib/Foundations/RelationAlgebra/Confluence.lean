@@ -45,6 +45,9 @@ lemma WCommute.reflGen_right (h : WCommute a b) : WCommute a (reflGen b) :=
 lemma WCommute.reflGen_left (h : WCommute a b) : WCommute (reflGen a) b :=
   (one_left b).sup_left h
 
+protected lemma WCommute.reflGen (h : WCommute a b) : WCommute (reflGen a) (reflGen b) :=
+  h.reflGen_left.reflGen_right
+
 section Complete
 
 variable {α : Type*} [CompleteRelationAlgebra α] {a b c : α}
@@ -83,13 +86,11 @@ lemma reflTransGen_wcommute_of_mul_le (h : a * b ≤ b * reflTransGen a) :
   apply wcommute_reflTransGen_of_mul_le
   simpa using star_le_star_iff.mpr h
 
-lemma WCommute.reflTransGen_right (h : WCommute a b) : WCommute a (reflTransGen b) := by
-  apply wcommute_reflTransGen_of_mul_le
-  grw [h.le, le_reflTransGen b]
+lemma WCommute.reflTransGen_right (h : WCommute a b) : WCommute a (reflTransGen b) :=
+  reflGen_transGen b ▸ h.transGen_right.reflGen_right
 
-lemma WCommute.reflTransGen_left (h : WCommute a b) : WCommute (reflTransGen a) b := by
-  rw [← star_star_iff, star_reflTransGen]
-  exact h.star_swap.reflTransGen_right
+lemma WCommute.reflTransGen_left (h : WCommute a b) : WCommute (reflTransGen a) b :=
+  reflGen_transGen a ▸ h.transGen_left.reflGen_left
 
 protected lemma WCommute.reflTransGen (h : WCommute a b) :
     WCommute (reflTransGen a) (reflTransGen b) :=
@@ -119,8 +120,8 @@ theorem wcommute_of_isRelTrans_mul [IsRelRefl a] [IsRelRefl b] (hab : IsRelTrans
   nth_grw 1 [WCommute, ← mul_self_le_of_trans (b * a), ← le_mul_left (b := b),
     ← le_mul_right (b := a)]
 
-theorem newmann (hwf : IsRelWF (a ⊔ star b)) (h : a * b ≤ reflTransGen b * reflTransGen a) :
-    WCommute (reflTransGen a) (reflTransGen b) := by
+theorem IsRelWF.reflTransGen_wcommute_of_mul_le_reflTransGen_mul (hwf : IsRelWF (a ⊔ star b))
+    (h : a * b ≤ reflTransGen b * reflTransGen a) : WCommute (reflTransGen a) (reflTransGen b) := by
   set s := (leftResidual (reflTransGen b) <| rightResidual (reflTransGen a) <|
     reflTransGen b * reflTransGen a) ⊓ 1 with heq
   -- `s` is the "set" on which the conclusion holds ...
