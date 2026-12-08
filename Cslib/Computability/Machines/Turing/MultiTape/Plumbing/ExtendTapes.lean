@@ -36,7 +36,7 @@ maps to a run path of the larger machine.
 ## Main results
 
 * `Turing.MultiTapeTM.space_map_embedHom_le`: the space bound for a mapped path.
-* `Turing.MultiTapeNTM.TransformsWithin.extendTapes`: a transformation of some of the tapes, run
+* `Turing.MultiTapeTM.TransformsWithin.extendTapes`: a transformation of some of the tapes, run
   inside the machine with extended tapes.
 * `Turing.MultiTapeTM.oneTapeCfg`: the one-tape view of a configuration.
 * `Turing.MultiTapeTM.runFrom_tapeEmb`: the run of a one-tape machine placed on work tape `i`.
@@ -180,13 +180,10 @@ public lemma embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
   refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> by_cases hl : l ∈ Set.range e <;>
     first | simp [hl, h l hl] | (obtain ⟨j, rfl⟩ := hl; simp)
 
-end MultiTapeTM
-
-open MultiTapeTM in
 /-- **A machine on some of the tapes.** If `tm` transforms the tapes of `D` selected by `e` into
 those of `D'`, and `D'` is `D` on the other tapes, then `tm.extendTapes e` transforms `D` into
 `D'`. -/
-public theorem MultiTapeNTM.TransformsWithin.extendTapes {tm : MultiTapeTM k Symbol State}
+public theorem TransformsWithin.extendTapes {tm : MultiTapeTM k Symbol State}
     (e : Fin k ↪ Fin k') {D D' : Tapes k' Symbol input} {t : ℕ} {T : Fin k' → Finset ℤ}
     (h : tm.TransformsWithin (D.restrict e) (D'.restrict e) t fun j => T (e j))
     (hD : ∀ l ∉ Set.range e, D'.workTapes l = D.workTapes l ∧ D'.workTapePos l = D.workTapePos l)
@@ -198,8 +195,6 @@ public theorem MultiTapeNTM.TransformsWithin.extendTapes {tm : MultiTapeTM k Sym
       fun hl => by simpa [hl] using hT l hl
   rwa [embedHom_apply, embedHom_apply, embed_restrict e D' _ hD,
     embed_restrict e D _ fun _ _ => ⟨rfl, rfl⟩] at h'
-
-namespace MultiTapeTM
 
 section Space
 

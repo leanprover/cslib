@@ -25,7 +25,7 @@ second.
 ## Main results
 
 * `Turing.MultiTapeTM.seq`: the composed machine.
-* `Turing.MultiTapeNTM.TransformsWithin.seq`: transformations of tapes compose, the times adding.
+* `Turing.MultiTapeTM.TransformsWithin.seq`: transformations of tapes compose, the times adding.
 * `Turing.MultiTapeTM.exists_runPath_seq`: run paths compose, and the composed path visits only
   cells that the two paths visit.
 * `Turing.MultiTapeTM.transformsTapes_seq`: transformations compose, bounds adding.
@@ -46,21 +46,16 @@ noncomputable abbrev seq (tm₀ : MultiTapeTM k Symbol State₀) (tm₁ : MultiT
     MultiTapeTM k Symbol (State₀ ⊕ State₁) :=
   combine tm₀ tm₁ (handOver tm₁.q₀) (Option.map .inr) (.inl tm₀.q₀)
 
-end MultiTapeTM
-
 variable {tm₀ : MultiTapeTM k Symbol State₀} {tm₁ : MultiTapeTM k Symbol State₁}
 
-open MultiTapeTM in
 /-- **Sequential composition of transformations.** If `tm₀` transforms `d` into `d'` and `tm₁`
 transforms `d'` into `d''`, then `seq` transforms `d` into `d''`: it takes the running steps of
 `tm₀`, then the steps of `tm₁`. The times add. -/
-theorem MultiTapeNTM.TransformsWithin.seq {d d' d'' : Tapes k Symbol input} {t₀ t₁ : ℕ}
+theorem TransformsWithin.seq {d d' d'' : Tapes k Symbol input} {t₀ t₁ : ℕ}
     {S : Fin k → Finset ℤ} (h₀ : tm₀.TransformsWithin d d' t₀ S)
     (h₁ : tm₁.TransformsWithin d' d'' t₁ S) : (tm₀.seq tm₁).TransformsWithin d d'' (t₀ + t₁) S :=
   (h₀.mapRunning (combineLeftHom (handOver_some _)) rfl fun _ h => h).trans
     (h₁.map combineRightHom fun _ h => h)
-
-namespace MultiTapeTM
 
 /-- **Sequential composition of runs.** A run path of `tm₀` to a halted configuration and a run path
 of `tm₁` started where `tm₀` halted combine into a run path of `seq`: the first path up to its first
