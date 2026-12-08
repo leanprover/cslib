@@ -8,9 +8,7 @@ module
 
 public import Cslib.Foundations.Semantics.Frame.LTS
 public import Cslib.Foundations.Semantics.LTS.Bisimulation
-public import Cslib.Logics.Modal.Semantics
-
-import Cslib.Logics.Modal.Unary.Basic
+public import Cslib.Logics.Modal.Unary.Basic -- shake: keep
 
 /-! # Hennessy-Milner Logic (HML)
 

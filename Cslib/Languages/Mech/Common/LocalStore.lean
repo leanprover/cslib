@@ -8,7 +8,6 @@ module
 
 public import Cslib.Foundations.Syntax.HasSubstitution
 public import Cslib.Languages.Mech.Common.Basic
-public import Mathlib.Data.Finset.Defs
 
 /-! # Local stores -/
 

@@ -8,7 +8,6 @@ module
 
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.CallByName
 
-import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.Properties
 
 /-! # Redex Positions
 

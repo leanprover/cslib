@@ -6,7 +6,9 @@ Authors: Thomas Waring
 
 module
 
-import Mathlib.Data.Finset.Image
+public import Mathlib.Data.Finset.Image -- shake: keep
+public import Mathlib.Data.Finset.Insert -- shake: keep
+public import Mathlib.Data.Finset.SDiff -- shake: keep
 
 /-! # Membership annotations -/
 

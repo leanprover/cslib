@@ -9,7 +9,6 @@ module
 public import Cslib.Init
 public import Mathlib.Order.SetNotation
 
-import Mathlib.Data.Set.Basic
 
 /-!
 # Saturation

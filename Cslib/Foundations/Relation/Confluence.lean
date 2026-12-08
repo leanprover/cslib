@@ -6,12 +6,9 @@ Authors: Fabrizio Montesi, Thomas Waring, Chris Henson
 
 module
 
-public import Cslib.Foundations.Relation.Defs
+public import Cslib.Foundations.Relation.Termination -- shake: keep
 public import Mathlib.Data.List.TFAE
-public import Mathlib.Order.PropInstances
 
-import Cslib.Foundations.Relation.Basic
-import Cslib.Foundations.Relation.Termination
 import Mathlib.Tactic.TFAE
 
 /-! # Relations: Confluence

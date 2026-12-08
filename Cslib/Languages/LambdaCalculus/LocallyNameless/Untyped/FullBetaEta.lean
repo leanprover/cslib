@@ -6,11 +6,10 @@ Authors: Maximiliano Onofre Martínez, Yijun Leng
 
 module
 
-public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBeta
-public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullEta
+public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBetaConfluence -- shake: keep
+public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullEtaConfluence -- shake: keep
 
 import Cslib.Foundations.Relation.Attr
-import Cslib.Foundations.Relation.Basic
 
 /-! # βη-Confluence for the λ-calculus
 

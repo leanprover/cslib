@@ -6,9 +6,7 @@ Authors: Fabrizio Montesi
 
 module
 
-public import Cslib.Foundations.Relation.Defs
-
-import Mathlib.Order.Basic
+public import Cslib.Foundations.Relation.Basic -- shake: keep
 
 /-! # Relations: preservation of properties -/
 

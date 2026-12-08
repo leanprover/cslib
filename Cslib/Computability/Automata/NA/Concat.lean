@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Automata.NA.Total
 
-import Cslib.Foundations.Data.OmegaSequence.Init
 import Cslib.Foundations.Data.OmegaSequence.Temporal
 
 /-! # Concatenation of nondeterministic automata. -/

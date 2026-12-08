@@ -6,9 +6,7 @@ Authors: Fabrizio Montesi
 
 module
 
-public import Cslib.Logics.Modal.Semantics
-
-import Cslib.Logics.Modal.Unary.Basic
+public import Cslib.Logics.Modal.Unary.Basic -- shake: keep
 
 /-! # Basic Temporal Logic (BTL)
 

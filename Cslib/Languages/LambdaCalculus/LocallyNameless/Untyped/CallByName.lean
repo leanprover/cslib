@@ -9,7 +9,6 @@ module
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBeta
 
 import Cslib.Foundations.Relation.Attr
-import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.Properties
 
 /-! # Call-by-Name Evaluation -/
 

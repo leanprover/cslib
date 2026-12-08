@@ -9,7 +9,6 @@ module
 public import Cslib.Computability.Distributed.FLP.Algorithm
 public import Mathlib.Data.Set.Card
 
-import Cslib.Foundations.Data.OmegaSequence.Init
 
 /-! # Fault-tolerant consensus
 

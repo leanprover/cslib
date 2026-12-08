@@ -6,10 +6,9 @@ Authors: Ching-Tsun Chou
 
 module
 
-public import Cslib.Foundations.Data.OmegaSequence.Defs
+public import Cslib.Foundations.Data.OmegaSequence.Init -- shake: keep
 public import Mathlib.Order.Filter.AtTopBot.Defs
 
-import Cslib.Foundations.Data.OmegaSequence.Init
 import Mathlib.Order.Filter.AtTopBot.Basic
 
 /-!

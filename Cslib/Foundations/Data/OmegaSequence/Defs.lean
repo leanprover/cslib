@@ -7,8 +7,6 @@ Authors: Ching-Tsun Chou, Fabrizio Montesi
 module
 
 public import Cslib.Init
-public import Mathlib.Basic.FunLike.Basic
-public import Mathlib.Logic.Function.Iterate
 
 /-!
 # Definition of `ωSequence` and functions on infinite sequences

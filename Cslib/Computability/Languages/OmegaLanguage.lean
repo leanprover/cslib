@@ -6,12 +6,9 @@ Authors: Ching-Tsun Chou
 
 module
 
+public import Cslib.Computability.Languages.Language -- shake: keep
 public import Cslib.Foundations.Data.OmegaSequence.Flatten
 public import Cslib.Foundations.Data.OmegaSequence.Topology
-public import Mathlib.Computability.Language
-
-import Cslib.Computability.Languages.Language
-import Cslib.Foundations.Data.OmegaSequence.Init
 
 /-!
 # ωLanguage

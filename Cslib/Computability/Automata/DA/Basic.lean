@@ -11,7 +11,6 @@ public import Cslib.Computability.Automata.Acceptors.OmegaAcceptor
 public import Cslib.Foundations.Data.OmegaSequence.InfOcc
 public import Cslib.Foundations.Semantics.FLTS.Basic
 
-import Cslib.Foundations.Data.OmegaSequence.Init
 
 /-! # Deterministic Automata
 

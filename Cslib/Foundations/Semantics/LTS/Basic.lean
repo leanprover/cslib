@@ -7,8 +7,6 @@ Authors: Fabrizio Montesi
 module
 
 public import Cslib.Foundations.Relation.Defs
-public import Mathlib.Basic.Finite.Defs
-public import Mathlib.Data.Set.Subsingleton
 
 import Mathlib.Data.Set.Finite.Basic
 

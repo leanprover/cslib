@@ -5,7 +5,7 @@ Authors: Kim Morrison, Shreyas Srinivas
 -/
 module
 
-public import Cslib.Foundations.Control.Monad.Free
+public import Cslib.Algorithms.Lean.Query.FreeM -- shake: keep
 
 /-! # Arithmetic Queries and Complex Multiplication
 

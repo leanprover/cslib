@@ -6,7 +6,6 @@ Authors: Kim Morrison
 module
 
 public import Cslib.Algorithms.Lean.Query.Arith.Defs
-public import Cslib.Algorithms.Lean.Query.FreeM
 
 import Mathlib.Tactic.Ring.RingNF
 

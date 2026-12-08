@@ -7,7 +7,6 @@ Authors: Jesse Alama
 module
 
 public import Cslib.Init
-public import Mathlib.Data.Fintype.Defs
 
 import Mathlib.Tactic.DeriveFintype
 

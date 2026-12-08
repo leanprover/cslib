@@ -7,7 +7,6 @@ Authors: Ching-Tsun Chou
 module
 
 public import Cslib.Foundations.Relation.Defs
-public import Mathlib.Basic.Finite.Defs
 
 /-! # Consistency specifications
 

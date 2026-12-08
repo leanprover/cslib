@@ -6,7 +6,7 @@ Authors: Fabrizio Montesi, Thomas Waring, Chris Henson
 
 module
 
-public import Cslib.Foundations.Relation.Defs
+public import Cslib.Foundations.Relation.Basic -- shake: keep
 
 import Mathlib.Order.WellFounded
 

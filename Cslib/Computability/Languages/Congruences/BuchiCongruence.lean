@@ -10,9 +10,7 @@ public import Cslib.Computability.Automata.NA.Pair
 public import Cslib.Computability.Languages.Congruences.Basic
 public import Cslib.Foundations.Data.Set.Saturation
 
-import Cslib.Computability.Languages.Language
 import Cslib.Foundations.Combinatorics.InfiniteGraphRamsey
-import Cslib.Foundations.Data.OmegaSequence.Init
 
 /-!
 # Buchi Congruence

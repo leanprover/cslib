@@ -9,7 +9,6 @@ module
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.Congruence
 
 import Cslib.Foundations.Relation.Attr
-import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.Properties
 
 /-! # η-reduction for the λ-calculus -/
 

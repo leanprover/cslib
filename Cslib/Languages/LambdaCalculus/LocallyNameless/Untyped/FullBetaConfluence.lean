@@ -6,12 +6,10 @@ Authors: Chris Henson
 
 module
 
-public import Cslib.Foundations.Relation.Defs
+public import Cslib.Foundations.Relation.Confluence -- shake: keep
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBeta
 
 import Cslib.Foundations.Relation.Attr
-import Cslib.Foundations.Relation.Confluence
-import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.Properties
 
 /-! # β-confluence for the λ-calculus -/
 

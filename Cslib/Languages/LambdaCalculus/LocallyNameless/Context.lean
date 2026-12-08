@@ -7,7 +7,6 @@ Authors: Chris Henson
 module
 
 public import Cslib.Foundations.Syntax.HasWellFormed
-public import Mathlib.Data.Finset.Dedup
 public import Mathlib.Data.List.Sigma
 
 /-! # λ-calculus

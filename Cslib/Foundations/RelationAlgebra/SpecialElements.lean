@@ -9,7 +9,6 @@ module
 public import Cslib.Foundations.Data.SetRel
 public import Cslib.Foundations.Relation.Defs
 public import Cslib.Foundations.RelationAlgebra.Basic
-public import Mathlib.Order.FixedPoints
 
 /-! # Element properties for relation algebras
 

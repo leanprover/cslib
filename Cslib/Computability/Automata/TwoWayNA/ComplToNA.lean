@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Automata.TwoWayNA.Basic
 
-import Cslib.Foundations.Data.OmegaSequence.Init
 import Cslib.Foundations.Semantics.LTS.Relation
 
 /-! # A finite acceptor for the complement of the language of a two-way automaton

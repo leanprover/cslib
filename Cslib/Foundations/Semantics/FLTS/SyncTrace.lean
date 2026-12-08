@@ -7,7 +7,6 @@ Authors: Fabrizio Montesi
 module
 
 public import Cslib.Foundations.Semantics.FLTS.Basic
-public import Mathlib.Basic.Finite.Defs
 
 import Mathlib.SetTheory.Cardinal.Finite
 

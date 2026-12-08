@@ -8,10 +8,8 @@ module
 
 public meta import Mathlib.Tactic.ToDual
 public import Cslib.Init
-public import Mathlib.Logic.Relation
 
 import Cslib.Foundations.Relation.Attr
-import Mathlib.Util.Notation3
 
 /-!
 # SKI Combinatory Logic
