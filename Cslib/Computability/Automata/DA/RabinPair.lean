@@ -26,8 +26,10 @@ variable {State Symbol : Type*}
 
 /-- Deterministic Rabin automaton with a single pair of accept/reject states. -/
 structure RabinPair (State Symbol : Type*) extends DA State Symbol where
-  /-- The single pair of accept/reject states. -/
-  pair : Set State × Set State
+  /-- The set of accepting states. -/
+  accept : Set State
+  /-- The set of rejecting states. -/
+  reject : Set State
 
 namespace RabinPair
 
@@ -35,20 +37,18 @@ namespace RabinPair
 @[simp, scoped grind =]
 instance : ωAcceptor (RabinPair State Symbol) Symbol where
   Accepts (da : RabinPair State Symbol) (xs : ωSequence Symbol) :=
-    let ⟨acc, rej⟩ := da.pair
-    (∃ᶠ k in atTop, da.run xs k ∈ acc) ∧
-    (∀ᶠ k in atTop, da.run xs k ∉ rej)
+    (∃ᶠ k in atTop, da.run xs k ∈ da.accept) ∧
+    (∀ᶠ k in atTop, da.run xs k ∉ da.reject)
 
 /-- Converting a Rabin automaton with a single pair of accept/reject states to a Büchi automaton
 accepting the same language.  The idea is to nondeterministically guess when the reject states
 will stop appearing and record that guess in the `.snd` boolean component of the state. The
 `.fst` component of the state follows the state transitions of the original Rabin automaton. -/
 def toBuchiNA (da : DA.RabinPair State Symbol) : NA.Buchi (State × Bool) Symbol :=
-  let ⟨acc, rej⟩ := da.pair
   { Tr s a t := t.fst = da.tr s.fst a ∧
-      (s.snd = true → t.snd = true) ∧ (t.snd = true → t.fst ∉ rej)
-    start := {s | s.fst = da.start ∧ (s.snd = true → s.fst ∉ rej)}
-    accept := {s | s.snd = true ∧ s.fst ∈ acc} }
+      (s.snd = true → t.snd = true) ∧ (t.snd = true → t.fst ∉ da.reject)
+    start := {s | s.fst = da.start ∧ (s.snd = true → s.fst ∉ da.reject)}
+    accept := {s | s.snd = true ∧ s.fst ∈ da.accept} }
 
 lemma toBuchiNA_run_fst {da : DA.RabinPair State Symbol} {as : ωSequence Symbol}
     {ss : ωSequence (State × Bool)} (hrun : da.toBuchiNA.Run as ss) (k : ℕ) :
@@ -59,7 +59,7 @@ lemma toBuchiNA_run_fst {da : DA.RabinPair State Symbol} {as : ωSequence Symbol
 
 lemma toBuchiNA_fst_notMem_pair_snd {da : DA.RabinPair State Symbol} {as : ωSequence Symbol}
     {ss : ωSequence (State × Bool)} (hrun : da.toBuchiNA.Run as ss) {k : ℕ}
-    (hk : (ss k).snd = true) : (ss k).fst ∉ da.pair.snd := by
+    (hk : (ss k).snd = true) : (ss k).fst ∉ da.reject := by
   cases k with
   | zero => exact hrun.start.right hk
   | succ k => exact (hrun.trans k).right.right hk
@@ -102,7 +102,7 @@ namespace Rabin
 /-- The language accepted by a deterministic Rabin automaton is the union of the languages
 accepted by the single-pair Rabin automata derived from its pairs of accept/reject states. -/
 theorem rabin_language_eq_iSup_rabinPair (da : DA.Rabin State Symbol) :
-    language da = ⨆ p ∈ da.pairs, language (DA.RabinPair.mk da.toDA p) := by
+    language da = ⨆ p ∈ da.pairs, language (DA.RabinPair.mk da.toDA p.fst p.snd) := by
   ext xs
   simp_rw [← ωLanguage.mem_def, ωLanguage.mem_iSup, mem_language, Accepts, bex_def]
 
