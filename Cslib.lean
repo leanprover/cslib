@@ -44,6 +44,7 @@ public import Cslib.Computability.Automata.NA.Pair
 public import Cslib.Computability.Automata.NA.Preimage
 public import Cslib.Computability.Automata.NA.Prod
 public import Cslib.Computability.Automata.NA.Reverse
+public import Cslib.Computability.Automata.NA.SafraConstruction.DeepLeft
 public import Cslib.Computability.Automata.NA.Sum
 public import Cslib.Computability.Automata.NA.ToDA
 public import Cslib.Computability.Automata.NA.ToEpsilonNA
@@ -175,6 +176,7 @@ public import Cslib.Foundations.Data.Finset.Involution
 public import Cslib.Foundations.Data.HasFresh
 public import Cslib.Foundations.Data.HasTrue
 public import Cslib.Foundations.Data.List.IsChainFromTo
+public import Cslib.Foundations.Data.List.Miscellaneous
 public import Cslib.Foundations.Data.Nat.Asymptotics
 public import Cslib.Foundations.Data.Nat.Factorial
 public import Cslib.Foundations.Data.Nat.PolynomialBound
