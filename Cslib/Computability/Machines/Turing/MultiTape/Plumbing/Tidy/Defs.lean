@@ -16,7 +16,7 @@ to their initial position.
 This means tidy computations can easily be iterated and when applied to a subset of work tapes,
 a combinator can run a tidy machine as a subroutine and rely on nothing but the word it emits.
 
-A tidy computation is a `Turing.MultiTapeNTM.TransformsWithin` from the initial tapes to the same
+A tidy computation is a `Turing.MultiTapeTM.TransformsWithin` from the initial tapes to the same
 tapes with the output, within cells that respect the space bound. The three notions below add
 tidiness to `Turing.MultiTapeTM.ComputesInTimeAndSpace`,
 `Turing.MultiTapeTM.ComputesFunInTimeAndSpace` and `Turing.MultiTapeTM.ComputableInTimeAndSpace`.

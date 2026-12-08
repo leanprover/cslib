@@ -21,7 +21,7 @@ Tapes are described by *equalities*: `Tapes.words input ws out` are the tapes wh
 holds exactly the word `ws i` (contents `tapeOfList (ws i)`, head at the start), with the input
 head at the start of the input and output `out`. A specification
 `TransformsTapes tm P Q t S` says: started on word-holding tapes satisfying `P`, the machine
-transforms them (`Turing.MultiTapeNTM.TransformsWithin`) into the *normal form*
+transforms them (`Turing.MultiTapeTM.TransformsWithin`) into the *normal form*
 `Tapes.words input ws' (out ++ emitted)` (every head reset to its initial position, tapes blank
 outside their words, the word `emitted` appended to the output it was handed), with the new words
 related to the old ones by `Q`, in at most `t` steps and with its heads within the cells `S`.

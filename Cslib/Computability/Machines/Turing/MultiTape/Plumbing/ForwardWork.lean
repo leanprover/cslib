@@ -22,7 +22,7 @@ and the head stays within the cells `p, …, l`.
 
 This is a one-tape machine; to move the head of tape `i` of a `k`-tape machine to the end of its
 word, place it there with `Turing.MultiTapeTM.tapeEmb` and transport its run with
-`Turing.MultiTapeNTM.TransformsWithin.extendTapes`. The input head, the output and every other
+`Turing.MultiTapeTM.TransformsWithin.extendTapes`. The input head, the output and every other
 tape are then untouched by construction.
 
 ## Main results
