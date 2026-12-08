@@ -67,11 +67,11 @@ lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Pr
     ∃ w' e, Q input w w' e ∧ (repeatUntilBlank i tm).RunsWithin
       ((Tapes.words input w out).cfg (some (.inl tm.q₀)))
       ((Tapes.words input w' (out ++ e)).cfg (if w' i = [] then none else some (.inl tm.q₀)))
-      (t + 1) S := by
+      (t + 1) {c | ∀ i, c.workTapePos i ∈ S i} := by
   obtain ⟨w', e, hQ, h⟩ := h input w out hP
   -- reading tape `i` moves no head
   exact ⟨w', e, hQ, (h.mapRunning (combineLeftHom (handOver_some _)) rfl fun _ h => h).trans
-    (.single (step_iff.mpr (step_check w' (out ++ e))) h.last_mem h.last_mem)⟩
+    (.single (mem_stepRel_iff.mpr (step_check w' (out ++ e))) h.last_mem h.last_mem)⟩
 
 end RepeatUntilBlank
 
@@ -105,7 +105,8 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
   -- back to `tm`'s initial state, with `P n` holding
   have hrec : ∀ n ≤ rounds, ∃ (wsn : Fin k → List Symbol) (acc : List Symbol),
       (repeatUntilBlank i tm).RunsWithin ((Tapes.words input ws out).cfg (some (.inl tm.q₀)))
-        ((Tapes.words input wsn (out ++ acc)).cfg (some (.inl tm.q₀))) (n * (t + 1)) S ∧
+        ((Tapes.words input wsn (out ++ acc)).cfg (some (.inl tm.q₀))) (n * (t + 1))
+        {c | ∀ i, c.workTapePos i ∈ S i} ∧
       P n input wsn acc := by
     intro n hn
     induction n with
@@ -119,6 +120,6 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
   obtain ⟨wsLast, acc, hrun, hPlast⟩ := hrec rounds le_rfl
   obtain ⟨ws', e, hQ, hlast⟩ := exists_round (hstop acc) (out ++ acc) hPlast
   rw [ite_eq_left hQ.2, List.append_assoc] at hlast
-  exact ⟨ws', acc ++ e, hQ.1, (hrun.trans hlast).mono (by lia) fun _ => subset_rfl⟩
+  exact ⟨ws', acc ++ e, hQ.1, (hrun.trans hlast).mono (by lia) subset_rfl⟩
 
 end Turing.MultiTapeTM

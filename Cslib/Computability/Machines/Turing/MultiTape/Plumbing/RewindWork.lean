@@ -7,7 +7,7 @@ Authors: Christian Reitwiessner, Samuel Schlesinger, Aviv Bar Natan
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.WordsCfg
-public import Cslib.Computability.Machines.Turing.MultiTape.RunsWithin
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithin
 public import Cslib.Computability.Machines.Turing.MultiTape.TapeLemmas
 
 /-!
@@ -96,21 +96,22 @@ lemma runsWithin_scan {l : ℕ} {t' : ℤ → Option Symbol}
     (ht : ∀ z : ℤ, 0 ≤ z → z < l → t z ≠ none) (h0 : t (-1) = none)
     (ht' : ∀ z, t' z = if 0 ≤ z ∧ z < l then write.getD (t z) else t z) :
     (rewindWork Symbol write).RunsWithin ⟨some .scan, ip, fun _ => t, fun _ => (l : ℤ) - 1, out⟩
-      ⟨none, ip, fun _ => t', fun _ => 0, out⟩ (l + 1) fun _ => Finset.Icc (-1) (l : ℤ) := by
+      ⟨none, ip, fun _ => t', fun _ => 0, out⟩ (l + 1)
+      {c | ∀ i, c.workTapePos i ∈ Finset.Icc (-1) (l : ℤ)} := by
   induction l generalizing t with
   | zero =>
     obtain rfl : t' = t := funext fun z => by simpa [show ¬(0 ≤ z ∧ z < 0) by omega] using ht' z
-    refine .single (step_iff.mpr ?_) (by simp) (by simp)
+    refine .single (mem_stepRel_iff.mpr ?_) (by simp) (by simp)
     rw [step_scan_none (by simpa using h0)]
     simp
   | succ l ih =>
     obtain ⟨s, hs⟩ := Option.ne_none_iff_exists'.mp (ht l (by lia) (by push_cast; lia))
     have hne (z : ℤ) (hz : z < l) : write.elim t (Function.update t l) z = t z := by
       cases write <;> simp [Function.update_of_ne hz.ne]
-    refine .head (step_iff.mpr ?_) (by simp) <|
+    refine .head (mem_stepRel_iff.mpr ?_) (by simp) <|
       (ih (fun z hz hzl => hne z hzl ▸ ht z hz (by push_cast; lia)) ((hne _ (by lia)).trans h0)
         fun z => by rw [ht' z]; (cases write <;> simp [Function.update_apply]); grind).mono le_rfl
-          fun _ => Finset.Icc_subset_Icc_right (by simp)
+          fun _ hc i => Finset.Icc_subset_Icc_right (by simp) (hc i)
     rw [show ((l + 1 : ℕ) : ℤ) - 1 = l by omega]
     exact step_scan_some hs
 
@@ -128,7 +129,7 @@ public theorem transformsWithin_rewindWork (write : Option (Option Symbol))
     (ht' : ∀ z, t' z = if 0 ≤ z ∧ z < p then write.getD (tapeOfList w z) else tapeOfList w z) :
     (rewindWork Symbol write).TransformsWithin ⟨ip, fun _ => tapeOfList w, fun _ => p, out⟩
       ⟨ip, fun _ => t', fun _ => 0, out⟩ (p + 2) fun _ => Finset.Icc (-1) (p : ℤ) :=
-  .head (step_iff.mpr step_start) (by simp) <| runsWithin_scan (t := tapeOfList w)
+  .head (mem_stepRel_iff.mpr step_start) (by simp) <| runsWithin_scan (t := tapeOfList w)
     (fun z hz hzp => mt (tapeOfList_eq_none_iff w z).mp (by lia))
     ((tapeOfList_eq_none_iff w _).mpr (.inl (by lia))) ht'
 
