@@ -54,7 +54,7 @@ theorem LeftOf.of_append_cons {a b : α} (x y z : List α) (hab : a < b) :
   ⟨Lex.append_left _ (Lex.rel hab) x, by grind [prefix_append_right_inj]⟩
 
 /-- If `x` is to the left of `y`, then `y` is not a prefix of `x`. -/
-theorem LeftOf.not_prefix (hlo : LeftOf x y) : ¬ y <+: x := by
+theorem LeftOf.right_not_prefix (hlo : LeftOf x y) : ¬ y <+: x := by
   rintro ⟨r, rfl⟩
   exact lt_irrefl (y ++ r) (Lex.append_right _ r hlo.lt)
 
@@ -85,12 +85,11 @@ theorem LeftOf.right_has_prefix (hlo : LeftOf x y) (hp : z <+: y) :
     z <+: x ∨ LeftOf x z := by
   obtain ⟨r, hr⟩ := hp
   obtain ⟨u, a, b, x', y', hab, rfl, rfl⟩ := hlo.proper_prefix
-  rcases append_eq_append_iff.mp hr with ⟨v, rfl, -⟩ | ⟨v, rfl, hv⟩
+  rcases append_eq_append_iff.mp hr with ⟨v, rfl, -⟩ | ⟨_ | ⟨c, v⟩, rfl, hv⟩
   · exact Or.inl ((prefix_append z v).trans (prefix_append _ _))
-  · rcases v with _ | ⟨c, v⟩
-    · exact Or.inl (by simp)
-    · obtain ⟨rfl, -⟩ := cons_eq_cons.mp hv
-      exact Or.inr (LeftOf.of_append_cons u x' v hab)
+  · exact Or.inl (by simp)
+  · obtain ⟨rfl, -⟩ := cons_eq_cons.mp hv
+    exact Or.inr (LeftOf.of_append_cons u x' v hab)
 
 /-- When `x` is to the left of `y`, `x` is also to the left of any extension `z` of `y`. -/
 theorem LeftOf.right_is_prefix_leftOf (hlo : LeftOf x y) (hp : y <+: z) : LeftOf x z := by
@@ -139,7 +138,7 @@ theorem deepLeft_total (x y : List α) :
   grind [DeepLeft, LeftOf]
 
 /-- `DeepLeft` is reflexive. -/
-theorem deepLeft_refl (p : List α) : DeepLeft p p := by
+@[refl] theorem deepLeft_refl (p : List α) : DeepLeft p p := by
   grind [DeepLeft, LeftOf]
 
 /-- `DeepLeft` is antisymmetric. -/
@@ -217,12 +216,9 @@ theorem prefix_deepLeft_has_prefix (hz : x <+: y) (h : DeepLeft y z)
     (hy : w <+: z) (hl : x.length = w.length) : DeepLeft x w := by
   rcases prefix_deepLeft hz h with h | h | ⟨hlt, hnp⟩
   · rw [(prefix_of_prefix_length_le h hy hl.le).eq_of_length hl]
-    exact deepLeft_refl w
   · rw [(hy.trans h).eq_of_length hl.symm]
-    exact deepLeft_refl x
   · rcases LeftOf.right_has_prefix ⟨hlt, hnp⟩ hy with h | h
     · rw [h.eq_of_length hl.symm]
-      exact deepLeft_refl x
     · exact Or.inr h
 
 end List
