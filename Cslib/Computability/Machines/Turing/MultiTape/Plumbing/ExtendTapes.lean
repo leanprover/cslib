@@ -193,7 +193,8 @@ public theorem MultiTapeNTM.TransformsWithin.extendTapes {tm : MultiTapeTM k Sym
     (hD : ∀ l ∉ Set.range e, D'.workTapes l = D.workTapes l ∧ D'.workTapePos l = D.workTapePos l)
     (hT : ∀ l ∉ Set.range e, D.workTapePos l ∈ T l) :
     (tm.extendTapes e).TransformsWithin D D' t T := by
-  have h' := h.map (embedHom tm e D.workTapes D.workTapePos) (S' := T) fun _ hc l =>
+  have h' := h.map (embedHom tm e D.workTapes D.workTapePos)
+    (u := {c | ∀ l, c.workTapePos l ∈ T l}) fun _ hc l =>
     (em (l ∈ Set.range e)).elim (fun ⟨j, hj⟩ => hj ▸ by simpa using hc j)
       fun hl => by simpa [hl] using hT l hl
   rwa [embedHom_apply, embedHom_apply, embed_restrict e D' _ hD,
