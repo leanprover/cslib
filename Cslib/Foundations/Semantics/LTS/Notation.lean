@@ -6,7 +6,7 @@ Authors: Fabrizio Montesi, Chris Henson
 
 module
 
-public import Cslib.Foundations.Semantics.LTS.Relation
+public import Cslib.Foundations.Semantics.LTS.Relation -- shake: keep
 
 /-!
 # Notations about LTS
