@@ -12,6 +12,7 @@ public import Cslib.Foundations.Data.Set.Saturation
 public import Mathlib.Computability.DFA
 
 import Cslib.Computability.Automata.DA.Buchi
+import Cslib.Computability.Automata.DA.RabinPair
 import Cslib.Computability.Automata.DA.ToNA
 import Cslib.Computability.Automata.NA.BuchiEquiv
 import Cslib.Computability.Automata.NA.BuchiInter
@@ -263,6 +264,14 @@ theorem IsRegular.compl {Symbol : Type} [Inhabited Symbol] {p : ωLanguage Symbo
   apply IsRegular.fin_cover_saturates_compl h_sat h_cov
   have := Language.IsRegular.congr_fin_index (c := na.BuchiCongruence)
   grind [buchiFamily, IsRegular.hmul, IsRegular.omegaPow]
+
+/-- The ω-language accepted by a finite-state deterministic Rabin automaton is ω-regular. -/
+theorem IsRegular.of_da_rabin {State : Type} [Finite State] (da : DA.Rabin State Symbol) :
+    (language da).IsRegular := by
+  rw [DA.Rabin.rabin_language_eq_iSup_rabinPair]
+  refine IsRegular.iSup fun pr _ => ?_
+  rw [← DA.RabinPair.toBuchiNA_language_eq]
+  exact ⟨State × Bool, inferInstance, _, rfl⟩
 
 /-- McNaughton's Theorem. -/
 proof_wanted IsRegular.iff_da_muller {p : ωLanguage Symbol} :
