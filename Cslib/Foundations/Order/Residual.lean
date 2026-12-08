@@ -18,7 +18,7 @@ complete lattice, the existence of a left (resp. right) residual is equivalent t
 law for `(a * ·)` (resp `(· * a)`) over arbitrary joins --- such structures are called *quantales*
 and appear in point-free topology, logic and computer science.
 
-This file will become obselete if
+This file will become obsolete if
 [Mathlib PR #46713](https://github.com/leanprover-community/mathlib4/pull/46713) is merged.
 
 ## Main definitions
