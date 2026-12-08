@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Automata.NA.Basic
 
-
 /-! # Sum of nondeterministic automata. -/
 
 @[expose] public section

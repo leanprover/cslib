@@ -9,7 +9,6 @@ module
 public import Cslib.Languages.CombinatoryLogic.Confluence -- shake: keep
 public import Cslib.Languages.CombinatoryLogic.Recursion
 
-
 /-!
 # Evaluation results
 

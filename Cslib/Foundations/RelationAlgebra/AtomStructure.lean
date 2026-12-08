@@ -9,7 +9,6 @@ module
 public import Cslib.Foundations.RelationAlgebra.Hom
 public import Cslib.Foundations.RelationAlgebra.SpecialElements
 
-
 /-!
 # Atom structures
 

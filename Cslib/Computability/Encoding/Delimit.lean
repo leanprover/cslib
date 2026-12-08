@@ -8,7 +8,6 @@ module
 
 public import Cslib.Init
 
-
 /-!
 # Delimited Boolean words
 

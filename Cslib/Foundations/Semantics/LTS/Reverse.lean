@@ -8,7 +8,6 @@ module
 
 public import Cslib.Foundations.Semantics.LTS.Execution
 
-
 /-!
 # Reverse operation for LTS
 

@@ -11,7 +11,6 @@ public import Cslib.Computability.Automata.Acceptors.OmegaAcceptor
 public import Cslib.Foundations.Data.OmegaSequence.InfOcc
 public import Cslib.Foundations.Semantics.FLTS.Basic
 
-
 /-! # Deterministic Automata
 
 A Deterministic Automaton (`DA`) is an automaton defined by a transition function equipped with an

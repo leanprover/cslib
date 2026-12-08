@@ -10,7 +10,6 @@ public import Cslib.Languages.LambdaCalculus.LocallyNameless.Stlc.Basic
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.MultiSubst
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.StrongNorm
 
-
 /-! Strong normalization (termination) for full beta-reduction of simply typed lambda calculus. -/
 
 @[expose] public section

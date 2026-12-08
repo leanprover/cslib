@@ -8,7 +8,6 @@ module
 
 public import Cslib.Init
 
-
 /-!
 # Huntington's axioms for Boolean Algebras
 

@@ -9,7 +9,6 @@ module
 public import Cslib.Foundations.Data.OmegaSequence.Flatten
 public import Cslib.Foundations.Semantics.LTS.Execution
 
-
 /-!
 # Infinite executions of LTS
 -/

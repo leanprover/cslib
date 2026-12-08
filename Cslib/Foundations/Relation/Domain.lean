@@ -8,7 +8,6 @@ module
 
 public import Cslib.Foundations.Relation.Defs
 
-
 /-! # Relations: Domain and Codomain
 
 This module proves basic properties of the domain and codomain of relations.

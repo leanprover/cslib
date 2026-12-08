@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Automata.NA.Basic
 
-
 /-!
 # An ω-regular language that is not accepted by any deterministic Buchi automaton
 

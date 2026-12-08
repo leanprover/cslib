@@ -8,7 +8,6 @@ module
 
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBetaEta
 
-
 /-! # βη-Confluence for the λ-calculus
 
 ## Reference

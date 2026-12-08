@@ -9,7 +9,6 @@ module
 public import Cslib.Foundations.Semantics.FLTS.Basic
 public import Cslib.Foundations.Semantics.LTS.OmegaExecution
 
-
 /-!
 # Total LTS
 

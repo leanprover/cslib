@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Automata.NA.Basic
 
-
 /-! # Equivalence of nondeterministic Buchi automata (NBAs). -/
 
 @[expose] public section
