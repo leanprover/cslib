@@ -7,6 +7,7 @@ Authors: John Jennings, Bolton Bailey
 module
 
 public import Cslib.Init
+public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset

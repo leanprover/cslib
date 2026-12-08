@@ -13,6 +13,7 @@ import Cslib.Computability.Circuit.Finite
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.Perm
+import Mathlib.Tactic.Positivity.Basic
 
 /-!
 # Counting functions computed by finite circuits

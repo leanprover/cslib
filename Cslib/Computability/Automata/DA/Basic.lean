@@ -20,12 +20,15 @@ initial state.
 
 Automata with different accepting conditions are then defined as extensions of `DA`.
 These include, for example, a generalised version of DFA as found in the literature (without
-finiteness assumptions), deterministic Buchi automata, and deterministic Muller automata.
+finiteness assumptions), deterministic Buchi automata, deterministic Muller automata, and
+deterministic Rabin automata.
 
 ## References
 
-* [J. E. Hopcroft, R. Motwani, J. D. Ullman,
-  *Introduction to Automata Theory, Languages, and Computation*][Hopcroft2006]
+* [Hopcroft2006] J. E. Hopcroft, R. Motwani, J. D. Ullman,
+  *Introduction to Automata Theory, Languages, and Computation*
+
+* [Thomas1990] W. Thomas, Automata on Infinite Objects
 -/
 
 @[expose] public section
@@ -70,6 +73,11 @@ theorem mtr_extract_eq_run {da : DA State Symbol} {xs : ωSequence Symbol} {n : 
   induction n
   case zero => rfl
   case succ n h_ind => grind
+
+theorem mtr_run_extract_eq_run {da : DA State Symbol} {xs : ωSequence Symbol} {m n : ℕ}
+    (h : m ≤ n) : da.mtr (da.run xs m) (xs.extract m n) = da.run xs n := by
+  rw [← mtr_extract_eq_run, ← FLTS.mtr_append_eq,
+    append_extract_extract (Nat.zero_le m) h, mtr_extract_eq_run]
 
 /-- A deterministic automaton that accepts finite strings (lists of symbols). -/
 structure FinAcc (State Symbol : Type*) extends DA State Symbol where
@@ -119,6 +127,25 @@ instance : ωAcceptor (Muller State Symbol) Symbol where
     (a.run xs).infOcc ∈ a.accept
 
 end Muller
+
+/-- Deterministic Rabin automaton. -/
+structure Rabin (State Symbol : Type*) extends DA State Symbol where
+  /-- The set of (accepting states, rejecting states) pairs. -/
+  pairs : Set (Set State × Set State)
+
+namespace Rabin
+
+/-- An infinite run is accepting iff there exists an (`accept`, `reject`) pair such that
+the states in `accept` appear infinitely often and the states in `reject` cease to appear
+from some point onward. -/
+@[simp, scoped grind =]
+instance : ωAcceptor (Rabin State Symbol) Symbol where
+  Accepts (a : Rabin State Symbol) (xs : ωSequence Symbol) :=
+    ∃ p ∈ a.pairs, let ⟨accept, reject⟩ := p
+      (∃ᶠ k in atTop, a.run xs k ∈ accept) ∧
+      (∀ᶠ k in atTop, a.run xs k ∉ reject)
+
+end Rabin
 
 end DA
 

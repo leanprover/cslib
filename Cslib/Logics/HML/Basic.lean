@@ -37,6 +37,8 @@ satisfy `a`.
 coincides with the notion of satisfiability.
 - `not_theoryEq_satisfies`: if two states have different theories, then there exists a
 distinguishing proposition that one state satisfies and the other does not.
+- `isBisimulation_satisfies_iff`, `bisimilarity_satisfies_iff`: HML satisfaction is invariant under
+bisimulation.
 - `theoryEq_eq_bisimilarity`: two states have the same theory iff they are bisimilar
 (see `Bisimilarity`).
 
@@ -167,19 +169,65 @@ theorem theoryEq_isBisimulation
       Satisfies.dynDiamond_iff_exists.mp (theoryEq_satisfies h.symm hs2_diamond)
     grind [propositions_complete dist_formula ⟨s1'', htr1⟩]
 
-/-- If two states are in a bisimulation, one satisfies a proposition iff the other does. -/
-lemma bisimulation_satisfies {hrb : m.lts.IsHomBisimulation r}
-    (hv : ∀ {s1 s2}, r s1 s2 → ∀ p, m.v s1 p ↔ m.v s2 p) (hr : r s1 s2)
-    (φ : HML.Proposition Label Atom) : ⇓HML[m,s1 ⊨ φ] ↔ ⇓HML[m,s2 ⊨ φ] := by
-  induction φ generalizing s1 s2 with
+/-! ## Bisimulation invariance
+
+HML is invariant under bisimulation, in the sense that states related by a bisimulation `r` satisfy
+the same propositions under all models whose valuations agree on states related by `r` (see
+`isBisimulation_satisfies_iff`). -/
+
+section Invariance
+
+variable {State₁ State₂ : Type*} {m₁ : HML.Model State₁ Label Atom}
+  {m₂ : HML.Model State₂ Label Atom} {r : State₁ → State₂ → Prop} {s₁ : State₁} {s₂ : State₂}
+
+/-- If two states are related by a bisimulation `r` between the LTSs of two models, and the
+valuations of the models agree at all pairs of states related by `r`, then the two states satisfy
+the same propositions. -/
+theorem isBisimulation_satisfies_iff (hrb : m₁.lts.IsBisimulation m₂.lts r)
+    (hv : ∀ {s₁ s₂}, r s₁ s₂ → ∀ p, m₁.v s₁ p ↔ m₂.v s₂ p) (hr : r s₁ s₂)
+    (φ : HML.Proposition Label Atom) : ⇓HML[m₁,s₁ ⊨ φ] ↔ ⇓HML[m₂,s₂ ⊨ φ] := by
+  induction φ generalizing s₁ s₂ with
   | triangle =>
-    rw [Proposition.triangle_def, Proposition.unary_triangle_eq_dynDiamond]
-    grind only [IsBisimulation, Satisfies.hml_dynDiamond_iff_exists]
+    -- grind is slow without the `only` here
+    grind only [IsBisimulation, Satisfies.hml_dynDiamond_iff_exists, Proposition.triangle_def,
+      Proposition.unary_triangle_eq_dynDiamond]
   | _ => grind
 
+/-- States related by a bisimulation `r`, whose valuations agree at all pairs related by `r`, have
+the same theory. -/
+theorem isBisimulation_theory_eq (hrb : m₁.lts.IsBisimulation m₂.lts r)
+    (hv : ∀ {s₁ s₂}, r s₁ s₂ → ∀ p, m₁.v s₁ p ↔ m₂.v s₂ p) (hr : r s₁ s₂) :
+    theory m₁.toModal s₁ = theory m₂.toModal s₂ := by
+  ext φ
+  exact isBisimulation_satisfies_iff hrb hv hr φ
+
+/-- Bisimilar states satisfy the same propositions, provided that the valuations agree at all pairs
+of bisimilar states. -/
+theorem bisimilarity_satisfies_iff (h : s₁ ~[m₁.lts,m₂.lts] s₂) (φ : HML.Proposition Label Atom)
+    (hv : ∀ {s₁ s₂}, s₁ ~[m₁.lts,m₂.lts] s₂ → ∀ p, m₁.v s₁ p ↔ m₂.v s₂ p := by grind) :
+    ⇓HML[m₁,s₁ ⊨ φ] ↔ ⇓HML[m₂,s₂ ⊨ φ] :=
+  isBisimulation_satisfies_iff (Bisimilarity.isBisimulation _ _) hv h φ
+
+/-- Bisimilar states have the same theory, provided that the valuations agree at all pairs of
+bisimilar states. -/
+theorem bisimilarity_theory_eq (h : s₁ ~[m₁.lts,m₂.lts] s₂)
+    (hv : ∀ {s₁ s₂}, s₁ ~[m₁.lts,m₂.lts] s₂ → ∀ p, m₁.v s₁ p ↔ m₂.v s₂ p := by grind) :
+    theory m₁.toModal s₁ = theory m₂.toModal s₂ :=
+  isBisimulation_theory_eq (Bisimilarity.isBisimulation _ _) hv h
+
+end Invariance
+
+/-- The homogeneous special case of `isBisimulation_satisfies_iff`. -/
+lemma bisimulation_satisfies {hrb : m.lts.IsHomBisimulation r}
+    (hv : ∀ {s1 s2}, r s1 s2 → ∀ p, m.v s1 p ↔ m.v s2 p) (hr : r s1 s2)
+    (φ : HML.Proposition Label Atom) : ⇓HML[m,s1 ⊨ φ] ↔ ⇓HML[m,s2 ⊨ φ] :=
+  isBisimulation_satisfies_iff hrb hv hr φ
+
+/-- The homogeneous special case of `isBisimulation_theory_eq`. -/
 lemma bisimulation_theoryEq {hrb : m.lts.IsHomBisimulation r}
     (hv : ∀ {s1 s2}, r s1 s2 → ∀ p, m.v s1 p ↔ m.v s2 p) (hr : r s1 s2) :
-    TheoryEq m.toModal s1 s2 := by grind [bisimulation_satisfies]
+    TheoryEq m.toModal s1 s2 :=
+  isBisimulation_theory_eq hrb hv hr
 
 /-- Theory equivalence and bisimilarity coincide for image-finite LTSs. -/
 theorem theoryEq_eq_bisimilarity

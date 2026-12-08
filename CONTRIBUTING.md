@@ -6,6 +6,7 @@
 - [Principles and Coding Style](#principles-and-coding-style)
 - [Continuous Integration](#continuous-integration)
   - [Pull Request Titles](#pull-request-titles)
+  - [Pull Request Labels](#pull-request-labels)
   - [Testing](#testing)
   - [Linting](#linting)
   - [Imports](#imports)
@@ -78,6 +79,11 @@ Contribute adaptations in `downstream-lean4` and review the exported PRs in CSLi
 It is required that pull request titles begin with one of the following categories followed by a
 colon: `feat`, `fix`, `doc`, `style`, `refactor`, `test`, `chore`, `perf`. These may optionally be followed by a
 parenthetical containing what area of the library the PR is working on.
+
+## Pull Request Labels
+
+Anyone can add a label to a PR by commenting. For instance, writing `awaiting-author` on its own line
+will add this label, or `-awaiting-author` will remove it. Any of [these labels](/.github/workflows/labels-from-comment.yml) are supported.
 
 ## Testing
 
