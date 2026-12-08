@@ -38,6 +38,8 @@ requires every path of at least `t` steps to end in a halted configuration.
 * `MultiTapeNTM`: the machine, an initial state and a transition relation
 * `Step`: the one-step relation on configurations
 * `RunPath`: finite relation series of steps
+* `RunsWithin`: a run between two configurations through given configurations, as
+  `SetRel.ReachesWithin` of the step relation
 * `ComputationPath`: a run path starting at the initial configuration
 * `Adapter`, `Follows`: a machine follows another when it performs each of its transitions,
   reading and acting through an adapter
@@ -157,6 +159,29 @@ lemma exists_running (p : ntm.RunPath input) (h : p.last.Halted) :
     (p.last_eq_of_halted _ hhalt).symm, Nat.lt_succ_iff.mp hn, fun _ ⟨i, hi⟩ => ⟨_, hi⟩⟩
 
 end RunPath
+
+section RunsWithin
+
+variable {k' : ℕ} {State' : Type*} {input' : List Symbol} {ntm' : MultiTapeNTM k' Symbol State'}
+  {c c' : Cfg k Symbol State input} {t : ℕ} {C : Set (Cfg k Symbol State input)}
+  {C' : Set (Cfg k' Symbol State' input')}
+
+/-- `ntm` runs from `c` to `c'` in at most `t` steps through configurations in `C`. -/
+abbrev RunsWithin (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State input) (t : ℕ)
+    (C : Set (Cfg k Symbol State input)) : Prop :=
+  (ntm.stepRel input).ReachesWithin c c' t C
+
+/-- A homomorphism from the running steps maps a run to a halted configuration to a run. -/
+lemma RunsWithin.mapRunning (f : (ntm.runningStepRel input).Hom (ntm'.stepRel input'))
+    (h : ntm.RunsWithin c c' t C) (hc' : c'.Halted) (hf : Set.MapsTo f C C') :
+    ntm'.RunsWithin (f c) (f c') t C' :=
+  let ⟨p, hh, hl, ht, hp⟩ := h
+  let ⟨q, hqh, hql, hqt, hq⟩ := RunPath.exists_running p (hl ▸ hc')
+  ⟨q.map f, by simp [hqh, hh], by simp [hql, hl], hqt.trans ht, fun _ hd =>
+    let ⟨d, hd, e⟩ := RelSeries.exists_of_mem_map hd
+    e ▸ hf (hp d (hq d hd))⟩
+
+end RunsWithin
 
 /-- A run path starting at the initial configuration for `input`. -/
 structure ComputationPath (ntm : MultiTapeNTM k Symbol State) (input : List Symbol)

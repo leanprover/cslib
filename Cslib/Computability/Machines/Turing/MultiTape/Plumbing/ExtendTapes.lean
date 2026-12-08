@@ -47,6 +47,12 @@ namespace Turing
 
 variable {k k' : ℕ} {Symbol State : Type*} {input : List Symbol}
 
+/-- The tapes selected by `e`. -/
+@[expose, simps -fullyApplied]
+public def Tapes.restrict (e : Fin k ↪ Fin k') (d : Tapes k' Symbol input) :
+    Tapes k Symbol input :=
+  ⟨d.inputPos, fun j => d.workTapes (e j), fun j => d.workTapePos (e j), d.output⟩
+
 namespace MultiTapeTM
 
 /-- The computable analogue of `Function.partialInv` for an embedding `e`: `partialInv e l = some j`
@@ -165,23 +171,16 @@ agrees with the adapter defining `extendTapes`. -/
       refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> simp only [Action.apply, embed] <;>
         cases partialInv e l <;> simp
 
-end MultiTapeTM
-
-/-- The tapes selected by `e`. -/
-@[expose, simps -fullyApplied]
-public def Tapes.restrict (e : Fin k ↪ Fin k') (d : Tapes k' Symbol input) :
-    Tapes k Symbol input :=
-  ⟨d.inputPos, fun j => d.workTapes (e j), fun j => d.workTapePos (e j), d.output⟩
-
-open MultiTapeTM in
 /-- The tapes of `D` selected by `e`, embedded into tapes and heads that are those of `D` elsewhere,
 are `D`. -/
-public lemma MultiTapeTM.embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
+public lemma embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
     (q : Option State) {tapes : Fin k' → ℤ → Option Symbol} {heads : Fin k' → ℤ}
     (h : ∀ l ∉ Set.range e, D.workTapes l = tapes l ∧ D.workTapePos l = heads l) :
     embed e ((D.restrict e).cfg q) tapes heads = D.cfg q := by
   refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> by_cases hl : l ∈ Set.range e <;>
     first | simp [hl, h l hl] | (obtain ⟨j, rfl⟩ := hl; simp)
+
+end MultiTapeTM
 
 open MultiTapeTM in
 /-- **A machine on some of the tapes.** If `tm` transforms the tapes of `D` selected by `e` into
