@@ -34,14 +34,17 @@ theorem run_reachable (da : DA State Symbol) (as : ωSequence Symbol) (n : ℕ) 
     da.run as n ∈ da.reachable :=
   ⟨as.extract 0 n, mtr_extract_eq_run⟩
 
+lemma reachable_tr {da : DA State Symbol} {s : State} (h : s ∈ da.reachable) (a : Symbol) :
+    da.tr s a ∈ da.reachable := by
+  obtain ⟨as, rfl⟩ := h
+  use as ++ [a]
+  simp
+
 /-- Restricting the state space of a deterministic automaton to the subtype of
 its reachable states. -/
 def toReachableDA (da : DA State Symbol) : DA (da.reachable) Symbol where
   start := ⟨da.start, [], rfl⟩
-  tr s a := ⟨da.tr s.val a, by
-    obtain ⟨as, h⟩ := s.property
-    use as ++ [a]
-    rw [FLTS.mtr_concat_eq, h]⟩
+  tr s a := ⟨da.tr s.val a, reachable_tr s.prop a⟩
 
 /-- Every state in every infinite run of the restricted automaton is essentially
 the same state in a run of the original automaton. -/
