@@ -18,6 +18,7 @@ at the start.
 ## Main definitions
 
 * `Turing.tapeOfList`: the tape holding exactly a given word.
+* `Turing.Tapes.words`: the tapes holding given words, with every head at the start.
 -/
 
 @[expose] public section
@@ -62,5 +63,12 @@ lemma tapeOfList_zero (xs : List Symbol) : tapeOfList xs 0 = xs.head? := by
   have h : (0 : ℤ) = ((0 : ℕ) : ℤ) := rfl
   rw [h, tapeOfList_ofNat]
   cases xs <;> rfl
+
+/-- The tapes holding words: work tape `i` holds exactly the word `ws i` with its head at the
+start, the input head is at the start of the input and the output is `out`. -/
+@[simps -fullyApplied]
+def Tapes.words (input : List Symbol) (ws : Fin k → List Symbol) (out : List Symbol) :
+    Tapes k Symbol input :=
+  ⟨1, fun i => tapeOfList (ws i), fun _ => 0, out⟩
 
 end Turing

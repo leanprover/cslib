@@ -7,7 +7,6 @@ Authors: Christian Reitwiessner, Samuel Schlesinger, Aviv Bar Natan
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.TransformsTapes
-public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithin
 
 /-!
 # Sequential composition of machines on shared tapes

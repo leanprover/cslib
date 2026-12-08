@@ -54,13 +54,6 @@ namespace Turing
 
 variable {k : ℕ} {Symbol State : Type*} {input : List Symbol}
 
-/-- The tapes holding words: work tape `i` holds exactly the word `ws i` with its head at the
-start, the input head is at the start of the input and the output is `out`. -/
-@[simps -fullyApplied]
-def Tapes.words (input : List Symbol) (ws : Fin k → List Symbol) (out : List Symbol) :
-    Tapes k Symbol input :=
-  ⟨1, fun i => tapeOfList (ws i), fun _ => 0, out⟩
-
 namespace MultiTapeTM
 
 open MultiTapeNTM

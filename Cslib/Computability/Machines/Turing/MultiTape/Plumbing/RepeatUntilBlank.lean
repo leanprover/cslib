@@ -95,31 +95,28 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
       (fun input _ ws' emitted => R input ws' emitted)
       ((rounds + 1) * (t + 1)) S := by
   intro input ws out hP0
-  have h0 : ∀ i, (Tapes.words input ws out).workTapePos i ∈ S i := by
-    rcases rounds.eq_zero_or_pos with rfl | h
-    · obtain ⟨_, _, _, h⟩ := hstop [] input ws out hP0
-      exact h.head_mem
-    · obtain ⟨_, _, _, h⟩ := hround 0 h [] input ws out hP0
-      exact h.head_mem
-  -- after `n ≤ rounds` rounds, the loop has run for at most `n * (t + 1)` steps within `S`
-  -- back to `tm`'s initial state, with `P n` holding
-  have hrec : ∀ n ≤ rounds, ∃ (wsn : Fin k → List Symbol) (acc : List Symbol),
-      (repeatUntilBlank i tm).RunsWithin ((Tapes.words input ws out).cfg (some (.inl tm.q₀)))
-        ((Tapes.words input wsn (out ++ acc)).cfg (some (.inl tm.q₀))) (n * (t + 1))
-        {c | ∀ i, c.workTapePos i ∈ S i} ∧
-      P n input wsn acc := by
-    intro n hn
-    induction n with
-    | zero => exact ⟨ws, [], by simpa using .refl h0, hP0⟩
-    | succ n ih =>
-      obtain ⟨wsn, acc, hrun, hPn⟩ := ih (by lia)
-      obtain ⟨wsn', e, hQ, hround⟩ := exists_round (hround n (by lia) acc) (out ++ acc) hPn
-      rw [ite_eq_right hQ.2, List.append_assoc] at hround
-      exact ⟨wsn', acc ++ e, Nat.succ_mul n (t + 1) ▸ hrun.trans hround, hQ.1⟩
-  -- the last round halts the loop
-  obtain ⟨wsLast, acc, hrun, hPlast⟩ := hrec rounds le_rfl
-  obtain ⟨ws', e, hQ, hlast⟩ := exists_round (hstop acc) (out ++ acc) hPlast
-  rw [ite_eq_left hQ.2, List.append_assoc] at hlast
-  exact ⟨ws', acc ++ e, hQ.1, (hrun.trans hlast).mono (by lia) subset_rfl⟩
+  -- from `P n`, the remaining rounds end the loop
+  suffices h : ∀ m n, n + m = rounds → ∀ wsn acc, P n input wsn acc → ∃ ws' e,
+      R input ws' (acc ++ e) ∧ (repeatUntilBlank i tm).RunsWithin
+        ((Tapes.words input wsn (out ++ acc)).cfg (some (.inl tm.q₀)))
+        ((Tapes.words input ws' (out ++ acc ++ e)).cfg none) ((m + 1) * (t + 1))
+        {c | ∀ i, c.workTapePos i ∈ S i} by
+    obtain ⟨ws', e, hR, h⟩ := h rounds 0 (by lia) ws [] hP0
+    rw [List.append_nil] at h
+    exact ⟨ws', e, hR, h⟩
+  intro m
+  induction m with
+  | zero =>
+    rintro n rfl wsn acc hPn
+    obtain ⟨ws', e, hQ, h⟩ := exists_round (hstop acc) (out ++ acc) hPn
+    rw [ite_eq_left hQ.2] at h
+    exact ⟨ws', e, hQ.1, by simpa using h⟩
+  | succ m ih =>
+    intro n hn wsn acc hPn
+    obtain ⟨w', e, hQ, h⟩ := exists_round (hround n (by lia) acc) (out ++ acc) hPn
+    rw [ite_eq_right hQ.2, List.append_assoc] at h
+    obtain ⟨ws', e', hR, h'⟩ := ih (n + 1) (by lia) w' (acc ++ e) hQ.1
+    exact ⟨ws', e ++ e', by simpa using hR,
+      by simpa using (h.trans h').mono (by rw [Nat.succ_mul (m + 1)]; lia) subset_rfl⟩
 
 end Turing.MultiTapeTM
