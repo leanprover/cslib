@@ -618,27 +618,30 @@ theorem foldParr_isMALL {Atom : Type u} (Γ : Sequent Atom)
     Proposition.IsMALL (foldParr Γ) := by
   suffices ∀ l : List (Proposition Atom), (∀ A ∈ l, A.IsMALL) →
       (List.foldr (· ⅋ ·) ⊥ l).IsMALL by
-    exact this _ (fun A hA => h A (by aesop))
-  intro l hl; induction l <;> simp [Proposition.IsMALL]; grind [Proposition.IsMALL]
+    exact this Γ.toList (fun a ha => h a (Multiset.mem_toList.mp ha))
+  intro l hl
+  induction l with
+  | nil => trivial
+  | cons a l ih =>
+    exact ⟨hl a List.mem_cons_self, ih (fun b hb => hl b (List.mem_cons_of_mem a hb))⟩
 
 theorem derivable_of_list_foldr_parr {Atom : Type u}
     (l : List (Proposition Atom)) (Δ : Sequent Atom) :
     Derivable ((List.foldr (· ⅋ ·) ⊥ l) ::ₘ Δ) →
     Derivable ((l : Sequent Atom) + Δ) := by
   induction l generalizing Δ with
-  | nil => intro ⟨p⟩; exact ⟨Proof.rwConclusion (by simp) p.botInversion⟩
+  | nil =>
+    intro ⟨p⟩
+    simpa using (show Derivable Δ from ⟨p.botInversion⟩)
   | cons a l ih =>
     intro ⟨p⟩
     have p' := Proof.rwConclusion (Multiset.cons_swap ..) (Proof.parrInversion p)
-    rcases ih (Δ := a ::ₘ Δ) ⟨p'⟩ with ⟨q⟩
-    have hEq : (↑l + (a ::ₘ Δ)) = (↑(a :: l) + Δ) := by
-      have : a ::ₘ (↑l + Δ) = (a ::ₘ ↑l) + Δ := (Multiset.cons_add a ↑l Δ).symm
-      simp_all
-    exact ⟨q.rwConclusion hEq⟩
+    simpa [← Multiset.cons_coe] using ih (Δ := a ::ₘ Δ) ⟨p'⟩
 
 theorem derivable_of_foldParr {Atom : Type u} (Γ : Sequent Atom) :
     Derivable ({foldParr Γ} : Sequent Atom) → Derivable Γ := by
-  intro h; have := derivable_of_list_foldr_parr Γ.toList 0 (by aesop); aesop
+  intro h
+  simpa using derivable_of_list_foldr_parr Γ.toList 0 h
 
 /-- A proof is cut-free if it does not contain any applications of rule cut. -/
 def Proof.cutFree {Γ : Sequent Atom} : ⇓Γ → Bool

@@ -28,7 +28,7 @@ phase space under every valuation.
 * `ax_valid`: the axiom sequent is valid
 * `cut_valid`: cut preserves validity
 * `bang_valid_of_allQuest`: promotion is sound for all-quest contexts
-* `soundness`: every provable sequent is semantically valid
+* `isValid_of_derivable`: every derivable sequent is semantically valid
 -/
 
 @[expose] public section
@@ -41,49 +41,6 @@ open PhaseSpace PhaseSpace.Fact Logic InferenceSystem
 universe u
 
 variable {Atom : Type u} {M : Type*} [PhaseSpace M]
-
-theorem PhaseSpace.Fact.isValid_monotone
-    {G H : Fact M} (hGH : G ≤ H) (hG : G.IsValid) : H.IsValid := hGH hG
-
-@[simp] theorem interpProp_atomDual
-    (v : Atom → Fact M) (a : Atom) :
-    interpProp v (Proposition.atomDual a) = (v a)ᗮ := rfl
-
-theorem dualFact_coe (S : Set M) :
-    (dualFact S) = S⫠ := rfl
-
-@[simp] theorem interpProp_bang
-    (v : Atom → Fact M) (A : Proposition Atom) :
-    interpProp v (!A) = (!(interpProp v A)) := rfl
-
-@[simp] theorem interpProp_bot (v : Atom → Fact M) :
-    interpProp v ⊥ = ⊥ := rfl
-
-@[simp] theorem interpProp_one (v : Atom → Fact M) :
-    interpProp v 1 = 1 := rfl
-
-@[simp] theorem interpProp_oplus
-    (v : Atom → Fact M) (A B : Proposition Atom) :
-    interpProp v (A ⊕ B) = (interpProp v A ⊕ interpProp v B : Fact M) := rfl
-
-@[simp] theorem interpProp_parr
-    (v : Atom → Fact M) (A B : Proposition Atom) :
-    interpProp v (A ⅋ B) = (interpProp v A ⅋ interpProp v B) := rfl
-
-@[simp] theorem interpProp_quest
-    (v : Atom → Fact M) (A : Proposition Atom) :
-    interpProp v (ʔA) = (ʔ(interpProp v A)) := rfl
-
-@[simp] theorem interpProp_tensor
-    (v : Atom → Fact M) (A B : Proposition Atom) :
-    interpProp v (A ⊗ B) = (interpProp v A ⊗ interpProp v B) := rfl
-
-@[simp] theorem interpProp_top (v : Atom → Fact M) :
-    interpProp v (⊤ : Proposition Atom) = ⊤ := rfl
-
-@[simp] theorem interpProp_with
-    (v : Atom → Fact M) (A B : Proposition Atom) :
-    interpProp v (A & B) = (interpProp v A & interpProp v B) := rfl
 
 /-! ## Exponential structural lemmas -/
 
@@ -130,39 +87,29 @@ theorem mul_inter_I_subset_tensor_inter_I {G H : Fact M} :
 
 theorem bang_tensor_le {G H : Fact M} :
     (bang G ⊗ bang H : Fact M) ≤ bang (G ⊗ H) := by
-  rw [show (bang G ⊗ bang H) ≤ bang (G ⊗ H) ↔
-    (bang G : Set M) * bang H ⊆ bang (G ⊗ H)
-    from dual_dual_subset_Fact_iff]
-  have step1 : (bang G : Set M) * bang H ⊆
+  apply dual_dual_subset_Fact_iff.mpr
+  have hbang : (bang G : Set M) * bang H ⊆
       (((G : Set M) ∩ I) * ((H : Set M) ∩ I))⫠⫠ := by
-    simp only [bang, dualFact, mkDual, mkSubset]
     exact tensor_assoc_aux
-  have step2 : ((G : Set M) ∩ I) * ((H : Set M) ∩ I) ⊆
-      (G ⊗ H) ∩ I := mul_inter_I_subset_tensor_inter_I
-  exact step1.trans (dual_dual_subset_Fact_iff.mpr (step2.trans (orth_extensive _)))
+  exact hbang.trans (dual_dual_subset_Fact_iff.mpr
+    (mul_inter_I_subset_tensor_inter_I.trans (orth_extensive _)))
 
 /-! ## Duality between ! and ? -/
 
 theorem quest_neg_set (G : Fact M) :
-    quest Gᗮ = ((@bang M _ G) : Set M)⫠ := by
-  calc (@quest M _ (Gᗮ))
-      = ((Gᗮ : Set M)⫠ ∩ I)⫠ := by
-          simp only [quest, dualFact_coe]
-    _ = ((G⫠⫠ ∩ I))⫠ := by simp only [coe_neg]
-    _ = ((G ∩ I))⫠ := by
-      grind [isFact, congrArg (fun S => (S ∩ I)⫠) G.property.symm]
-    _ = ((bang (P := M) G : Fact M))⫠ := by
-        simp only [bang, dualFact_coe, triple_orth]
+    (ʔ(Gᗮ) : Set M) = (!G : Set M)⫠ := by
+  calc
+    _ = ((G : Set M)⫠⫠ ∩ I)⫠ := rfl
+    _ = ((G : Set M) ∩ I)⫠ := by rw [← G.eq]
+    _ = _ := by rw [bang, dualFact_coe, triple_orth]
 
 theorem quest_neg (G : Fact M) :
-    (ʔ (Gᗮ)) = (!G)ᗮ := by
-  apply SetLike.coe_injective
-  simp [quest_neg_set]
+    ʔ(Gᗮ) = (!G)ᗮ :=
+  SetLike.coe_injective (quest_neg_set G)
 
 theorem bang_neg (G : Fact M) :
     (!(Gᗮ)) = (ʔG)ᗮ := by
-  have h' := congrArg (fun H => (Hᗮ)) (quest_neg Gᗮ)
-  simp_all only [Fact.neg_neg]
+  rw [← Fact.neg_neg (G := !Gᗮ), ← quest_neg, Fact.neg_neg]
 
 theorem quest_par_le {G H : Fact M} :
     (ʔ(G ⅋ H)) ≤ ʔG ⅋ ʔH := by
@@ -172,7 +119,7 @@ theorem quest_par_le {G H : Fact M} :
 
 /-! ## Quest-stability of all-quest contexts -/
 
-theorem Sequent.toFact_allQuest_quest_stable
+theorem Sequent.quest_toFact_le_of_allQuest
     {v : Atom → Fact M} {Γ : Sequent Atom} (hQuest : Γ.allQuest) :
     ʔ(Sequent.toFact v Γ) ≤ Sequent.toFact v Γ := by
   induction Γ using Multiset.induction_on with
@@ -190,7 +137,12 @@ theorem Sequent.toFact_allQuest_quest_stable
 
 theorem isValid_par_iff {G H : Fact M} : (G ⅋ H).IsValid ↔ Gᗮ ≤ H := by
   rw [Fact.IsValid, par_of_linImpl, linImpl_iff_implies]
-  exact ⟨fun h x hx => one_mul x ▸ h x hx, fun h x hx => one_mul x ▸ h (by aesop)⟩
+  constructor
+  · intro h x hx
+    simpa using h x hx
+  · intro h x hx
+    rw [one_mul]
+    exact h hx
 
 theorem bang_valid_of_stable_context {G H : Fact M}
     (hstable : ʔH ≤ H) (hvalid : (G ⅋ H).IsValid) :
@@ -200,45 +152,39 @@ theorem bang_valid_of_stable_context {G H : Fact M}
 
 theorem bang_valid_of_allQuest
     {v : Atom → Fact M} {a : Proposition Atom} {Γ : Sequent Atom}
-    (hΓ : Γ.allQuest) (hall : (interpProp v a ⅋ Sequent.toFact v Γ).IsValid) :
-    ((bang (interpProp v a)) ⅋ Sequent.toFact v Γ).IsValid :=
-  bang_valid_of_stable_context (Sequent.toFact_allQuest_quest_stable hΓ) hall
+    (hΓ : Γ.allQuest) (hall : (⟦a⟧v ⅋ Sequent.toFact v Γ).IsValid) :
+    ((!⟦a⟧v) ⅋ Sequent.toFact v Γ).IsValid :=
+  bang_valid_of_stable_context (Sequent.quest_toFact_le_of_allQuest hΓ) hall
 
 theorem interpProp_dual
-    (v : Atom → Fact M) (A : Proposition Atom) :
-    interpProp v (A⫠) = (interpProp v A)ᗮ := by
-  induction A with
+    (v : Atom → Fact M) (a : Proposition Atom) :
+    ⟦a⫠⟧v = (⟦a⟧v)ᗮ := by
+  induction a with
   | atom _ | atomDual _ | one | zero | top | bot => simp [interpProp, Proposition.dual]
   | tensor _ _ ihA ihB | parr _ _ ihA ihB =>
-    simp [interpProp, Proposition.dual, ihA, ihB, neg_tensor, neg_par]
+    simp [Proposition.dual, ihA, ihB, neg_tensor, neg_par]
   | oplus _ _ ihA ihB | «with» _ _ ihA ihB =>
-    simp [interpProp, Proposition.dual, ihA, ihB, neg_plus, neg_with]
-  | bang _ ih =>
-    simp only [interpProp, Proposition.dual, ih]
-    exact quest_neg ..
-  | quest _ ih =>
-    simp only [interpProp, Proposition.dual, ih]
-    exact bang_neg ..
+    simp [Proposition.dual, ihA, ihB, neg_plus, neg_with]
+  | bang _ ih => simp [Proposition.dual, ih, quest_neg]
+  | quest _ ih => simp [Proposition.dual, ih, bang_neg]
 
-theorem ax_valid (v : Atom → Fact M) (A : Proposition Atom) :
-    (interpProp v A ⅋ (interpProp v A)ᗮ).IsValid :=
+/-! ### Semantic counterparts of the inference rules -/
+
+theorem ax_valid (v : Atom → Fact M) (a : Proposition Atom) :
+    (⟦a⟧v ⅋ (⟦a⟧v)ᗮ).IsValid :=
   isValid_par_iff.mpr le_rfl
 
 theorem cut_valid {v : Atom → Fact M}
-    {A : Proposition Atom} {Γ Δ : Sequent Atom}
-    (hΓ : (interpProp v A ⅋ Sequent.toFact v Γ).IsValid)
-    (hΔ : ((interpProp v A)ᗮ ⅋ Sequent.toFact v Δ).IsValid) :
-    (Sequent.toFact v Γ ⅋ Sequent.toFact v Δ).IsValid :=
-  isValid_monotone
-    (par_le_par le_rfl (le_trans (orth_antitone (isValid_par_iff.mp hΓ))
-    (isValid_par_iff.mp hΔ)))
-    (isValid_par_iff.mpr le_rfl)
+    {a : Proposition Atom} {Γ Δ : Sequent Atom}
+    (hΓ : (⟦a⟧v ⅋ Sequent.toFact v Γ).IsValid)
+    (hΔ : ((⟦a⟧v)ᗮ ⅋ Sequent.toFact v Δ).IsValid) :
+    (Sequent.toFact v Γ ⅋ Sequent.toFact v Δ).IsValid := by
+  rw [isValid_par_iff] at hΓ hΔ ⊢
+  exact (orth_antitone hΓ).trans hΔ
 
 theorem quest_valid_of_valid {G : Fact M}
     (hG : G.IsValid) : (ʔG).IsValid :=
   isValid_monotone (le_quest G) hG
-
-/-! ### Semantic counterparts of the inference rules -/
 
 theorem one_valid : (1 : Fact M).IsValid := one_mem_one
 
@@ -261,7 +207,8 @@ theorem oplus₂_valid {A B G : Fact M} (h : (B ⅋ G).IsValid) : ((A ⊕ B) ⅋
 
 theorem with_valid {A B G : Fact M}
     (hA : (A ⅋ G).IsValid) (hB : (B ⅋ G).IsValid) : ((A & B) ⅋ G).IsValid := by
-  rw [Fact.IsValid, with_par_distrib]; exact ⟨hA, hB⟩
+  rw [with_par_distrib, valid_with]
+  exact ⟨hA, hB⟩
 
 theorem top_valid {G : Fact M} : ((⊤ : Fact M) ⅋ G).IsValid := by
   simp [Fact.IsValid]
@@ -280,20 +227,18 @@ theorem contract_valid {A G : Fact M} (h : ((ʔA) ⅋ (ʔA) ⅋ G).IsValid) : ((
 
 /-! ## Soundness -/
 
-theorem soundness (Γ : Sequent Atom) :
-    Derivable Γ → ∀ (M : Type*) [PhaseSpace M] (v : Atom → Fact M),
+/-- Every derivable sequent is valid in any phase space under any valuation. -/
+theorem isValid_of_derivable {Γ : Sequent Atom} (h : Derivable Γ) (v : Atom → Fact M) :
     (Sequent.toFact v Γ).IsValid := by
-  intro ⟨p⟩ M _ v
+  obtain ⟨p⟩ := h
   induction p with
   | @ax a =>
-    simp only [Sequent.pair_eq_cons_cons, Sequent.toFact_cons, Sequent.toFact_nil, par_bot,
-      interpProp_dual]
-    exact ax_valid v a
-  | cut _ _ ihp ihq =>
-    simp only [Sequent.toFact_add]
-    exact cut_valid (by aesop) (by grind [Sequent.toFact_cons, interpProp_dual])
-  | one => simp only [Sequent.toFact_singleton, interpProp_one, par_bot]; exact one_valid
-  | bot _ ih => simp only [Sequent.toFact_cons, interpProp_bot]; exact bot_valid ih
+    simpa [Sequent.pair_eq_cons_cons, interpProp_dual] using ax_valid v a
+  | @cut a _ _ _ _ ihp ihq =>
+    rw [Sequent.toFact_add]
+    exact cut_valid (a := a) (by simpa using ihp) (by simpa [interpProp_dual] using ihq)
+  | one => simp
+  | bot _ ih => simpa using ih
   | parr _ ih =>
     simp only [Sequent.toFact_cons, interpProp_parr] at ih ⊢
     exact parr_valid ih
@@ -309,7 +254,7 @@ theorem soundness (Γ : Sequent Atom) :
   | «with» _ _ ihp ihq =>
     simp only [Sequent.toFact_cons, interpProp_with] at ihp ihq ⊢
     exact with_valid ihp ihq
-  | top => simp only [Sequent.toFact_cons, interpProp_top]; exact top_valid
+  | top => simp [Fact.IsValid]
   | quest _ ih =>
     simp only [Sequent.toFact_cons, interpProp_quest] at ih ⊢
     exact quest_valid ih

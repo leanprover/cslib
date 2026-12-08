@@ -38,6 +38,9 @@ multiplicative-additive fragment of classical linear logic.
 
 TODO: extend completeness from MALL to full CLL with exponentials. This
 requires a more complex phase-model construction to account for `!` and `?`.
+
+A future formulation of `PhaseSpace` over `AddCommMonoid` would let the canonical
+model use sequents directly as its carrier.
 -/
 
 @[expose] public section
@@ -106,14 +109,14 @@ theorem prSet_eq_orth {Atom : Type u} (a : Proposition Atom) :
 
 theorem prSet_dual_eq_orth {Atom : Type u} (a : Proposition Atom) :
     prSet Atom (Proposition.dual a) = orthogonal (prSet Atom a) := by
-  grind [Proposition.dual_involution, prSet_eq_orth]
+  rw [prSet_eq_orth a⫠, Proposition.dual_involution]
 
 theorem prSet_oplus {Atom : Type u} (a b : Proposition Atom) :
     prSet Atom (a ⊕ b) = orthogonal (orthogonal (prSet Atom a ∪ prSet Atom b)) := by
   rw [prSet_eq_orth]
   congr 1
   simp_rw [Proposition.dual, prSet_with a⫠ b⫠, prSet_dual_eq_orth a, prSet_dual_eq_orth b]
-  grind
+  exact (orth_union _ _).symm
 
 theorem prSet_parr {Atom : Type u} (a b : Proposition Atom) :
     prSet Atom (a ⅋ b) =
@@ -143,42 +146,42 @@ theorem prSet_tensor {Atom : Type u} (a b : Proposition Atom) :
 def canonVal {Atom : Type u} (a : Atom) : Fact (CanonM Atom) :=
   dualFact (prSet Atom (Proposition.atomDual a))
 
+theorem coe_canonVal (a : Atom) : (canonVal a : Set (CanonM Atom)) = prSet Atom (.atom a) :=
+  (prSet_eq_orth (.atom a)).symm
+
 theorem interpProp_list_foldr_parr
     (v : Atom → Fact M) (l : List (Proposition Atom)) :
-    interpProp v (List.foldr (fun A B => A ⅋ B) ⊥ l) =
-    List.foldr (fun A acc => (interpProp v A) ⅋ acc) ⊥ l := by
+    ⟦l.foldr (· ⅋ ·) ⊥⟧v = l.foldr (fun a acc => ⟦a⟧v ⅋ acc) ⊥ := by
   induction l <;> simp_all
 
 theorem Sequent.toFact_eq_interpProp_foldParr
     (v : Atom → Fact M) (Γ : Sequent Atom) :
-    Sequent.toFact v Γ = interpProp v (foldParr Γ) := by
+    Sequent.toFact v Γ = ⟦foldParr Γ⟧v := by
   rw [Sequent.toFact, foldParr, interpProp_list_foldr_parr, ← List.foldr_map,
       ← Multiset.coe_fold_r, ← Multiset.map_coe, Γ.coe_toList]
 
 theorem interpProp_canon_carrier {Atom : Type u} (a : Proposition Atom)
-    (ha : Proposition.IsMALL a) : (interpProp canonVal a : Set (CanonM Atom)) = prSet Atom a := by
+    (ha : Proposition.IsMALL a) : (⟦a⟧canonVal : Set (CanonM Atom)) = prSet Atom a := by
   induction a with
-  | atom a =>
-    simp [interpProp, canonVal, prSet_eq_orth (.atom a), Proposition.dual]
+  | atom a => exact coe_canonVal a
   | atomDual a =>
-    simp_rw [interpProp, canonVal, dualFact, coe_neg, mkDual_coe, prSet_eq_orth (.atomDual a),
-      Proposition.dual, triple_orth]
+    rw [interpProp_atomDual, coe_neg, coe_canonVal]
+    exact (prSet_dual_eq_orth (.atom a)).symm
   | one =>
-    simp only [interpProp, coe_one, canonPhaseSpace_bot, prSet_eq_orth .one, Proposition.dual]
+    rw [interpProp, coe_one, canonPhaseSpace_bot, prSet_eq_orth .one]
     congrm $prSet_bot.symm⫠
   | zero =>
-    simp only [interpProp, coe_zero, prSet_eq_orth .zero, Proposition.dual]
+    rw [interpProp, coe_zero, prSet_eq_orth .zero]
     congrm $prSet_top.symm⫠
   | top => exact prSet_top.symm
   | bot => exact prSet_bot.symm
   | tensor _ _ iha ihb =>
-    simp [interpProp, iha ha.1, ihb ha.2, tensor, dualFact, prSet_tensor, -orthogonal_def]
+    simp [tensor, dualFact_coe, iha ha.1, ihb ha.2, prSet_tensor]
   | parr _ _ iha ihb =>
-    simp [interpProp, iha ha.1, ihb ha.2, parr, dualFact, prSet_parr,
-      prSet_dual_eq_orth, -orthogonal_def]
+    simp [parr, dualFact_coe, iha ha.1, ihb ha.2, prSet_parr, prSet_dual_eq_orth]
   | oplus _ _ iha ihb =>
-    simp [interpProp, iha ha.1, ihb ha.2, oplus, dualFact, prSet_oplus, -orthogonal_def]
-  | «with» _ _ iha ihb => simp [interpProp, iha ha.1, ihb ha.2, withh, prSet_with]
+    simp [oplus, dualFact_coe, iha ha.1, ihb ha.2, prSet_oplus]
+  | «with» _ _ iha ihb => simp [withh, iha ha.1, ihb ha.2, prSet_with]
   | bang _ _ => exact False.elim ha
   | quest _ _ => exact False.elim ha
 
@@ -192,9 +195,10 @@ theorem Sequent.toFact_canon_eq_prSet_foldParr {Atom : Type u} (Γ : Sequent Ato
 
 /-- A MALL sequent that is valid in the canonical model under `canonVal` is derivable. -/
 theorem derivable_of_isValid_canonVal {Atom : Type u} {Γ : Sequent Atom} (hMALL : IsMALL Γ)
-    (h : (Sequent.toFact canonVal Γ).IsValid) : Derivable Γ :=
-  derivable_of_foldParr Γ <| (one_mem_prSet_iff _).mp <|
-    Sequent.toFact_canon_eq_prSet_foldParr Γ hMALL ▸ h
+    (h : (Sequent.toFact canonVal Γ).IsValid) : Derivable Γ := by
+  rw [Fact.IsValid, ← SetLike.mem_coe, Sequent.toFact_canon_eq_prSet_foldParr Γ hMALL,
+    one_mem_prSet_iff] at h
+  exact derivable_of_foldParr Γ h
 
 /-- Completeness for MALL: a sequent valid in every phase space under every valuation is
 derivable. -/
