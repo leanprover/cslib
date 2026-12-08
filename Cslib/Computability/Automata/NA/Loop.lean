@@ -8,6 +8,7 @@ module
 
 public import Cslib.Computability.Automata.NA.Total
 
+import Cslib.Computability.Languages.Language
 import Cslib.Foundations.Data.OmegaSequence.Temporal
 
 /-! # Loop construction on nondeterministic automata. -/

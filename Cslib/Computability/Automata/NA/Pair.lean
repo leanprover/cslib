@@ -9,6 +9,7 @@ module
 public import Cslib.Computability.Automata.NA.Basic
 public import Mathlib.Computability.DFA
 
+import Cslib.Computability.Languages.Language
 import Cslib.Computability.Languages.RegularLanguage
 import Cslib.Foundations.Data.OmegaSequence.Temporal
 

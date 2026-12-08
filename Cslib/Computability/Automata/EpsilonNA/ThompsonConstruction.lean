@@ -9,6 +9,7 @@ module
 public import Cslib.Computability.Automata.EpsilonNA.ToSingleStartAccept
 public import Cslib.Foundations.Semantics.LTS.Union
 
+import Cslib.Computability.Languages.Language
 import Cslib.Foundations.Semantics.LTS.Simulation
 import Mathlib.Data.List.ReduceOption
 

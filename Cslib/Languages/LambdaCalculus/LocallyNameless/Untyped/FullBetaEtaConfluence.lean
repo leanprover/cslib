@@ -6,7 +6,12 @@ Authors: Maximiliano Onofre Martínez
 
 module
 
+public import Cslib.Foundations.Relation.Defs
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBetaEta
+
+import Cslib.Foundations.Relation.Confluence
+import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBetaConfluence
+import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullEtaConfluence
 
 /-! # βη-Confluence for the λ-calculus
 
