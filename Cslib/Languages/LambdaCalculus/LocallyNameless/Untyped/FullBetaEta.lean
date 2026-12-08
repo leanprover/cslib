@@ -11,6 +11,7 @@ public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullEta
 
 import Cslib.Foundations.Relation.Attr
 import Cslib.Foundations.Relation.Basic
+public import Cslib.Foundations.Relation.Basic
 
 /-! # βη-Confluence for the λ-calculus
 

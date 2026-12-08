@@ -7,6 +7,7 @@ Authors: Fabrizio Montesi, Thomas Waring, Chris Henson
 module
 
 public import Cslib.Init
+public import Mathlib.Tactic.Linter.Style
 
 /-! # Relations: Definitions
 

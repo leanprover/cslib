@@ -7,6 +7,7 @@ Authors: Fabrizio Montesi, Chris Henson
 module
 
 public import Cslib.Foundations.Semantics.LTS.Relation -- shake: keep
+public import Lean.Exception
 
 /-!
 # Notations about LTS

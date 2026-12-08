@@ -7,6 +7,7 @@ Authors: Tanner Duve, Eric Wieser
 module
 
 public import Cslib.Foundations.Control.Monad.IsMonadHom
+public import Aesop
 
 /-!
 # Free Monad

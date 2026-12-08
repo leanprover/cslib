@@ -8,6 +8,7 @@ module
 
 public import Cslib.Init
 public import Mathlib.Util.Notation3 -- shake: keep
+public import Lean.Exception
 
 /-! # Relations: Attributes
 

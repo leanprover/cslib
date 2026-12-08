@@ -8,6 +8,7 @@ module
 
 public import Cslib.Init
 public import Mathlib.Order.LatticeIntervals
+public import Aesop
 
 /-! # Algebra instances on intervals
 

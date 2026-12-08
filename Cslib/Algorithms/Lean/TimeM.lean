@@ -8,6 +8,7 @@ module
 
 public import Cslib.Foundations.Control.Monad.IsMonadHom
 public import Mathlib.Algebra.Group.Monoid
+public import Aesop
 
 /-!
 

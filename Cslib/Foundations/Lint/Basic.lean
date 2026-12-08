@@ -7,6 +7,7 @@ Authors: Chris Henson
 module
 
 public import Batteries.Linter.Basic
+public import Lean.Message
 
 namespace Cslib.Lint
 

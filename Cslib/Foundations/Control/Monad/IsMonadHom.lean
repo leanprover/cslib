@@ -6,6 +6,7 @@ Authors: Eric Wieser
 module
 
 public import Cslib.Init
+public import Std.Do
 
 /-!
 # (unbundled) morphisms of monads

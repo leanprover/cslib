@@ -11,6 +11,7 @@ public import Cslib.Foundations.Data.OmegaSequence.Topology
 public import Mathlib.Computability.Language
 
 import Cslib.Computability.Languages.Language
+public import Batteries.Linter.Simp
 
 /-!
 # ωLanguage

@@ -12,6 +12,7 @@ public import Cslib.Languages.CombinatoryLogic.Defs
 import Cslib.Foundations.Relation.Attr
 import Cslib.Foundations.Relation.Basic
 import Cslib.Foundations.Relation.Confluence
+public import Cslib.Foundations.Relation.Basic
 
 /-!
 # SKI reduction is confluent

@@ -12,6 +12,8 @@ public import Mathlib.Algebra.Ring.Rat
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Finset.Preimage
 public import Mathlib.Order.SuccPred.Nat
+public import Lean.Elab.ConfigEval
+public import Qq
 
 /-! Computable chacterization of infinite types. -/
 

@@ -8,6 +8,7 @@ module
 
 public import Cslib.Foundations.Control.Monad.IsMonadHom
 public import Mathlib.Data.PFunctor.Univariate.Basic
+public import Aesop
 
 /-!
 # Free Monad of a Polynomial Functor
