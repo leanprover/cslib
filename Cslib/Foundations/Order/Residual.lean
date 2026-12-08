@@ -26,11 +26,6 @@ This file will become obsolete if
 * `HasMulResidual` and `HasAddResidual` : classes for types whose multiplication (resp. addition)
   has a right adjoint;
 
-* `Quantale` and `AddQuantale` : Structures serving as a typeclass alias, so one can write
-  `variable? [Quantale α]` instead of
-  `variable [Semigroup α] [CompleteLattice α] [HasMulResidual α]`, and similarly for the additive
-  variant.
-
 * `HasMulResidual.ofSSupDistrib` and `HasAddResidual.ofSSupDistrib` : constructors for
   `Has{Mul/Add}Residual` on a complete lattice whose multiplication (resp. addition) distributes
   over `sSup`.
@@ -63,11 +58,6 @@ class HasAddResidual (α : Type*) [Add α] [LE α] where
   rightAddResidual (a b : α) : α
   le_rightAddResidual_iff {a b c : α} : a ≤ rightAddResidual b c ↔ b + a ≤ c
 
-/-- A quantale is a semigroup distributing over a complete lattice. -/
-@[variable_alias]
-structure AddQuantale (α : Type*)
-  [AddSemigroup α] [CompleteLattice α] [HasAddResidual α]
-
 /-- A type has a multiplicative residual if multiplication on the left and right have right
 adjoints. -/
 @[to_additive]
@@ -80,11 +70,6 @@ class HasMulResidual (α : Type*) [Mul α] [LE α] where
   `a ≤ b ⇨ₗ c ↔ b * a ≤ c`. -/
   rightMulResidual (a b : α) : α
   le_rightMulResidual_iff {a b c : α} : a ≤ rightMulResidual b c ↔ b * a ≤ c
-
-/-- A quantale is a semigroup distributing over a complete lattice. -/
-@[variable_alias, to_additive]
-structure Quantale (α : Type*)
-  [Semigroup α] [CompleteLattice α] [HasMulResidual α]
 
 namespace HasMulResidual
 
