@@ -7,7 +7,6 @@ Authors: Aviv Bar Natan
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
-public import Cslib.Computability.Machines.Turing.MultiTape.RunsWithin
 
 /-!
 # Transforming tapes within given cells
@@ -20,7 +19,6 @@ counted once, from `S`. The combinators come with a rule for it, such as `Transf
 
 ## Main definitions
 
-* `Turing.Tapes`: a configuration without its state.
 * `Turing.MultiTapeNTM.TransformsWithin`: a run from the initial state to a halted configuration.
 
 ## Main results
@@ -34,33 +32,6 @@ counted once, from `S`. The combinators come with a rule for it, such as `Transf
 namespace Turing
 
 variable {k : ℕ} {Symbol State : Type*} {input : List Symbol}
-
-/-- The tapes of a configuration: everything but the state. -/
-@[ext]
-structure Tapes (k : ℕ) (Symbol : Type*) (input : List Symbol) where
-  /-- the position of the input head, shifted by one -/
-  inputPos : Fin (input.length + 2)
-  /-- the work tapes -/
-  workTapes : Fin k → ℤ → Option Symbol
-  /-- the positions of the heads on the work tapes -/
-  workTapePos : Fin k → ℤ
-  /-- the contents of the write-only output tape -/
-  output : List Symbol
-
-/-- The configuration with the tapes `d` and the state `q`. -/
-@[simps -fullyApplied]
-def Tapes.cfg (d : Tapes k Symbol input) (q : Option State) : Cfg k Symbol State input :=
-  ⟨q, d.inputPos, d.workTapes, d.workTapePos, d.output⟩
-
-/-- The tapes of a configuration. -/
-@[simps -fullyApplied]
-def Cfg.tapes (c : Cfg k Symbol State input) : Tapes k Symbol input :=
-  ⟨c.inputPos, c.workTapes, c.workTapePos, c.output⟩
-
-/-- The tapes a machine starts on. -/
-@[simps -fullyApplied]
-def Tapes.init (k : ℕ) (input : List Symbol) : Tapes k Symbol input :=
-  ⟨1, fun _ _ => none, fun _ => 0, []⟩
 
 namespace MultiTapeNTM
 
