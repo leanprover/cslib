@@ -1,16 +1,15 @@
 /-
 Copyright (c) 2026 Ching-Tsun Chou. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Ching-Tsun Chou
+Authors: Ching-Tsun Chou, Thomas Waring
 -/
 
 module
 
 public import Cslib.Computability.Automata.NA.SafraConstruction.DeepLeft
+public import Mathlib.Data.Nat.Nth
 public import Mathlib.Data.Set.Card
 public import Mathlib.SetTheory.Descriptive.Tree
-
-import Mathlib.Data.Nat.Nth
 
 /-! # Additional results about trees in the sense of descriptive set theory
 
@@ -54,6 +53,17 @@ def leaves (T : tree α) : Set (List α) :=
 def Ordered [LE α] (T : tree α) : Prop :=
   ∀ x : T, IsLowerSet (kidsAt T x)
 
+theorem Ordered.concat_mem_of_le [LE α] {T : tree α} (h : Ordered T) {x : List α} {a b : α}
+    (hmem : x ++ [a] ∈ T) (hle : b ≤ a) : x ++ [b] ∈ T := h ⟨x, mem_of_append hmem⟩ hle hmem
+
+theorem ordered_iff_forall_lt [PartialOrder α] (T : tree α) :
+    Ordered T ↔ ∀ x a b, x ++ [a] ∈ T → b < a → x ++ [b] ∈ T := by
+  refine ⟨fun h x a b hmem hlt ↦ h.concat_mem_of_le hmem hlt.le, ?_⟩
+  intro h x a b hle (hmem : x ++ [a] ∈ T)
+  rcases hle.lt_or_eq with (hlt | rfl)
+  · exact h x a b hmem hlt
+  · exact hmem
+
 /-- The maximum ordered subtree of a tree. -/
 def maxOrdered [LE α] (T : tree α) : tree α :=
   sSup {T' : tree α | T' ≤ T ∧ Ordered T'}
@@ -69,12 +79,9 @@ theorem le_maxOrdered [LE α] {T T' : tree α} (hs : T' ≤ T) (ho : Ordered T')
 
 /-- `maxOrdered T` is an ordered tree. -/
 theorem maxOrdered_ordered [LE α] (T : tree α) : Ordered (maxOrdered T) := by
-  intro x a b hba hxa
-  have : x.val ++ [a] ∈ ((maxOrdered T : tree α) : Set (List α)) := hxa
-  simp only [maxOrdered] at this
-  obtain ⟨_, ⟨T', ⟨hle, hord⟩, rfl⟩, hxa'⟩ := this
+  rintro x a b hba ⟨_, ⟨T', ⟨hle : T' ≤ T, hord : Ordered T'⟩, rfl⟩, hxa' : x ++ [a] ∈ T'⟩
   exact le_sSup (show T' ∈ {T' : tree α | T' ≤ T ∧ Ordered T'} from ⟨hle, hord⟩)
-    (hord ⟨x, mem_of_append hxa'⟩ hba (show x.val ++ [a] ∈ T' from hxa'))
+    (hord ⟨x, mem_of_append hxa'⟩ hba hxa')
 
 section PackPath
 
@@ -82,28 +89,29 @@ section PackPath
 
 variable {x y z : List ℕ}
 
+open Classical in
 /-- `packPath T` packs a tree `T` to the left by acting on each of its paths. -/
 noncomputable def packPath (T : tree ℕ) : List ℕ → List ℕ
   | [] => []
-  | n :: x => {k | k < n ∧ [k] ∈ T}.ncard :: (packPath (subAt T [n]) x)
+  | n :: x => Nat.count ([·] ∈ T) n :: packPath (subAt T [n]) x
 
 /-- `packPath T` preserves path lengths. -/
 theorem packPath_length (T : tree ℕ) (x : List ℕ) : (packPath T x).length = x.length := by
   induction x generalizing T with
   | nil => rfl
-  | cons n x ih => simp [packPath, ih]
+  | cons n x ih => congrm $(ih _) + 1
 
 /-- How `packPath T` distributes over `++`. -/
 theorem packPath_append (T : tree ℕ) (x y : List ℕ) :
     packPath T (x ++ y) = packPath T x ++ packPath (subAt T x) y := by
   induction x generalizing T with
   | nil => rfl
-  | cons n x ih =>
-    simp only [cons_append, packPath, ih, subAt_append, nil_append]
+  | cons n x ih => simp [packPath, ih]
 
+open Classical in
 /-- How `packPath T` distributes over `· ++ [·]`. -/
 theorem packPath_concat (T : tree ℕ) (x : List ℕ) (n : ℕ) :
-    packPath T (x ++ [n]) = packPath T x ++ [{k | k < n ∧ x ++ [k] ∈ T}.ncard] := by
+    packPath T (x ++ [n]) = packPath T x ++ [Nat.count (x ++ [·] ∈ T) n] := by
   rw [packPath_append]
   rfl
 
@@ -113,16 +121,24 @@ theorem packPath_prefix (T : tree ℕ) (h : x <+: y) :
   obtain ⟨r, rfl⟩ := h
   exact ⟨_, (packPath_append T x r).symm⟩
 
+theorem packPath_take (T : tree ℕ) (x : List ℕ) {n : ℕ} (hn : n ≤ x.length) :
+    (packPath T x).take n = packPath T (x.take n) := by
+  have : n = (packPath T <| x.take n).length := by simpa [packPath_length]
+  nth_rw 1 [← x.take_append_drop n, packPath_append, this, take_append_length]
+
 /-- Every prefix of `packPath T y` is `packPath T z` for some prefix `z` of `y`. -/
 theorem exists_packPath_eq_of_prefix (T : tree ℕ) (h : x <+: packPath T y) :
     ∃ z, z <+: y ∧ packPath T z = x := by
-  refine ⟨y.take x.length, take_prefix _ _, ?_⟩
-  have h1 := packPath_prefix T (take_prefix x.length y)
-  have hlen : (packPath T (y.take x.length)).length = x.length := by
-    have := h.length_le
-    simp only [packPath_length, length_take] at this ⊢
-    lia
-  exact (prefix_of_prefix_length_le h1 h hlen.le).eq_of_length hlen
+  use y.take x.length, take_prefix _ _
+  rwa [← packPath_take T y (h.length_le.trans_eq <| packPath_length T y), Eq.comm,
+    ← prefix_iff_eq_take]
+
+theorem packPath_eq_concat {T : tree ℕ} {a : ℕ} (h : packPath T y = x ++ [a]) :
+    ∃ z b, y = z ++ [b] ∧ packPath T z = x := by
+  obtain ⟨z, ⟨y', rfl⟩, rfl⟩ := exists_packPath_eq_of_prefix T ⟨[a], h.symm⟩
+  obtain ⟨b, rfl⟩ : ∃ b, y' = [b] := by
+    simpa [← length_eq_one_iff, packPath_length] using congr(($h).length)
+  use z, b
 
 /-- `packPath T` either keeps a path unchanged or moves it to the left. -/
 theorem packPath_self_or_leftOf (T : tree ℕ) (x : List ℕ) :
@@ -130,14 +146,10 @@ theorem packPath_self_or_leftOf (T : tree ℕ) (x : List ℕ) :
   induction x generalizing T with
   | nil => exact Or.inl rfl
   | cons n x ih =>
-    simp only [packPath]
-    have hc : {k | k < n ∧ [k] ∈ T}.ncard ≤ n := by
-      calc _ ≤ (↑(Finset.range n) : Set ℕ).ncard :=
-            Set.ncard_le_ncard (fun k hk ↦ by simpa using hk.left) (Finset.finite_toSet _)
-        _ = n := by rw [Set.ncard_coe_finset, Finset.card_range]
-    rcases hc.lt_or_eq with h | h
+    classical
+    rcases (Nat.count_le ([·] ∈ T) : _ ≤ n).lt_or_eq with h | h
     · exact Or.inr ⟨Lex.rel h, fun hp ↦ h.ne (cons_prefix_cons.mp hp).left⟩
-    · rw [h]
+    · rw [packPath, h]
       rcases ih (subAt T [n]) with he | ⟨hlt, hnp⟩
       · exact Or.inl (by rw [he])
       · exact Or.inr ⟨Lex.cons hlt, fun hp ↦ hnp (cons_prefix_cons.mp hp).right⟩
@@ -151,29 +163,14 @@ theorem packPath_deepLeft (T : tree ℕ) (x : List ℕ) : DeepLeft (packPath T x
 /-- `packPath T` is injective on the paths of `T`. -/
 theorem packPath_injOn (T : tree ℕ) (hx : x ∈ T) (hy : y ∈ T)
     (h : packPath T x = packPath T y) : x = y := by
-  induction x generalizing T y with
-  | nil =>
-    have := congrArg length h
-    simp only [length_nil, packPath_length] at this
-    exact (eq_nil_of_length_eq_zero this.symm).symm
-  | cons n x ih =>
-    cases y with
-    | nil => simp [packPath] at h
-    | cons m y =>
-      simp only [packPath, cons.injEq] at h
-      obtain ⟨hnm, h⟩ := h
-      have key : ∀ {n m : ℕ}, n < m → [n] ∈ T →
-          {k | k < n ∧ [k] ∈ T}.ncard < {k | k < m ∧ [k] ∈ T}.ncard := by
-        intro n m hlt hn
-        refine Set.ncard_lt_ncard ?_ ((Set.finite_lt_nat m).subset fun k hk => hk.1)
-        refine ⟨fun k hk => ⟨hk.1.trans hlt, hk.2⟩, fun hsub => ?_⟩
-        exact lt_irrefl n (hsub ⟨hlt, hn⟩).1
-      obtain rfl : n = m := by
-        rcases lt_trichotomy n m with hlt | rfl | hlt
-        · exact absurd hnm (key hlt (singleton_mem T hx)).ne
-        · rfl
-        · exact absurd hnm (key hlt (singleton_mem T hy)).ne'
-      rw [ih (subAt T [n]) (by simpa using hx) (by simpa using hy) h]
+  induction x using reverseRecOn generalizing T y with
+  | nil => rw [Eq.comm, ← length_eq_zero_iff, ← packPath_length T y, ← h, packPath, length_nil]
+  | append_singleton x a ih =>
+    classical
+    obtain ⟨z, b, rfl, h⟩ := packPath_eq_concat (packPath_concat .. ▸ h.symm)
+    simp only [packPath_concat, append_singleton_inj] at h
+    obtain rfl : x = z := ih T (mem_of_append hx) (mem_of_append hy) h.1
+    simpa using Nat.count_injective hx hy h.2
 
 /-- On an ordered subtree of `T`, `packPath T` is the identity. -/
 theorem packPath_eq_self_of_ordered {T T' : tree ℕ} (hle : T' ≤ T) (hord : Ordered T')
@@ -181,11 +178,8 @@ theorem packPath_eq_self_of_ordered {T T' : tree ℕ} (hle : T' ≤ T) (hord : O
   induction x using reverseRecOn with
   | nil => rfl
   | append_singleton x n ih =>
-    have hset : {k | k < n ∧ x ++ [k] ∈ T} = ↑(Finset.range n) := by
-      ext k
-      simp only [Set.mem_ofPred_eq, Finset.coe_range, Set.mem_Iio]
-      exact ⟨fun h => h.1, fun hk => ⟨hk, hle (hord ⟨x, mem_of_append hx⟩ hk.le hx)⟩⟩
-    rw [packPath_concat, ih (mem_of_append hx), hset, Set.ncard_coe_finset, Finset.card_range]
+    simpa [packPath_concat, ih (mem_of_append hx), Nat.count_iff_forall] using
+      fun m hm ↦ hle <| hord.concat_mem_of_le hx hm.le
 
 /-- The paths of `T` that are fixed by `packPath T` form a tree. -/
 noncomputable def packFixed (T : tree ℕ) : tree ℕ where
@@ -193,35 +187,16 @@ noncomputable def packFixed (T : tree ℕ) : tree ℕ where
   property := by
     rintro x a ⟨hx, hp⟩
     rw [packPath_concat] at hp
-    exact ⟨mem_of_append hx, (append_inj' hp rfl).1⟩
+    exact ⟨mem_of_append hx, append_inj_left' hp rfl⟩
 
 /-- `packFixed T` is always an ordered tree. -/
 theorem packFixed_ordered (T : tree ℕ) : Ordered (packFixed T) := by
-  intro x a b hba hmem
-  set w := x.val
-  obtain ⟨hT, hp⟩ : w ++ [a] ∈ T ∧ packPath T (w ++ [a]) = w ++ [a] := hmem
-  change w ++ [b] ∈ T ∧ packPath T (w ++ [b]) = w ++ [b]
-  rw [packPath_concat] at hp
-  obtain ⟨hw, ha⟩ := append_inj' hp rfl
-  have ha := singleton_inj.mp ha
-  have hall : ∀ k < a, w ++ [k] ∈ T := by
-    have hsub : {k | k < a ∧ w ++ [k] ∈ T} ⊆ ↑(Finset.range a) :=
-      fun k hk => by simpa using hk.1
-    have heq := Set.eq_of_subset_of_ncard_le hsub
-      (by rw [Set.ncard_coe_finset, Finset.card_range, ha])
-    intro k hk
-    have : k ∈ ({k | k < a ∧ w ++ [k] ∈ T} : Set ℕ) := heq ▸ (by simpa using hk)
-    exact this.2
-  have hb : w ++ [b] ∈ T := by
-    rcases hba.lt_or_eq with h | rfl
-    · exact hall b h
-    · exact hT
-  refine ⟨hb, ?_⟩
-  have hset : {k | k < b ∧ w ++ [k] ∈ T} = ↑(Finset.range b) := by
-    ext k
-    simp only [Set.mem_ofPred_eq, Finset.coe_range, Set.mem_Iio]
-    exact ⟨fun h => h.1, fun hk => ⟨hk, hall k (hk.trans_le hba)⟩⟩
-  rw [packPath_concat, hw, hset, Set.ncard_coe_finset, Finset.card_range]
+  refine ordered_iff_forall_lt _ |>.mpr fun w a b ⟨hmem, hfix⟩ hlt ↦ ?_
+  obtain ⟨hw, ha⟩ : packPath T w = w ∧ ∀ n' < a, w ++ [n'] ∈ T := by
+    simpa [packPath_concat, Nat.count_iff_forall] using hfix
+  simp only [packFixed, SetLike.mem_mk_set, Set.mem_ofPred_eq, packPath_concat, hw,
+    append_cancel_left_eq, cons.injEq, Nat.count_iff_forall, and_true]
+  exact ⟨ha b hlt, fun c hc ↦ ha c <| hc.trans hlt⟩
 
 theorem packFixed_le_maxOrdered (T : tree ℕ) : packFixed T ≤ maxOrdered T :=
   le_maxOrdered (fun _ h ↦ h.left) (packFixed_ordered T)
@@ -239,42 +214,19 @@ noncomputable def pack (T : tree ℕ) : tree ℕ where
   val := packPath T '' T.val
   property := by
     rintro x a ⟨y, hy, hxy⟩
-    induction y using reverseRecOn with
-    | nil => simp [packPath] at hxy
-    | append_singleton y' b _ =>
-      have hz := packPath_append T y' [b]
-      refine ⟨y', mem_of_append hy, ?_⟩
-      rw [hz] at hxy
-      refine (append_inj hxy ?_).1
-      have h1 := congrArg length hxy
-      have h2 := congrArg length hz
-      simp [packPath_length] at h1 h2 ⊢
-      lia
+    obtain ⟨z, b, rfl, h⟩ := packPath_eq_concat hxy
+    exact ⟨z, mem_of_append hy, h⟩
 
 /-- `pack T` is always an ordered tree. -/
 theorem pack_ordered (T : tree ℕ) : Ordered (pack T) := by
+  refine ordered_iff_forall_lt _ |>.mpr fun x a b ⟨y, hy, hxy⟩ hlt ↦ ?_
   classical
-  rintro ⟨x, hx⟩ a b hba ⟨y, hy, hxy⟩
-  induction y using reverseRecOn with
-  | nil => simp [packPath] at hxy
-  | append_singleton y n _ =>
-    rw [packPath_concat] at hxy
-    obtain ⟨rfl, h2⟩ := append_inj' hxy rfl
-    obtain rfl := singleton_inj.mp h2
-    let p := fun k => y ++ [k] ∈ T
-    have hcount : ∀ m, {k | k < m ∧ y ++ [k] ∈ T}.ncard = Nat.count p m := by
-      intro m
-      rw [Nat.count_eq_card_filter_range, ← Set.ncard_coe_finset]
-      congr
-      ext k
-      simp [p]
-    rcases hba.lt_or_eq with hlt | rfl
-    · rw [hcount] at hlt
-      have hcard : ∀ hf : (Set.ofPred p).Finite, b < hf.toFinset.card :=
-        fun hf => hlt.trans_le (Nat.count_le_card hf n)
-      exact ⟨y ++ [Nat.nth p b], Nat.nth_mem b hcard, by
-        rw [packPath_concat, hcount, Nat.count_nth hcard]⟩
-    · exact ⟨y ++ [n], hy, by rw [packPath_concat]⟩
+  obtain ⟨y, c, rfl, rfl⟩ := packPath_eq_concat hxy
+  obtain rfl : Nat.count _ _ = a := by simpa [packPath_concat] using hxy
+  have hcard (hf : (Set.ofPred (y ++ [·] ∈ T)).Finite) : b < hf.toFinset.card := by
+    apply hlt.trans_le (Nat.count_le_card hf _)
+  use y ++ [Nat.nth (y ++ [·] ∈ T) b], Nat.nth_mem _ hcard
+  simp [packPath_concat, Nat.count_nth hcard]
 
 /-- `packFixed T` is a subtree of `T`. -/
 theorem packFixed_le_pack (T : tree ℕ) : packFixed T ≤ pack T := by
@@ -287,16 +239,10 @@ theorem maxOrdered_le_pack (T : tree ℕ) : maxOrdered T ≤ pack T := by
 /-- `packPath T` sends leaves of `T` to leaves of `pack T`. -/
 theorem packPath_leaves (T : tree ℕ) (h : x ∈ leaves T) :
     packPath T x ∈ leaves (pack T) := by
-  refine ⟨⟨x, h.1, rfl⟩, Set.eq_empty_iff_forall_notMem.2 fun k hk => ?_⟩
-  obtain ⟨z, hz, hzk⟩ := hk
-  rcases eq_nil_or_concat' z with rfl | ⟨w, j, rfl⟩
-  · simp [packPath] at hzk
-  rw [packPath_concat] at hzk
-  have hw := packPath_injOn T (mem_of_append hz) h.1 (append_inj' hzk rfl).1
-  subst hw
-  have hj : j ∈ kidsAt T w := hz
-  rw [h.2] at hj
-  exact hj
+  refine ⟨⟨x, h.left, rfl⟩, Set.eq_empty_iff_forall_notMem.mpr fun k ⟨z, (hz : _ ∈ T), hzk⟩ => ?_⟩
+  obtain ⟨z, b, rfl, hzx⟩ := packPath_eq_concat hzk
+  obtain rfl : z = x := packPath_injOn T (mem_of_append hz) h.left hzx
+  exact Set.notMem_empty b <| h.right ▸ hz
 
 end PackPath
 
