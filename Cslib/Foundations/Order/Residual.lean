@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2024 Thomas Waring. All rights reserved.
+Copyright (c) 2026 Thomas Waring. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Thomas Waring
 -/
@@ -15,7 +15,7 @@ public import Mathlib.Order.GaloisConnection.Basic
 
 A *residual* is a right adjoint (in the order sense) to multiplication. If the underlying type is a
 complete lattice, the existence of a left (resp. right) residual is equivalent to a distributive
-law for `(a * ·)` (resp `(· * a)`) over arbitrary joins --- such structures are called *quantales*
+law for `(· * a)` (resp `(a * ·)`) over arbitrary joins --- such structures are called *quantales*
 and appear in point-free topology, logic and computer science.
 
 This file will become obsolete if
@@ -38,11 +38,8 @@ This file will become obsolete if
 
 ## References
 
-<https://en.wikipedia.org/wiki/Residuated_lattice>
-<https://en.wikipedia.org/wiki/Quantale>
-<https://encyclopediaofmath.org/wiki/Quantale>
-<https://ncatlab.org/nlab/show/residuated+lattice>
-<https://ncatlab.org/nlab/show/quantale>
+* [Galatos et al, *Residuated Lattices: An Algebraic Glimpse at Substructural Logics*][Galatos2007]
+
 -/
 
 @[expose] public section
@@ -54,7 +51,7 @@ class HasAddResidual (α : Type*) [Add α] [LE α] where
   /-- A left (additive) residual is an operation `· ⇨ₗ ·` such that `a ≤ b ⇨ₗ c ↔ a + b ≤ c`. -/
   leftAddResidual (a b : α) : α
   le_leftAddResidual_iff {a b c : α} : a ≤ leftAddResidual b c ↔ a + b ≤ c
-  /-- A right (additive) residual is an operation `· ⇨ᵣ ·` such that `a ≤ b ⇨ₗ c ↔ b + a ≤ c`. -/
+  /-- A right (additive) residual is an operation `· ⇨ᵣ ·` such that `a ≤ b ⇨ᵣ c ↔ b + a ≤ c`. -/
   rightAddResidual (a b : α) : α
   le_rightAddResidual_iff {a b c : α} : a ≤ rightAddResidual b c ↔ b + a ≤ c
 
@@ -67,7 +64,7 @@ class HasMulResidual (α : Type*) [Mul α] [LE α] where
   leftMulResidual (a b : α) : α
   le_leftMulResidual_iff {a b c : α} : a ≤ leftMulResidual b c ↔ a * b ≤ c
   /-- A right (multiplicative) residual is an operation `· ⇨ᵣ ·` such that
-  `a ≤ b ⇨ₗ c ↔ b * a ≤ c`. -/
+  `a ≤ b ⇨ᵣ c ↔ b * a ≤ c`. -/
   rightMulResidual (a b : α) : α
   le_rightMulResidual_iff {a b c : α} : a ≤ rightMulResidual b c ↔ b * a ≤ c
 
@@ -170,6 +167,7 @@ lemma mul_bot [OrderBot α] {a : α} : a * ⊥ = ⊥ := (mul_right_gc a).l_bot
 @[to_additive (attr := simp)]
 lemma bot_mul [OrderBot α] {a : α} : ⊥ * a = ⊥ := (mul_left_gc a).l_bot
 
+@[to_additive]
 instance (priority := 90) [OrderBot α] : OrderTop α where
   top := ⊥ ⇨ₗ ⊥
   le_top := by simp [le_leftMulResidual_iff, mul_bot]

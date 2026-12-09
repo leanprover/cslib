@@ -134,11 +134,6 @@ instance : MulLeftMono α where
 instance : MulRightMono α where
   elim a b c h := by simp [← sup_eq_right, ← sup_mul, sup_of_le_right h]
 
-theorem mul_bot (a : α) : a * ⊥ = ⊥ :=
-  eq_bot_mono (mul_le_mul_right bot_le a) (by simpa using tarski (star a) ⊤)
-
-theorem bot_mul (a : α) : ⊥ * a = ⊥ := star_injective <| by simp [mul_bot]
-
 theorem inf_mul_le (a b c : α) : (a ⊓ b) * c ≤ a * c ⊓ b * c := by
   nth_grw 1 [le_inf_iff, inf_le_left, inf_le_right]
   exact ⟨le_rfl, le_rfl⟩
@@ -208,8 +203,7 @@ theorem star_rightMulResidual {a b : α} : star (a ⇨ᵣ b) = star a ⇨ₗ sta
 
 /-- If a nonzero element lies below a product, the right factor meets its converse image. -/
 theorem inf_star_mul_ne_bot {r s p : α} (hp : p ≠ ⊥) (h : p ≤ r * s) : s ⊓ star r * p ≠ ⊥ :=
-  fun hbot => hp <| eq_bot_mono ((le_inf h le_rfl).trans (left_modular r s p))
-    (hbot.symm ▸ mul_bot r)
+  fun hbot => hp <| eq_bot_mono ((le_inf h le_rfl).trans (left_modular r s p)) (hbot.symm ▸ mul_bot)
 
 theorem atom_cycle_left {r s p : α} (hs : IsAtom s) (hp : p ≠ ⊥) (h : p ≤ r * s) :
     s ≤ star r * p :=
