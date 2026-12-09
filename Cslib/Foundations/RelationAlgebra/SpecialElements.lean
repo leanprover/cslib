@@ -205,7 +205,7 @@ lemma symmGen_reflGen (a : α) : symmGen (reflGen a) = reflGen (symmGen a) := by
 /-! ### Transitive elements -/
 
 instance : IsRelTrans (⊥ : α) where
-  mul_self_le := (mul_bot ⊥).le
+  mul_self_le := mul_bot.le
 
 instance : IsRelTrans (1 : α) where
   mul_self_le := (mul_one 1).le
