@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Basic.Sign.Defs
-public import Cslib.Computability.Machines.Turing.MultiTape.Space
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.Basic
 
 /-!
 # Deterministic Multi-Tape Turing Machines
@@ -208,6 +208,11 @@ noncomputable def step (cfg : Cfg k Symbol State input) : Cfg k Symbol State inp
 lemma step_iff {c c' : Cfg k Symbol State input} : tm.Step c c' ↔ tm.step c = c' := by
   unfold step
   exact (ExistsUnique.choose_eq_iff _).symm
+
+/-- The step relation relates `c` to `c'` exactly when `step c = c'`. -/
+lemma mem_stepRel_iff {c c' : Cfg k Symbol State input} :
+    (c, c') ∈ tm.stepRel input ↔ tm.step c = c' :=
+  step_iff
 
 /-- A running configuration takes the action selected by the transition function. -/
 lemma step_of_state {cfg : Cfg k Symbol State input} {q : State} (h : cfg.state = some q) :
