@@ -17,9 +17,6 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Nondeterministic
 Defines the space used by a run path of a multi-tape Turing machine. Space usage counts the
 positions visited by each work-tape head along the path and sums over the tapes.
 
-`MultiTapeNTM.RunPath.InWindow` says that every head of a run path stays within the window
-`[-s, s]`, which bounds the space of the path.
-
 `MultiTapeNTM.RunPath.space_map_le` bounds the space of a run path mapped by `RunPath.map` through
 the head positions of the original path.
 
@@ -117,22 +114,6 @@ lemma visitedByTapeHead_snoc (p : ntm.RunPath input) (c : Cfg k Symbol State inp
     visitedByTapeHead (p.snoc c h) i = insert (c.workTapePos i) (p.visitedByTapeHead i) := by
   ext z
   simp [RelSeries.mem_snoc, or_and_right, exists_or, eq_comm, or_comm]
-
-/-! ### Windows -/
-
-/-- Every head stays within the window `[-s, s]` along the path. -/
-def InWindow (p : ntm.RunPath input) (s : ℕ) : Prop :=
-  ∀ c ∈ p, ∀ i, c.workTapePos i ∈ window s
-
-/-- A path whose heads stay within `[-s, s]` visits at most `2 * s + 1` cells on each tape. -/
-lemma InWindow.space_le {p : ntm.RunPath input} {s : ℕ} (h : p.InWindow s) :
-    p.space ≤ k * (2 * s + 1) := by
-  simpa using p.space_le_sum_card h
-
-/-- Joining two paths whose heads stay within `[-s, s]` keeps them there. -/
-lemma InWindow.smash {p q : ntm.RunPath input} {h : p.last = q.head} {s : ℕ}
-    (hp : p.InWindow s) (hq : q.InWindow s) : InWindow (p.smash q h) s :=
-  fun _ hc => (RelSeries.mem_or_mem_of_mem_smash hc).elim (hp _) (hq _)
 
 /-! ### Mapped paths -/
 

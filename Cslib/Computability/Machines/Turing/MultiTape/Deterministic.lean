@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Basic.Sign.Defs
-public import Cslib.Computability.Machines.Turing.MultiTape.Space
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.Basic
 
 /-!
 # Deterministic Multi-Tape Turing Machines
@@ -209,6 +209,11 @@ lemma step_iff {c c' : Cfg k Symbol State input} : tm.Step c c' ↔ tm.step c = 
   unfold step
   exact (ExistsUnique.choose_eq_iff _).symm
 
+/-- The step relation relates `c` to `c'` exactly when `step c = c'`. -/
+lemma mem_stepRel_iff {c c' : Cfg k Symbol State input} :
+    (c, c') ∈ tm.stepRel input ↔ tm.step c = c' :=
+  step_iff
+
 /-- A running configuration takes the action selected by the transition function. -/
 lemma step_of_state {cfg : Cfg k Symbol State input} {q : State} (h : cfg.state = some q) :
     tm.step cfg = (tm.tr q cfg.inputSymbol cfg.workTapeSymbols).apply cfg := by
@@ -305,14 +310,6 @@ lemma ComputationPath.spaceUsedByTape_le_of_space_le (p : tm.ComputationPath inp
   exact fun i => ((Finset.sum_eq_sum_iff_of_le fun j _ => hmono hqp j).mp
     (le_antisymm (Finset.sum_le_sum fun j _ => hmono hqp j) h) i (Finset.mem_univ i)).ge
 
-/-- A step-preserving map sends the path of `t` steps from `cfg` to the path of `t` steps from the
-image of `cfg`. -/
-lemma RunPath.map_ofDeterministic {k' : ℕ} {State' : Type*} {input' : List Symbol}
-    {tm' : MultiTapeTM k' Symbol State'} (f : (tm.stepRel input).Hom (tm'.stepRel input'))
-    (cfg : Cfg k Symbol State input) (t : ℕ) :
-    (RunPath.ofDeterministic tm cfg t).map f = .ofDeterministic tm' (f cfg) t :=
-  ((RunPath.ofDeterministic tm cfg t).map f).eq_ofDeterministic
-
 end MultiTapeNTM
 
 namespace MultiTapeTM
@@ -340,14 +337,6 @@ lemma computationPath_last_eq_runFrom (p : tm.ComputationPath input) :
     p.last = tm.runFrom (tm.initCfg input) p.time := by
   rw [p.eq_ofDeterministic]
   rfl
-
-/-- Running from the image of a configuration under a step-preserving map reaches the image of the
-original run. -/
-lemma runFrom_map {k' : ℕ} {State' : Type*} {input' : List Symbol}
-    {tm' : MultiTapeTM k' Symbol State'} (f : (tm.stepRel input).Hom (tm'.stepRel input'))
-    (cfg : Cfg k Symbol State input) (t : ℕ) :
-    tm'.runFrom (f cfg) t = f (tm.runFrom cfg t) :=
-  congrArg RelSeries.last (MultiTapeNTM.RunPath.map_ofDeterministic f cfg t).symm
 
 /-- Nothing changes after the machine has halted. -/
 lemma runFrom_eq_of_halt

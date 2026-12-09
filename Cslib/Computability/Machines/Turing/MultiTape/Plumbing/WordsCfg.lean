@@ -9,7 +9,7 @@ module
 public import Cslib.Computability.Machines.Turing.MultiTape.Configuration
 
 /-!
-# Tapes holding words and configurations of such tapes
+# Tapes holding words
 
 The normal form in which "tape transformer" machines (cf. `TransformsTapes.lean`) start and finish:
 every work tape holds a word in the cells `0, 1, …` and is blank everywhere else, with every head
@@ -18,7 +18,7 @@ at the start.
 ## Main definitions
 
 * `Turing.tapeOfList`: the tape holding exactly a given word.
-* `Turing.wordsCfg`: the configuration whose tapes hold given words.
+* `Turing.Tapes.words`: the tapes holding given words, with every head at the start.
 -/
 
 @[expose] public section
@@ -64,36 +64,11 @@ lemma tapeOfList_zero (xs : List Symbol) : tapeOfList xs 0 = xs.head? := by
   rw [h, tapeOfList_ofNat]
   cases xs <;> rfl
 
-/-- The configuration whose work tape `i` holds exactly the word `ws i` with its head at the
-start, whose input head is at the start of the input, in state `q` with output `out`. -/
-@[simps]
-def wordsCfg (input : List Symbol) (q : Option State)
-    (ws : Fin k → List Symbol) (out : List Symbol) : Cfg k Symbol State input :=
-  ⟨q, 1, fun i => tapeOfList (ws i), fun _ => 0, out⟩
-
-/-- Remapping the state of a `wordsCfg` remaps its state and leaves the words alone. -/
-@[simp]
-lemma mapState_wordsCfg {State' : Type*} (φ : Option State → Option State')
-    (input : List Symbol) (q : Option State) (ws : Fin k → List Symbol) (out : List Symbol) :
-    (wordsCfg input q ws out).mapState φ = wordsCfg input (φ q) ws out := rfl
-
-/-- Changing the state of a `wordsCfg` leaves the words alone. -/
-@[simp]
-lemma withState_wordsCfg {State' : Type*} (input : List Symbol) (q : Option State)
-    (ws : Fin k → List Symbol) (out : List Symbol) (q' : Option State') :
-    (wordsCfg input q ws out).withState q' = wordsCfg input q' ws out := rfl
-
-/-- Prepending a word to the output of a `wordsCfg` prepends it to the output word. -/
-@[simp]
-lemma prependOutput_wordsCfg (input : List Symbol) (q : Option State)
-    (ws : Fin k → List Symbol) (out pre : List Symbol) :
-    (wordsCfg input q ws out).prependOutput pre = wordsCfg input q ws (pre ++ out) := rfl
-
-/-- The initial configuration is the word configuration with blank tapes and no output. -/
-lemma Cfg.init_eq_wordsCfg (q₀ : State) (input : List Symbol) :
-    Cfg.init (k := k) q₀ input = wordsCfg input (some q₀) (fun _ => []) [] := by
-  refine Cfg.ext rfl rfl ?_ rfl rfl
-  funext i
-  simp [Cfg.init, wordsCfg]
+/-- The tapes holding words: work tape `i` holds exactly the word `ws i` with its head at the
+start, the input head is at the start of the input and the output is `out`. -/
+@[simps -fullyApplied]
+def Tapes.words (input : List Symbol) (ws : Fin k → List Symbol) (out : List Symbol) :
+    Tapes k Symbol input :=
+  ⟨1, fun i => tapeOfList (ws i), fun _ => 0, out⟩
 
 end Turing
