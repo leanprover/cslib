@@ -7,8 +7,8 @@ Authors: Christian Reitwiessner
 module
 
 public import Cslib.Computability.Encoding.Basic
-public import Cslib.Computability.Machines.Turing.MultiTape.Transducer
-import Mathlib.Data.Fintype.Option
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.TransduceOutput
+import Mathlib.Tactic.DeriveFintype
 
 /-!
 # Complexity of operations on the first bit of a Boolean word
@@ -25,10 +25,12 @@ or discard the tail.
 
 ## Main results
 
-* `Cslib.Encoding.length_headCases_le` bounds the output length by the input length plus the
-  maximum length of the default and the two replacement words.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_headCases` bounds the running time by twice the
-  input length plus a constant depending on `e` and `g`, using zero work space.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.headCases` replaces or removes the first bit
+  of computable output and optionally discards the suffix.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.headCases_add` gives an additive time bound
+  when each branch that copies the suffix replaces the first bit with at most one bit.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.cons` prepends one bit to computable output
+  in time at most `2 * t + 1` and with the same space bound.
 -/
 
 public section
@@ -44,60 +46,86 @@ def headCases (e : List Bool) (g : Bool → List Bool) (keep : Bool → Bool) : 
 
 attribute [simp] headCases.eq_1 headCases.eq_2
 
-variable (e : List Bool) (g : Bool → List Bool) (keep : Bool → Bool)
-
-/-- The output is at most as long as the input plus the longest of `e`, `g false` and
-`g true`. -/
-theorem length_headCases_le (w : List Bool) :
-    (headCases e g keep w).length ≤
-      w.length + max e.length (max (g false).length (g true).length) := by
-  cases w with
-  | nil => simp
-  | cons b w => cases b <;> grind [headCases]
-
 end Cslib.Encoding
 
 namespace Turing.MultiTapeTM
 
 open Cslib.Encoding Cslib.Automata
 
-/-- Start in `none` and emit `e` if the input is empty. After reading the first bit,
-`some true` copies the tail and `some false` discards it. -/
+/-- The transducer waits for the first bit in `.start`, then copies the tail in `.copy` or
+skips it in `.discard b`. The latter stores the first bit `b` to determine the final output. -/
+private inductive HeadCasesState : Type
+  | start
+  | copy
+  | discard (b : Bool)
+  deriving Fintype
+
+/-- Start in `.start` and emit `e` if the input is empty. On the first bit `b`, if `keep b`
+is true, emit `g b` and copy the tail in `.copy`. Otherwise, discard the tail in `.discard b`
+and emit `g b` at the end. -/
 private def headCasesTransducer (e : List Bool) (g : Bool → List Bool) (keep : Bool → Bool) :
-    SubsequentialTransducer (Option Bool) Bool Bool where
-  start := none
+    SubsequentialTransducer HeadCasesState Bool Bool where
+  start := .start
   tr
-    | none, b => some (keep b)
-    | some k, _ => some k
+    | .start, b => if keep b then .copy else .discard b
+    | q, _ => q
   emit
-    | none, b => g b
-    | some true, b => [b]
-    | some false, _ => []
+    | .start, b => if keep b then g b else []
+    | .copy, b => [b]
+    | .discard _, _ => []
   finalOut
-    | none => e
-    | some _ => []
+    | .start => e
+    | .copy => []
+    | .discard b => if keep b then [] else g b
 
 private def headCasesFrom (e : List Bool) (g : Bool → List Bool) (keep : Bool → Bool)
-    (q : Option Bool) (w : List Bool) : List Bool :=
+    (q : HeadCasesState) (w : List Bool) : List Bool :=
   match q with
-  | none => headCases e g keep w
-  | some true => w
-  | some false => []
+  | .start => headCases e g keep w
+  | .copy => w
+  | .discard b => if keep b then [] else g b
 
 private lemma evalFrom_headCases (e : List Bool) (g : Bool → List Bool) (keep : Bool → Bool) :
     (headCasesTransducer e g keep).evalFrom = headCasesFrom e g keep := by
   apply SubsequentialTransducer.evalFrom_unique
-  · rintro (_ | (_ | _)) <;> rfl
-  · rintro (_ | (_ | _)) b w <;> cases h : keep b <;> simp [headCasesTransducer, headCasesFrom, h]
+  · rintro (_ | _ | tag) <;> rfl
+  · rintro (_ | _ | tag) b w <;> cases h : keep b <;> simp [headCasesTransducer, headCasesFrom, h]
 
-/-- `headCases e g keep` is computable in linear time and zero space. -/
-theorem computableInTimeAndSpace_headCases (e : List Bool) (g : Bool → List Bool)
-    (keep : Bool → Bool) :
-    ComputableInTimeAndSpace (headCases e g keep) encBits encBits
-      (fun w => 2 * w.length + max e.length (max (g false).length (g true).length) + 1)
-      (fun _ => 0) :=
-  (computableInTimeAndSpace_of_subsequential (headCasesTransducer e g keep)
-    (headCases e g keep) fun w => congrFun₂ (evalFrom_headCases e g keep) _ w).mono
-    (fun _ => by lia [length_headCases_le]) fun _ => le_rfl
+/-- Apply `headCases e g keep` to a computable output. Replacements on the copying branches
+contribute to the time factor, and replacements on the discarding branches or on empty output
+contribute only to the additive term. -/
+theorem ComputableInTimeAndSpace.headCases {α β γ : Type*} {f : α → β} {f' : α → γ}
+    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
+    (h : ComputableInTimeAndSpace f encIn encOut t s)
+    (e : List Bool) (g : Bool → List Bool) (keep : Bool → Bool) {m l : ℕ}
+    (hg : ∀ b, (g b).length ≤ if keep b then max 1 m else l) (he : e.length ≤ l)
+    (henc : ∀ a, headCases e g keep (encOut (f a)) = encOut' (f' a)) :
+    ComputableInTimeAndSpace f' encIn encOut' (fun a => max 1 m * t a + l) s := by
+  simpa only [← max_assoc, max_self] using
+    h.transduceOutput (headCasesTransducer e g keep) (m := max 1 m) (l := l)
+      (fun q b => by cases q <;> grind [headCasesTransducer])
+      (fun q => by cases q <;> grind [headCasesTransducer])
+      fun a => (congrFun₂ (evalFrom_headCases e g keep) _ _).trans (henc a)
+
+/-- If the copying branches replace the first bit with at most one bit, only the final output
+adds to the time bound. -/
+theorem ComputableInTimeAndSpace.headCases_add {α β γ : Type*} {f : α → β} {f' : α → γ}
+    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
+    (h : ComputableInTimeAndSpace f encIn encOut t s)
+    (e : List Bool) (g : Bool → List Bool) (keep : Bool → Bool) {l : ℕ}
+    (hg : ∀ b, (g b).length ≤ if keep b then 1 else l) (he : e.length ≤ l)
+    (henc : ∀ a, Cslib.Encoding.headCases e g keep (encOut (f a)) = encOut' (f' a)) :
+    ComputableInTimeAndSpace f' encIn encOut' (fun a => t a + l) s := by
+  simpa only [Nat.max_self, Nat.one_mul] using h.headCases e g keep (m := 1) hg he henc
+
+/-- Prepending one bit to the output of a computable function takes time at most `2 * t + 1`
+and preserves its space bound. -/
+theorem ComputableInTimeAndSpace.cons {α β γ : Type*} {f : α → β} {f' : α → γ}
+    {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {encOut' : γ ↪ List Bool} {t s : α → ℕ}
+    (h : ComputableInTimeAndSpace f encIn encOut t s) (b : Bool)
+    (henc : ∀ a, encOut' (f' a) = b :: encOut (f a)) :
+    ComputableInTimeAndSpace f' encIn encOut' (fun a => 2 * t a + 1) s :=
+  h.headCases [b] (fun c => [b, c]) (fun _ => true) (m := 2) (l := 1) (by simp) (by simp)
+    fun a => by rw [henc]; cases encOut (f a) <;> rfl
 
 end Turing.MultiTapeTM
