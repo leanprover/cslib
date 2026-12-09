@@ -8,15 +8,33 @@ module
 
 public import Cslib.Foundations.RelationAlgebra.SpecialElements
 
-/-!-/
+/-! # Confluence-like results for relation algebras
+
+This module extends the results of `RelationAlgebra.SpecialElements` to results on *confluence*,
+analoguous to those in `Relation.Confluence`. The key insight is that the confluence condition
+```lean4
+def Confluent (r : SetRel α α) : Prop := ∀ x y z, x ~[r] y → x ~[r] z → ∃ w, y ~[r] w ∧ z ~[r] w
+```
+can be restated as `RelationAlgebra.WCommute (star r) r := star r ○ r ⊆ r ○ star r`. Here we prove
+relation-algebra equivalents of many standard results dealing with confluence (and its two-relation
+generalisation commutation) from term-rewriting theory to relation algebras.
+
+## References
+
+* [Doornbos et al, "A calculational approach to mathematical induction"][Doornbos1997]
+-/
 
 @[expose] public section
 
 namespace Cslib.RelationAlgebra
 
+open HasMulResidual
+
 variable {α : Type*} [RelationAlgebra α] {a b c : α}
 
-/-- Weakly commuting elements. -/
+/-! ### Commutation results in relation algebras -/
+
+/-- Weakly commuting elements: this definition relaxes `Commute a b` to an inequality. -/
 abbrev WCommute (a b : α) : Prop := a * b ≤ b * a
 
 lemma WCommute.le (h : WCommute a b) : a * b ≤ b * a := h
@@ -27,7 +45,7 @@ lemma WCommute.star_swap (h : WCommute a b) : WCommute (star b) (star a) := by
   simpa using star_le_star_iff.mpr h
 
 lemma WCommute.star_star_iff : WCommute (star a) (star b) ↔ WCommute b a :=
-  ⟨fun h ↦ star_star a ▸ star_star b ▸ h.star_swap, WCommute.star_swap⟩
+  ⟨fun h ↦ star_star a ▸ star_star b ▸ h.star_swap, star_swap⟩
 
 lemma WCommute.one_right (a : α) : WCommute a 1 := by simp
 
@@ -80,22 +98,31 @@ lemma wcommute_reflTransGen_of_mul_le (h : a * b ≤ reflTransGen b * a) :
   · intro c hc _
     grw [← mul_assoc, hc, mul_assoc, h, ← mul_assoc, mul_self_le_of_trans]
 
+/-- With `a := star r₁` and `b := reflTransGen r₂` this generalizes
+`Relation.SemiCommute.to_commute`. -/
 lemma reflTransGen_wcommute_of_mul_le (h : a * b ≤ b * reflTransGen a) :
     WCommute (reflTransGen a) b := by
   rw [← WCommute.star_star_iff, star_reflTransGen]
   apply wcommute_reflTransGen_of_mul_le
   simpa using star_le_star_iff.mpr h
 
+/-- Relation-algebra equivalent of `Relation.DiamondCommute.diamond_commute_reflTransGen_right`. -/
 lemma WCommute.reflTransGen_right (h : WCommute a b) : WCommute a (reflTransGen b) :=
   reflGen_transGen b ▸ h.transGen_right.reflGen_right
 
+/-- Relation-algebra equivalent of `Relation.DiamondCommute.diamond_commute_reflTransGen_left`. -/
 lemma WCommute.reflTransGen_left (h : WCommute a b) : WCommute (reflTransGen a) b :=
   reflGen_transGen a ▸ h.transGen_left.reflGen_left
 
+/-- Relation-algebra equivalent of `Relation.DiamondCommute.to_commute`. -/
 protected lemma WCommute.reflTransGen (h : WCommute a b) :
     WCommute (reflTransGen a) (reflTransGen b) :=
   h.reflTransGen_left.reflTransGen_right
 
+/-- Taking `a := reflTransGen (star r₁)` and `b := reflTransGen r₁`, this is a relation-algebra
+generalisation of the implication
+`Commute r₁ r₂ → IsTrans α (Join₂ (ReflTransGen r₁) (ReflTransGen r₂))` of
+`Relation.commute_equivalents`. -/
 theorem WCommute.isRelTrans_mul [IsRelTrans a] [IsRelTrans b] (h : WCommute a b) :
     IsRelTrans (b * a) where
   mul_self_le := calc
@@ -103,10 +130,13 @@ theorem WCommute.isRelTrans_mul [IsRelTrans a] [IsRelTrans b] (h : WCommute a b)
     _ ≤ b * b * (a * a) := by grw [h.le, ← mul_assoc, mul_assoc]
     _ ≤ b * a := mul_le_mul' (mul_self_le_of_trans b) (mul_self_le_of_trans a)
 
-theorem WCommute.reflTransGen_sup_eq (h : WCommute a b) :
+/-- A relation-algebra generalisation of the implication
+`Commute r₁ r₂ → ReflTransGen (r₁ ⊔ swap r₂) = Join₂ (ReflTransGen r₁) (ReflTransGen r₂)` of
+`Relation.commute_equivalents`. -/
+theorem WCommute.reflTransGen_sup_eq (h : WCommute (reflTransGen a) (reflTransGen b)) :
     reflTransGen (a ⊔ b) = reflTransGen b * reflTransGen a := by
   apply le_antisymm
-  · have := h.reflTransGen.isRelTrans_mul
+  · have := h.isRelTrans_mul
     have := isRelRefl_mul (reflTransGen b) (reflTransGen a)
     rw [reflTransGen_le]
     exact sup_le ((le_reflTransGen a).trans le_mul_left) ((le_reflTransGen b).trans le_mul_right)
@@ -115,19 +145,23 @@ theorem WCommute.reflTransGen_sup_eq (h : WCommute a b) :
     · exact le_sup_right
     · exact le_sup_left
 
+/-- A relation-algebra generalisation of the implication
+`IsTrans α (Join₂ (ReflTransGen r₁) (ReflTransGen r₂)) → Commute r₁ r₂` of
+`Relation.commute_equivalents`. -/
 theorem wcommute_of_isRelTrans_mul [IsRelRefl a] [IsRelRefl b] (hab : IsRelTrans (b * a)) :
     WCommute a b := by
   nth_grw 1 [WCommute, ← mul_self_le_of_trans (b * a), ← le_mul_left (b := b),
     ← le_mul_right (b := a)]
 
+/-- **Newmann's lemma** in a relation algebra: this result generalises
+`Relation.LocallyCommute.commute_of_terminating_sup` to relation algebras. -/
 theorem IsRelWF.reflTransGen_wcommute_of_mul_le_reflTransGen_mul (hwf : IsRelWF (a ⊔ star b))
     (h : a * b ≤ reflTransGen b * reflTransGen a) : WCommute (reflTransGen a) (reflTransGen b) := by
-  set s := (leftResidual (reflTransGen b) <| rightResidual (reflTransGen a) <|
-    reflTransGen b * reflTransGen a) ⊓ 1 with heq
+  set s := (reflTransGen b ⇨ₗ reflTransGen a ⇨ᵣ reflTransGen b * reflTransGen a) ⊓ 1 with heq
   -- `s` is the "set" on which the conclusion holds ...
   have hs (x : α) [IsRelCorefl x] : x ≤ s ↔
       reflTransGen a * x * reflTransGen b ≤ reflTransGen b * reflTransGen a := by
-    simp [heq, le_rightResidual_iff, le_leftResidual_iff, le_one_of_corefl x, mul_assoc]
+    simp [heq, le_rightMulResidual_iff, le_leftMulResidual_iff, le_one_of_corefl x, mul_assoc]
   suffices s = 1 by simpa [this] using hs 1 -- ... so we prove it is everything
   -- case split on `reflTransGen`
   have hrtg (x y z : α) : reflTransGen x * y * reflTransGen z = y ⊔ reflTransGen x * x * y ⊔
@@ -158,6 +192,8 @@ theorem IsRelWF.reflTransGen_wcommute_of_mul_le_reflTransGen_mul (hwf : IsRelWF 
     _ ≤ reflTransGen b * reflTransGen a := by
         grw [(hs s).mp le_rfl, ← mul_assoc, mul_self_le_of_trans]
 
+/-- `Relation.ReflTransGen.total_of_right_unique` in a relation algebra, see also
+`SetRel.rightUnique_iff`. -/
 lemma reflTransGen_mul_reflTransGen_eq_sup (h : a * b ≤ 1) :
     reflTransGen a * reflTransGen b = reflTransGen a ⊔ reflTransGen b := by
   refine le_antisymm ?_ (sup_le le_mul_right le_mul_left)
@@ -169,9 +205,21 @@ lemma reflTransGen_mul_reflTransGen_eq_sup (h : a * b ≤ 1) :
     grind
   · simp [mul_sSup]
 
+/-- `Relation.RightUnique.to_confluent` in a relation algebra. -/
 theorem wcommute_reflTransGen_of_mul_le_one (h : a * b ≤ 1) :
     WCommute (reflTransGen a) (reflTransGen b) :=
   (reflTransGen_mul_reflTransGen_eq_sup h).le.trans <| sup_le le_mul_left le_mul_right
+
+/-- `StronglyCommute.to_commute` in a relation algebra. -/
+lemma wcommute_reflTransGen_of_mul_le_reflGen_mul (h : a * b ≤ reflGen b * reflTransGen a) :
+    WCommute (reflTransGen a) (reflTransGen b) := by
+  apply wcommute_reflTransGen_of_mul_le
+  apply reflTransGen_induction (· * b ≤ reflTransGen b * reflTransGen a)
+  · grw [one_mul, ← le_mul_right, ← le_reflTransGen]
+  · intro c hc hle
+    grw [mul_assoc, h, reflGen, sup_mul, one_mul, mul_sup, ← mul_assoc, hc, hle, mul_assoc,
+      mul_self_le_of_trans, sup_of_le_right le_mul_left]
+  · simp [sSup_mul]
 
 end Complete
 
@@ -182,6 +230,8 @@ namespace SetRel
 open Cslib.RelationAlgebra
 
 variable {α : Type*} {s r : SetRel α α}
+
+/-! ### Commutation conditions for `SetRel` -/
 
 theorem diamondCommute_iff :
     Relation.DiamondCommute (· ~[s] ·) (· ~[r] ·) ↔ WCommute (star s) r := by

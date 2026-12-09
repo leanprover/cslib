@@ -618,10 +618,10 @@ lemma relCod_eq_one_iff : relCod a = 1 ↔ ⊤ * a = ⊤ := by
   rw [← relDom_star, star_transGen, relDom_transGen, relDom_star]
 
 /-- The relation-algebra avatar of the most liberal precondition. -/
-def precond (a b : α) : α := leftResidual a (⊤ * b) ⊓ 1
+def precond (a b : α) : α := (a ⇨ₗ ⊤ * b) ⊓ 1
 
 /-- The relation-algebra avatar of the most liberal postcondition. -/
-def postcond (a b : α) : α := rightResidual a (b * ⊤) ⊓ 1
+def postcond (a b : α) : α := (a ⇨ᵣ b * ⊤) ⊓ 1
 
 instance : IsRelCorefl (precond a b) := ⟨inf_le_right⟩
 
@@ -636,14 +636,14 @@ lemma postcond_star [IsRelSymm b] : postcond (star a) b = precond a b := by
   simp [precond, postcond, star_eq_of_symm b]
 
 lemma le_precond_iff [IsRelCorefl a] [IsRelCorefl c] : a ≤ precond b c ↔ relCod (a * b) ≤ c := by
-  simp [precond, le_inf_iff, le_one_of_corefl a, le_leftResidual_iff, relCod_le_iff_le_top_mul]
+  simp [precond, le_inf_iff, le_one_of_corefl a, le_leftMulResidual_iff, relCod_le_iff_le_top_mul]
 
 lemma le_postcond_iff [IsRelCorefl a] [IsRelCorefl c] : a ≤ postcond b c ↔ relDom (b * a) ≤ c := by
   rw [← precond_star, le_precond_iff, ← relDom_star]
   simp [star_eq_of_symm a]
 
 lemma precond_mul_le_mul [IsRelCorefl b] : precond a b * a ≤ a * b := by
-  grw [precond, inf_mul_le, leftResidual_mul_le, one_mul, right_modular, top_inf_eq,
+  grw [precond, inf_mul_le, leftMulResidual_mul_le, one_mul, right_modular, top_inf_eq,
     star_eq_of_symm b, mul_assoc, mul_self_le_of_trans b]
 
 lemma mul_postcond_le_mul [IsRelCorefl b] : a * postcond a b ≤ b * a := by
@@ -651,19 +651,19 @@ lemma mul_postcond_le_mul [IsRelCorefl b] : a * postcond a b ≤ b * a := by
     star_eq_of_symm b]
 
 lemma precond_sup : precond (a ⊔ b) c = precond a c ⊓ precond b c := by
-  simp [precond, leftResidual, mul_sup]
+  simp [precond, sup_leftMulResidual]
   grind
 
 lemma postcond_sup : postcond (a ⊔ b) c = postcond a c ⊓ postcond b c := by
-  simp [postcond, rightResidual, sup_mul]
+  simp [postcond, sup_rightMulResidual]
   grind
 
-lemma precond_eq_relCod [IsRelCorefl b] : precond a b = relCod (leftResidual a (⊤ * b)) := by
+lemma precond_eq_relCod [IsRelCorefl b] : precond a b = relCod (a ⇨ₗ ⊤ * b) := by
   apply le_antisymm
   · grw [← relCod_of_isRelCorefl (precond _ _), precond, inf_le_left]
-  · grw [le_precond_iff, relCod_relCod_mul, leftResidual_mul_le, relCod_le_iff_le_top_mul]
+  · grw [le_precond_iff, relCod_relCod_mul, leftMulResidual_mul_le, relCod_le_iff_le_top_mul]
 
-lemma postcond_eq_relDom [IsRelCorefl b] : postcond a b = relDom (rightResidual a (b * ⊤)) := by
+lemma postcond_eq_relDom [IsRelCorefl b] : postcond a b = relDom (a ⇨ᵣ b * ⊤) := by
   rw [← precond_star, precond_eq_relCod, ← relDom_star]
   simp [star_eq_of_symm b]
 
@@ -675,7 +675,7 @@ theorem isRelWF_tfae (a : α) :
     [IsRelWF a, ∀ b, a ⇨ᵣ b ≤ b → ⊤ ≤ b,
     ∀ b, ⊤ * b = b → b ≤ b * a → b ≤ ⊥, ∀ b, b * ⊤ = b → a ⇨ᵣ b ≤ b → ⊤ ≤ b,
     ∀ b, b ≤ relCod (b * a) → b ≤ ⊥,
-    ∀ (b : α) [IsRelCorefl b], (a ⇨ᵣ b * ⊤) ⊓ 1 ≤ b → b = 1].TFAE := by
+    ∀ (b : α) [IsRelCorefl b], postcond a b ≤ b → b = 1].TFAE := by
   tfae_have 1 → 2 := fun ha b hb ↦ by
     rw [← compl_le_compl_iff_le, compl_top, ← star_le_star_iff, star_bot]
     rw [rightMulResidual_eq, compl_le_iff_compl_le, ← star_le_star_iff, star_mul, star_star] at hb
@@ -735,7 +735,7 @@ lemma isRelWF_of_ind_ideal (h : ∀ b, b * ⊤ = b → a ⇨ᵣ b ≤ b → ⊤ 
 /-- For `SetRel`, the right-hand-side of the following equivalence unfolds to
   `WellFounded.induction`, see the proof of `SetRel.isWellFounded_iff`. -/
 lemma isRelWF_iff_ind_corefl :
-    IsRelWF a ↔ ∀ (b : α) [IsRelCorefl b], (a ⇨ᵣ b * ⊤) ⊓ 1 ≤ b → b = 1 :=
+    IsRelWF a ↔ ∀ (b : α) [IsRelCorefl b], postcond a b ≤ b → b = 1 :=
   (isRelWF_tfae a).out 1 6
 
 alias ⟨IsRelWF.ind_corefl, _⟩ := isRelWF_iff_ind_corefl
@@ -843,12 +843,12 @@ theorem ofSet_cod_eq : ofSet r.cod = relCod r := by
 
 theorem precond_eq_ofSet {s : Set α} : precond r (ofSet s) = ofSet {x | ∀ y, x ~[r] y → y ∈ s} := by
   ext ⟨x, y⟩
-  simp +contextual [precond, mem_leftResidual, and_comm]
+  simp +contextual [precond, mem_leftMulResidual, and_comm]
 
 theorem postcond_eq_ofSet {s : Set α} :
     postcond r (ofSet s) = ofSet {y | ∀ x, x ~[r] y → x ∈ s} := by
   ext ⟨x, y⟩
-  simp [postcond, mem_rightResidual, and_comm]
+  simp [postcond, mem_rightMulResidual, and_comm]
 
 theorem isRelCorefl_iff_eq_ofSet (r : SetRel α α) : IsRelCorefl r ↔ ∃ s, r = ofSet s := by
   constructor
