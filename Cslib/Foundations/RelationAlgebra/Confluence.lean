@@ -19,6 +19,10 @@ can be restated as `RelationAlgebra.WCommute (star r) r := star r ○ r ⊆ r �
 relation-algebra equivalents of many standard results dealing with confluence (and its two-relation
 generalisation commutation) from term-rewriting theory to relation algebras.
 
+In many cases restating results in these terms suggests natural generalisations: for instance,
+`Relation.Commute.isTrans_join₂_reflTransGen` holds replacing `ReflTransGen ·` with any transitive
+relation --- see `WCommute.isRelTrans_mul`.
+
 ## References
 
 * [Doornbos et al, "A calculational approach to mathematical induction"][Doornbos1997]
@@ -65,6 +69,24 @@ lemma WCommute.reflGen_left (h : WCommute a b) : WCommute (reflGen a) b :=
 
 protected lemma WCommute.reflGen (h : WCommute a b) : WCommute (reflGen a) (reflGen b) :=
   h.reflGen_left.reflGen_right
+
+/-- Taking `a := reflTransGen r₂` and `b := reflTransGen (star r₁)`, this is a relation-algebra
+generalisation of `Relation.Commute.isTrans_join₂_reflTransGen`, noting that `Relation.Commute` is
+symmetric. -/
+theorem WCommute.isRelTrans_mul [IsRelTrans a] [IsRelTrans b] (h : WCommute a b) :
+    IsRelTrans (b * a) where
+  mul_self_le := calc
+    b * a * (b * a) = b * (a * b) * a := by ac_rfl
+    _ ≤ b * b * (a * a) := by grw [h.le, ← mul_assoc, mul_assoc]
+    _ ≤ b * a := mul_le_mul' (mul_self_le_of_trans b) (mul_self_le_of_trans a)
+
+/-- A relation-algebra generalisation of the implication
+`IsTrans α (Join₂ (ReflTransGen r₁) (ReflTransGen r₂)) → Commute r₁ r₂` of
+`Relation.commute_equivalents`. -/
+theorem wcommute_of_isRelTrans_mul [IsRelRefl a] [IsRelRefl b] (hab : IsRelTrans (b * a)) :
+    WCommute a b := by
+  nth_grw 1 [WCommute, ← mul_self_le_of_trans (b * a), ← le_mul_left (b := b),
+    ← le_mul_right (b := a)]
 
 section Complete
 
@@ -119,39 +141,16 @@ protected lemma WCommute.reflTransGen (h : WCommute a b) :
     WCommute (reflTransGen a) (reflTransGen b) :=
   h.reflTransGen_left.reflTransGen_right
 
-/-- Taking `a := reflTransGen (star r₁)` and `b := reflTransGen r₁`, this is a relation-algebra
-generalisation of the implication
-`Commute r₁ r₂ → IsTrans α (Join₂ (ReflTransGen r₁) (ReflTransGen r₂))` of
-`Relation.commute_equivalents`. -/
-theorem WCommute.isRelTrans_mul [IsRelTrans a] [IsRelTrans b] (h : WCommute a b) :
-    IsRelTrans (b * a) where
-  mul_self_le := calc
-    b * a * (b * a) = b * (a * b) * a := by ac_rfl
-    _ ≤ b * b * (a * a) := by grw [h.le, ← mul_assoc, mul_assoc]
-    _ ≤ b * a := mul_le_mul' (mul_self_le_of_trans b) (mul_self_le_of_trans a)
-
 /-- A relation-algebra generalisation of the implication
 `Commute r₁ r₂ → ReflTransGen (r₁ ⊔ swap r₂) = Join₂ (ReflTransGen r₁) (ReflTransGen r₂)` of
 `Relation.commute_equivalents`. -/
 theorem WCommute.reflTransGen_sup_eq (h : WCommute (reflTransGen a) (reflTransGen b)) :
     reflTransGen (a ⊔ b) = reflTransGen b * reflTransGen a := by
   apply le_antisymm
-  · have := h.isRelTrans_mul
-    have := isRelRefl_mul (reflTransGen b) (reflTransGen a)
-    rw [reflTransGen_le]
+  · rw [@reflTransGen_le _ _ _ _ (isRelRefl_mul (reflTransGen b) (reflTransGen a)) h.isRelTrans_mul]
     exact sup_le ((le_reflTransGen a).trans le_mul_left) ((le_reflTransGen b).trans le_mul_right)
   · refine le_trans ?_ (mul_self_le_of_trans _)
-    gcongr
-    · exact le_sup_right
-    · exact le_sup_left
-
-/-- A relation-algebra generalisation of the implication
-`IsTrans α (Join₂ (ReflTransGen r₁) (ReflTransGen r₂)) → Commute r₁ r₂` of
-`Relation.commute_equivalents`. -/
-theorem wcommute_of_isRelTrans_mul [IsRelRefl a] [IsRelRefl b] (hab : IsRelTrans (b * a)) :
-    WCommute a b := by
-  nth_grw 1 [WCommute, ← mul_self_le_of_trans (b * a), ← le_mul_left (b := b),
-    ← le_mul_right (b := a)]
+    nth_grw 1 [← le_sup_right, ← le_sup_left]
 
 /-- **Newmann's lemma** in a relation algebra: this result generalises
 `Relation.LocallyCommute.commute_of_terminating_sup` to relation algebras. -/

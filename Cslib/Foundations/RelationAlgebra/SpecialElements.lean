@@ -364,9 +364,7 @@ instance : IsRelTrans (reflTransGen a) := inferInstanceAs <| IsRelTrans (reflGen
 theorem reflTransGen_induction (p : α → Prop) {a : α} (hone : p 1)
     (hstep : ∀ b, p b → b ≤ reflTransGen a → p (b * a))
     (hsup : ∀ s, (∀ b ∈ s, p b) → p (sSup s)) : p (reflTransGen a) := by
-  suffices p (transGen a) by
-    have := hsup {1, transGen a}
-    simp_all [reflTransGen, reflGen]
+  suffices p (transGen a) by simpa [reflTransGen, reflGen, hone, this] using hsup {1, transGen a}
   refine transGen_induction p ?_ ?_ hsup
   · simpa using hstep 1 hone (one_le_of_refl _)
   · intro b hb hle
@@ -617,10 +615,12 @@ lemma relCod_eq_one_iff : relCod a = 1 ↔ ⊤ * a = ⊤ := by
     relCod (transGen a) = relCod a := by
   rw [← relDom_star, star_transGen, relDom_transGen, relDom_star]
 
-/-- The relation-algebra avatar of the most liberal precondition. -/
+/-- The relation-algebra avatar of the weakest liberal precondition, see
+`SetRel.precond_eq_ofSet`. -/
 def precond (a b : α) : α := (a ⇨ₗ ⊤ * b) ⊓ 1
 
-/-- The relation-algebra avatar of the most liberal postcondition. -/
+/-- The relation-algebra avatar of the weakest liberal postcondition, see
+`SetRel.postcond_eq_ofSet`. -/
 def postcond (a b : α) : α := (a ⇨ᵣ b * ⊤) ⊓ 1
 
 instance : IsRelCorefl (precond a b) := ⟨inf_le_right⟩
