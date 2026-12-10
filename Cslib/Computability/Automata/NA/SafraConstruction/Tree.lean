@@ -9,9 +9,6 @@ module
 public import Cslib.Computability.Automata.NA.SafraConstruction.DeepLeft
 public import Mathlib.Data.Nat.Nth
 public import Mathlib.SetTheory.Descriptive.Tree
-public import Mathlib.Order.BourbakiWitt
-public import Mathlib.Order.UpperLower.Basic
-public import Mathlib.Tactic.Bound.Init
 
 /-! # Additional results about trees in the sense of descriptive set theory
 
