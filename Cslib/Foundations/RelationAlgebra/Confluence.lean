@@ -93,9 +93,8 @@ section Complete
 variable {α : Type*} [CompleteRelationAlgebra α] {a b c : α}
 
 lemma wcommute_transGen_of_mul_le (h : a * b ≤ transGen b * a) : WCommute a (transGen b) := by
-  apply transGen_induction (a * · ≤ transGen b * a) h ?_ (by simp [mul_sSup])
-  intro c hc _
-  grw [← mul_assoc, hc, mul_assoc, h, ← mul_assoc, mul_self_le_of_trans]
+  apply mul_transGen_le h
+  grw [mul_assoc, h, ← mul_assoc, mul_self_le_of_trans]
 
 lemma transGen_wcommute_of_mul_le (h : a * b ≤ b * transGen a) : WCommute (transGen a) b := by
   rw [← WCommute.star_star_iff, star_transGen]
@@ -115,10 +114,8 @@ protected lemma WCommute.transGen (h : WCommute a b) : WCommute (transGen a) (tr
 
 lemma wcommute_reflTransGen_of_mul_le (h : a * b ≤ reflTransGen b * a) :
     WCommute a (reflTransGen b) := by
-  apply reflTransGen_induction (a * · ≤ reflTransGen b * a) ?_ ?_ (by simp [mul_sSup])
-  · grw [mul_one, ← one_le_of_refl (reflTransGen b), one_mul]
-  · intro c hc _
-    grw [← mul_assoc, hc, mul_assoc, h, ← mul_assoc, mul_self_le_of_trans]
+  apply mul_reflTransGen_le le_mul_left
+  grw [mul_assoc, h, ← mul_assoc, mul_self_le_of_trans]
 
 /-- With `a := star r₁` and `b := reflTransGen r₂` this generalizes
 `Relation.SemiCommute.to_commute`. -/
@@ -147,10 +144,14 @@ protected lemma WCommute.reflTransGen (h : WCommute a b) :
 theorem WCommute.reflTransGen_sup_eq (h : WCommute (reflTransGen a) (reflTransGen b)) :
     reflTransGen (a ⊔ b) = reflTransGen b * reflTransGen a := by
   apply le_antisymm
-  · rw [@reflTransGen_le _ _ _ _ (isRelRefl_mul (reflTransGen b) (reflTransGen a)) h.isRelTrans_mul]
-    exact sup_le ((le_reflTransGen a).trans le_mul_left) ((le_reflTransGen b).trans le_mul_right)
-  · refine le_trans ?_ (mul_self_le_of_trans _)
-    nth_grw 1 [← le_sup_right, ← le_sup_left]
+  · have := h.isRelTrans_mul
+    rw [reflTransGen_le]
+    apply sup_le
+    · grw [← le_mul_left, ← le_reflTransGen]
+    · grw [← le_mul_right, ← le_reflTransGen]
+  · apply mul_le_of_isRelTrans
+    · grw [← le_sup_right]
+    · grw [← le_sup_left]
 
 /-- **Newman's lemma** in a relation algebra: this result generalises
 `Relation.LocallyCommute.commute_of_terminating_sup` to relation algebras. -/
@@ -196,29 +197,22 @@ theorem IsRelWF.reflTransGen_wcommute_of_mul_le_reflTransGen_mul (hwf : IsRelWF 
 lemma reflTransGen_mul_reflTransGen_eq_sup (h : a * b ≤ 1) :
     reflTransGen a * reflTransGen b = reflTransGen a ⊔ reflTransGen b := by
   refine le_antisymm ?_ (sup_le le_mul_right le_mul_left)
-  apply reflTransGen_induction (reflTransGen a * · ≤ reflTransGen a ⊔ reflTransGen b)
-  · grw [mul_one, ← le_sup_left]
-  · intro c hc _
-    nth_grw 1 [← mul_assoc, hc, sup_mul, reflTransGen_mul_self_le, reflTransGen_eq_sup a, sup_mul,
-      mul_assoc, h, le_reflTransGen b]
-    grind
-  · simp [mul_sSup]
-
-/-- `Relation.RightUnique.to_confluent` in a relation algebra. -/
-theorem wcommute_reflTransGen_of_mul_le_one (h : a * b ≤ 1) :
-    WCommute (reflTransGen a) (reflTransGen b) :=
-  (reflTransGen_mul_reflTransGen_eq_sup h).le.trans <| sup_le le_mul_left le_mul_right
+  apply mul_reflTransGen_le le_sup_left
+  nth_grw 1 [sup_mul, reflTransGen_mul_self_le, reflTransGen_eq_sup, sup_mul, mul_assoc, h,
+    le_reflTransGen b]
+  simp
 
 /-- `Relation.StronglyCommute.to_commute` in a relation algebra. -/
 lemma wcommute_reflTransGen_of_mul_le_reflGen_mul (h : a * b ≤ reflGen b * reflTransGen a) :
     WCommute (reflTransGen a) (reflTransGen b) := by
-  apply wcommute_reflTransGen_of_mul_le
-  apply reflTransGen_induction (· * b ≤ reflTransGen b * reflTransGen a)
-  · grw [one_mul, ← le_mul_right, ← le_reflTransGen]
-  · intro c hc hle
-    grw [mul_assoc, h, reflGen, sup_mul, one_mul, mul_sup, ← mul_assoc, hc, hle, mul_assoc,
-      mul_self_le_of_trans, sup_of_le_right le_mul_left]
-  · simp [sSup_mul]
+  rw [← transGen_reflGen b]
+  refine (reflTransGen_wcommute_of_mul_le ?_).transGen_right
+  nth_grw 1 [mul_reflGen, h, le_reflTransGen a, sup_of_le_right le_mul_left]
+
+/-- `Relation.RightUnique.to_confluent` in a relation algebra. -/
+theorem wcommute_reflTransGen_of_mul_le_one (h : a * b ≤ 1) :
+    WCommute (reflTransGen a) (reflTransGen b) :=
+  wcommute_reflTransGen_of_mul_le_reflGen_mul <| h.trans <| one_le_of_refl ..
 
 end Complete
 

@@ -124,7 +124,7 @@ lemma le_mul_left [hb : IsRelRefl b] : a ≤ b * a := by
 lemma le_mul_right [hb : IsRelRefl b] : a ≤ a * b := by
   nth_grw 1 [← mul_one a, one_le_of_refl b]
 
-lemma isRelRefl_mul (a b : α) [IsRelRefl a] [IsRelRefl b] : IsRelRefl (a * b) where
+instance isRelRefl_mul (a b : α) [IsRelRefl a] [IsRelRefl b] : IsRelRefl (a * b) where
   one_le := by grw [← one_le_of_refl a, ← le_mul_right]
 
 /-- The relation-algebra equivalent of `Relation.ReflGen`. -/
@@ -146,6 +146,11 @@ lemma reflGen_eq_self_iff : reflGen a = a ↔ IsRelRefl a := by
 lemma reflGen_of_refl (a : α) [IsRelRefl a] : reflGen a = a := reflGen_eq_self_iff.mpr inferInstance
 
 @[simp, push] lemma star_reflGen (a : α) : star (reflGen a) = reflGen (star a) := by simp [reflGen]
+
+lemma mul_reflGen (a b : α) : a * reflGen b = a ⊔ a * b := by rw [reflGen, mul_sup, mul_one]
+
+lemma reflGen_mul (a b : α) : reflGen a * b = a * b ⊔ b := by
+  rw [reflGen, sup_mul, one_mul, sup_comm]
 
 instance [IsRelSymm a] : IsRelSymm (reflGen a) where
   star_eq := by rw [star_reflGen, star_eq_of_symm a]
@@ -254,13 +259,16 @@ theorem transGen_induction (p : α → Prop) {a : α} (ha : p a)
   apply hsup
   simp [ha, hstep b hb hle]
 
+lemma mul_transGen_le {a b c : α} (h₀ : a * b ≤ c) (h : c * b ≤ c) : a * transGen b ≤ c := by
+  apply transGen_induction (a * · ≤ c) h₀
+  · intro d hd _
+    grw [← mul_assoc, hd, h]
+  · simp [mul_sSup]
+
 theorem mul_transGen_eq_mul_iff {a b : α} : a * transGen b = a * b ↔ a * b * b ≤ a * b := by
   constructor <;> intro h
   · grw [← h, mul_assoc, transGen_mul_self_le]
-  · refine le_antisymm ?_ (mul_le_mul_right (le_transGen b) a)
-    refine transGen_induction (a * · ≤ a * b) le_rfl ?_ (by simp [mul_sSup])
-    intro c hc _
-    grw [← mul_assoc, hc, h]
+  · exact le_antisymm (mul_transGen_le le_rfl h) (mul_le_mul_right (le_transGen b) a)
 
 lemma transGen_mul_transGen_eq (a : α) : transGen a * transGen a = transGen a * a := by
   grw [mul_transGen_eq_mul_iff, transGen_mul_self_le]
@@ -298,6 +306,12 @@ lemma self_mul_transGen_le (a : α) : a * transGen a ≤ transGen a :=
     nth_grw 1 [← star_star a, this (star a), star_star]
   intro b
   grw [transGen_le, le_transGen b]
+
+lemma transGen_mul_le {a b c : α} (h₀ : a * b ≤ c) (h : a * c ≤ c) : transGen a * b ≤ c := by
+  rw [← star_le_star_iff]
+  push star
+  apply mul_transGen_le
+  all_goals simpa [star_le_star_iff, ← star_mul]
 
 theorem transGen_mul_eq_mul_iff {a b : α} : transGen a * b = a * b ↔ a * a * b ≤ a * b := by
   rw [← star_inj, ← star_le_star_iff]
@@ -386,6 +400,19 @@ lemma reflTransGen_of_refl_trans (a : α) [IsRelRefl a] [IsRelTrans a] : reflTra
 @[simp, push] lemma star_reflTransGen (a : α) : star (reflTransGen a) = reflTransGen (star a) := by
   simp [reflTransGen]
 
+lemma mul_reflTransGen_le {a b c : α} (h₀ : a ≤ c) (h : c * b ≤ c) : a * reflTransGen b ≤ c := by
+  apply reflTransGen_induction (a * · ≤ c)
+  · simpa
+  · intro d hd _
+    grw [← mul_assoc, hd, h]
+  · simp [mul_sSup]
+
+lemma reflTransGen_mul_le {a b c : α} (h₀ : b ≤ c) (h : a * c ≤ c) : reflTransGen a * b ≤ c := by
+  rw [← star_le_star_iff]
+  push star
+  apply mul_reflTransGen_le
+  all_goals simpa [← star_mul, star_le_star_iff]
+
 instance [IsRelSymm a] : IsRelSymm (reflTransGen a) := inferInstanceAs <| IsRelSymm (reflGen _)
 
 lemma symmGen_reflTransGen_le (a : α) : symmGen (reflTransGen a) ≤ reflTransGen (symmGen a) := by
@@ -453,6 +480,15 @@ lemma mul_top_inf_eq_mul [IsRelCorefl a] : a * ⊤ ⊓ b = a * b := by
 lemma top_mul_inf_eq_mul [IsRelCorefl a] : ⊤ * a ⊓ b = b * a := star_injective <| by
   push star
   exact mul_top_inf_eq_mul
+
+instance [IsRelCorefl a] [IsRelTrans b] : IsRelTrans (a * b) where
+  mul_self_le := calc
+    a * b * (a * b) ≤ a * b * b := by gcongr; exact mul_left_le
+    _ ≤ a * b := by grw [mul_assoc, mul_self_le_of_trans]
+
+instance [IsRelTrans a] [IsRelCorefl b] : IsRelTrans (a * b) where
+  mul_self_le := by
+    nth_grw 1 [mul_right_le (b := b), ← mul_assoc, mul_self_le_of_trans]
 
 /-- The domain of an element in a relation algebra, as a coreflexive. -/
 def relDom (a : α) : α := a * ⊤ ⊓ 1
@@ -605,11 +641,7 @@ lemma relCod_eq_one_iff : relCod a = 1 ↔ ⊤ * a = ⊤ := by
 @[simp] lemma relDom_transGen {α : Type*} [CompleteRelationAlgebra α] (a : α) :
     relDom (transGen a) = relDom a := by
   refine le_antisymm (relDom_le_iff_le_mul.mpr ?_) (relDom_mono <| le_transGen a)
-  refine (transGenStep a).lfp_induction (p := (· ≤ relDom a * transGen a)) ?_ (by simp)
-  intro b hb hb'
-  apply sup_le
-  · grw [← le_transGen, relDom_mul_self a]
-  · grw [hb, mul_assoc, transGen_mul_self_le]
+  nth_grw 1 [transGen_le, ← relDom_mul_self a, ← le_transGen]
 
 @[simp] lemma relCod_transGen {α : Type*} [CompleteRelationAlgebra α] (a : α) :
     relCod (transGen a) = relCod a := by
