@@ -13,7 +13,7 @@ public import Cslib.Foundations.RelationAlgebra.SpecialElements
 This module extends the results of `RelationAlgebra.SpecialElements` to results on *confluence*,
 analogous to those in `Relation.Confluence`. The key insight is that the confluence condition
 ```lean4
-def Confluent (r : SetRel α α) : Prop := ∀ x y z, x ~[r] y → x ~[r] z → ∃ w, y ~[r] w ∧ z ~[r] w
+def Diamond (r : SetRel α α) : Prop := ∀ x y z, x ~[r] y → x ~[r] z → ∃ w, y ~[r] w ∧ z ~[r] w
 ```
 can be restated as `RelationAlgebra.WCommute (star r) r := star r ○ r ⊆ r ○ star r`. Here we prove
 relation-algebra equivalents of many standard results dealing with confluence (and its two-relation
@@ -39,9 +39,9 @@ variable {α : Type*} [RelationAlgebra α] {a b c : α}
 /-! ### Commutation results in relation algebras -/
 
 /-- Weakly commuting elements: this definition relaxes `Commute a b` to an inequality. -/
-abbrev WCommute (a b : α) : Prop := a * b ≤ b * a
+abbrev WCommute {α : Type*} [Mul α] [LE α] (a b : α) : Prop := a * b ≤ b * a
 
-lemma WCommute.le (h : WCommute a b) : a * b ≤ b * a := h
+lemma WCommute.le {α : Type*} [Mul α] [LE α] {a b : α} (h : WCommute a b) : a * b ≤ b * a := h
 
 lemma _root_.Commute.wcommute (h : Commute a b) : WCommute a b := h.eq.le
 
@@ -70,7 +70,7 @@ lemma WCommute.reflGen_left (h : WCommute a b) : WCommute (reflGen a) b :=
 protected lemma WCommute.reflGen (h : WCommute a b) : WCommute (reflGen a) (reflGen b) :=
   h.reflGen_left.reflGen_right
 
-/-- Taking `a := reflTransGen r₂` and `b := reflTransGen (star r₁)`, this is a relation-algebra
+/-- Taking `a := reflTransGen (star r₂)` and `b := reflTransGen r₁`, this is a relation-algebra
 generalisation of `Relation.Commute.isTrans_join₂_reflTransGen`, noting that `Relation.Commute` is
 symmetric. -/
 theorem WCommute.isRelTrans_mul [IsRelTrans a] [IsRelTrans b] (h : WCommute a b) :
