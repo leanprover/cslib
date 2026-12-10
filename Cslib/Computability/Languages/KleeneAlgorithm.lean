@@ -7,7 +7,7 @@ Authors: Brooke Gill, Chi-Yun Hsu
 module
 
 public import Cslib.Computability.Automata.NA.Basic
-public import Cslib.Foundations.Semantics.LTS.Bisimulation
+public import Cslib.Foundations.Semantics.LTS.Iso
 public import Mathlib.Computability.RegularExpressions
 
 import Cslib.Computability.Languages.Language
@@ -458,9 +458,7 @@ theorem nfa_single_start_accept_reindex (nfa : NA.FinAcc State Symbol) (e : Stat
     language nfa = language (NA.FinAcc.mk ⟨(nfa.toLTS.reindex e), {e s}⟩ {e t}) := by
   set nfa' := NA.FinAcc.mk ⟨(nfa.toLTS.reindex e), {e s}⟩ {e t} with hnfa'
   ext xs
-  have nfa_eq : nfa'.MTr (e s) xs (e t) ↔ nfa.MTr s xs t :=
-    ⟨by simpa [nfa', LTS.reindex] using (LTS.reindex.bisim_trace nfa'.toLTS e.symm (e s) (e t) xs),
-      LTS.reindex.bisim_trace nfa.toLTS e s t xs⟩
+  have nfa_eq : nfa'.MTr (e s) xs (e t) ↔ nfa.MTr s xs t := (nfa.toLTS.reindexIso e).map_mTr_iff
   simp only [mem_language, Accepts, hstart, Set.mem_singleton_iff, haccept, exists_eq_left, hnfa']
   rw [nfa_eq]
 
