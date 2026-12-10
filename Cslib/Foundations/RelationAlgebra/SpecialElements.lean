@@ -37,6 +37,8 @@ chapter 5.
 
 namespace Cslib.RelationAlgebra
 
+open HasMulResidual
+
 variable {α β : Type*} {a b c : α}
 
 /-- A reflexive element of a relation algebra. -/
@@ -201,7 +203,7 @@ lemma symmGen_reflGen (a : α) : symmGen (reflGen a) = reflGen (symmGen a) := by
 /-! ### Transitive elements -/
 
 instance : IsRelTrans (⊥ : α) where
-  mul_self_le := (mul_bot ⊥).le
+  mul_self_le := mul_bot.le
 
 instance : IsRelTrans (1 : α) where
   mul_self_le := (mul_one 1).le
@@ -576,18 +578,18 @@ the first analogous to `wellFounded_iff_isEmpty_descending_chain`, and the other
 principle. Of each form, there is a plain statement for all relations, a restriction to "ideal
 elements" useful as an introduction rule, and a version for coreflexives. -/
 theorem isRelWF_tfae (a : α) :
-    [IsRelWF a, ∀ b, rightResidual a b ≤ b → ⊤ ≤ b,
-    ∀ b, ⊤ * b = b → b ≤ b * a → b ≤ ⊥, ∀ b, b * ⊤ = b → rightResidual a b ≤ b → ⊤ ≤ b,
+    [IsRelWF a, ∀ b, a ⇨ᵣ b ≤ b → ⊤ ≤ b,
+    ∀ b, ⊤ * b = b → b ≤ b * a → b ≤ ⊥, ∀ b, b * ⊤ = b → a ⇨ᵣ b ≤ b → ⊤ ≤ b,
     ∀ b, b ≤ relCod (b * a) → b ≤ ⊥,
-    ∀ (b : α) [IsRelCorefl b], rightResidual a (b * ⊤) ⊓ 1 ≤ b → b = 1].TFAE := by
+    ∀ (b : α) [IsRelCorefl b], (a ⇨ᵣ b * ⊤) ⊓ 1 ≤ b → b = 1].TFAE := by
   tfae_have 1 → 2 := fun ha b hb ↦ by
     rw [← compl_le_compl_iff_le, compl_top, ← star_le_star_iff, star_bot]
-    rw [rightResidual, compl_le_iff_compl_le, ← star_le_star_iff, star_mul, star_star] at hb
+    rw [rightMulResidual_eq, compl_le_iff_compl_le, ← star_le_star_iff, star_mul, star_star] at hb
     exact ha (star bᶜ) hb
   tfae_have 2 → 1 := fun ha b hb ↦ by
-    grw [le_mul_right (a := b) (b := ⊤), ← le_rightResidual_iff]
+    grw [le_mul_right (a := b) (b := ⊤), ← le_rightMulResidual_iff]
     apply ha
-    nth_grw 1 [le_rightResidual_iff, hb, mul_assoc, mul_rightResidual_le, mul_rightResidual_le]
+    grw [← mul_rightMulResidual, ← hb]
   tfae_have 1 → 3 := fun ha b _ hb ↦ ha b hb
   tfae_have 2 → 4 := fun ha b _ hb ↦ ha b hb
   tfae_have 3 → 1 := fun ha b hb ↦ by
@@ -595,11 +597,11 @@ theorem isRelWF_tfae (a : α) :
     · rw [← mul_assoc, mul_self_eq]
     · grw [hb, mul_assoc]
   tfae_have 4 → 2 := fun ha b hb ↦ by
-    refine (ha (leftResidual ⊤ b) (le_antisymm ?_ le_mul_right) ?_).trans ?_
-    · grw [le_leftResidual_iff, mul_assoc, mul_self_eq, leftResidual_mul_le]
+    refine (ha (⊤ ⇨ₗ b) (le_antisymm ?_ le_mul_right) ?_).trans ?_
+    · grw [le_leftMulResidual_iff, mul_assoc, mul_self_eq, leftMulResidual_mul_le]
     · grw [← hb]
-      simp [leftResidual, rightResidual, mul_assoc]
-    · grw [← le_top (a := 1), leftResidual_one]
+      simp [leftMulResidual_eq, rightMulResidual_eq, mul_assoc]
+    · grw [← le_top (a := 1), one_leftMulResidual]
   tfae_have 1 → 5 := fun ha b hb ↦ by
     have : IsRelCorefl b := ⟨hb.trans <| le_one_of_corefl _⟩
     refine le_mul_left.trans <| ha (⊤ * b) ?_
@@ -613,14 +615,14 @@ theorem isRelWF_tfae (a : α) :
     refine ha _ <| le_mul_right.trans <| relDom_le_relDom_iff.mp ?_
     grw [relDom_of_isRelCorefl b, ← hb, relDom]
     gcongr
-    grw [le_rightResidual_iff, ← mul_assoc, mul_rightResidual_le, mul_assoc, mul_self_eq ⊤]
+    grw [le_rightMulResidual_iff, ← mul_assoc, mul_rightMulResidual_le, mul_assoc, mul_self_eq ⊤]
   tfae_have 6 → 4 := fun ha b hb hb' ↦ by
     rw [← one_mul ⊤, ← hb, ← relDom_mul_top (a := b), ha (relDom b) ?_]
     grw [relDom_mul_top, hb, hb', relDom, hb]
   tfae_finish
 
 /-- An equivalent statement of wellfoundedness in terms of an induction principle. -/
-lemma isRelWF_iff_ind : IsRelWF a ↔ ∀ b, rightResidual a b ≤ b → ⊤ ≤ b :=
+lemma isRelWF_iff_ind : IsRelWF a ↔ ∀ b, a ⇨ᵣ b ≤ b → ⊤ ≤ b :=
   (isRelWF_tfae a).out 1 2
 
 alias ⟨IsRelWF.ind, _⟩ := isRelWF_iff_ind
@@ -633,13 +635,13 @@ alias ⟨IsRelWF.le_bot_of_le_relCod, _⟩ := isRelWF_iff_le_bot_of_le_relCod
 lemma isRelWF_of_ideal (h : ∀ b, ⊤ * b = b → b ≤ b * a → b ≤ ⊥) : IsRelWF a :=
   (isRelWF_tfae a).out 3 1 |>.mp h
 
-lemma isRelWF_of_ind_ideal (h : ∀ b, b * ⊤ = b → rightResidual a b ≤ b → ⊤ ≤ b) : IsRelWF a :=
+lemma isRelWF_of_ind_ideal (h : ∀ b, b * ⊤ = b → a ⇨ᵣ b ≤ b → ⊤ ≤ b) : IsRelWF a :=
   (isRelWF_tfae a).out 4 1 |>.mp h
 
 /-- For `SetRel`, the right-hand-side of the following equivalence unfolds to
   `WellFounded.induction`, see the proof of `SetRel.isWellFounded_iff`. -/
 lemma isRelWF_iff_ind_corefl :
-    IsRelWF a ↔ ∀ (b : α) [IsRelCorefl b], rightResidual a (b * ⊤) ⊓ 1 ≤ b → b = 1 :=
+    IsRelWF a ↔ ∀ (b : α) [IsRelCorefl b], (a ⇨ᵣ b * ⊤) ⊓ 1 ≤ b → b = 1 :=
   (isRelWF_tfae a).out 1 6
 
 alias ⟨IsRelWF.ind_corefl, _⟩ := isRelWF_iff_ind_corefl
@@ -675,7 +677,7 @@ end Cslib.RelationAlgebra
 
 /-! ### Element properties for `SetRel` -/
 
-open Cslib.RelationAlgebra
+open Cslib.RelationAlgebra HasMulResidual
 
 namespace SetRel
 
@@ -866,9 +868,9 @@ theorem ofSet_image_eq {s : Set α} : ofSet (r.image s) = relCod (ofSet s * r) :
   simp [← ofSet_cod_eq, ofSet]
 
 theorem ofSet_core_eq {s : Set α} :
-    ofSet (r.core s) = rightResidual (star r) (ofSet s * ⊤) ⊓ 1 := by
+    ofSet (r.core s) = (star r ⇨ᵣ ofSet s * ⊤) ⊓ 1 := by
   ext ⟨a, b⟩
-  simp [mem_rightResidual, and_comm]
+  simp [mem_rightMulResidual, and_comm]
 
 theorem isWellFounded_iff : r.IsWellFounded ↔ IsRelWF r := by
   constructor
@@ -879,7 +881,7 @@ theorem isWellFounded_iff : r.IsWellFounded ↔ IsRelWF r := by
   · intro h
     refine ⟨Set.eq_univ_iff_forall (s := {x | Acc _ x}) |>.mp (ofSet_eq_id_iff.mp ?_)⟩
     apply h.ind_corefl (ofSet {a | Acc (· ~[r] ·) a})
-    simpa [Set.subset_def, mem_rightResidual] using Acc.intro
+    simpa [Set.subset_def, mem_rightMulResidual] using Acc.intro
 
 theorem terminating_iff : Relation.Terminating (· ~[r] ·) ↔ IsRelWF (star r) :=
   r.inv.isWellFounded_iff
