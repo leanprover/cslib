@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           if [ "${OUTCOME}" != "success" ]; then
             echo "::error::lake shake did not pass (${OUTCOME}), see the \"lake shake\" step of the ci-checks job: ${URL}"
-            echo "This check is optional and does not block merging. Run `lake shake --add-public --keep-implied --add-public-downstream Cslib.Init --keep-prefix Cslib --fix` to apply the reported changes."
+            echo "This check is optional and does not block merging. Run \`lake shake --add-public --keep-implied --add-public-downstream Cslib.Init --keep-prefix Cslib --fix\` to apply the reported changes."
             exit 1
           fi
 
