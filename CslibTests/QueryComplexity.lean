@@ -15,6 +15,8 @@ Worked examples of `s(f)`, `bs(f)` and `C(f)` on some standard Boolean functions
 measures are decidable, so the values are checked by `decide`.
 -/
 
+public section
+
 namespace CslibTests.QueryComplexity
 
 open Cslib Cslib.BitString Cslib.QueryComplexity

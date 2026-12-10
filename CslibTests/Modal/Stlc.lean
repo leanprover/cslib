@@ -51,6 +51,8 @@ judgements.
 - * [B. Pierce, *Types and Programming Languages*][Pierce2002]
 -/
 
+public section
+
 namespace CslibTests.LambdaCalculus.Stlc.Modal
 
 open Cslib Logic Modal LambdaCalculus LocallyNameless Stlc Untyped Term Relation

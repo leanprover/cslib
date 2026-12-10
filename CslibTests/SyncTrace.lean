@@ -14,6 +14,8 @@ This module proves that `Cslib.FLTS.hasSyncTrace_iff_pairwiseHasSyncTrace` does 
 infinite `FLTS`.
 -/
 
+public section
+
 namespace CslibTests.SyncTrace
 
 open Cslib FLTS

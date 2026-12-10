@@ -8,6 +8,8 @@ module
 
 public import Cslib.Crypto.Protocols.Commitment.Basic
 
+public section
+
 namespace CslibTests.Commitment
 
 open Cslib.Crypto.Protocols.Commitment

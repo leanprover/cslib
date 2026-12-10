@@ -49,6 +49,8 @@ Based on "[Tutorial: A Verified Interpreter with Side Effects](https://tannerduv
 applications of the mathematical theory developed in the core Free monad files.
 -/
 
+public section
+
 namespace CslibTests
 
 open Cslib
@@ -100,7 +102,7 @@ inductive FSum (F G : Type → Type) (α : Type) where
   | inl : F α → FSum F G α
   | inr : G α → FSum F G α
 
-local infixl:50 "⊕" => FSum
+infixl:50 "⊕" => FSum
 
 /-- Combined effect signature supporting state, errors, and tracing.
 

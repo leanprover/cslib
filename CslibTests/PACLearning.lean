@@ -8,6 +8,8 @@ module
 
 public import Cslib.MachineLearning.PACLearning.VersionSpace
 
+public section
+
 namespace CslibTests.PACLearning
 
 open Cslib.MachineLearning.PACLearning

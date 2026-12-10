@@ -8,6 +8,8 @@ module
 
 public import Cslib.Foundations.Semantics.LTS.Bisimulation
 
+public section
+
 namespace CslibTests
 
 open Cslib LTS

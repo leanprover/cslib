@@ -9,6 +9,8 @@ module
 public import Mathlib.Basic.Finite.Prod
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
 
+public section
+
 namespace CslibTests
 
 open Cslib Turing MultiTapeTM

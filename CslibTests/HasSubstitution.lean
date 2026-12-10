@@ -2,6 +2,8 @@ module
 
 public import Cslib.Foundations.Syntax.HasSubstitution
 
+public section
+
 namespace CslibTests
 namespace HasSubstitution
 

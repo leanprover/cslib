@@ -15,6 +15,8 @@ We leverage the accessibility relation induced by scalar multiplication to exemp
 radicals of ideals can be derived from modal logic laws.
 -/
 
+public section
+
 namespace CslibTests
 
 open Cslib Logic Modal Proposition Model Relation

@@ -11,6 +11,8 @@ public import Cslib.Foundations.RelationAlgebra.Representation
 
 /-! Tests for the `integral_cycles%` elaborator and its diagnostics. -/
 
+public section
+
 namespace CslibTests
 
 open Cslib.RelationAlgebra

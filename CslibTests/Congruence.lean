@@ -8,6 +8,8 @@ module
 
 public import Cslib.Foundations.Syntax.Congruence
 
+public section
+
 namespace CslibTests
 
 open Cslib

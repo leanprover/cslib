@@ -8,6 +8,8 @@ module
 
 public import Cslib.Computability.Automata.DA.Basic
 
+public section
+
 namespace CslibTests
 
 open Cslib.Automata

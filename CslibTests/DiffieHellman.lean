@@ -8,6 +8,8 @@ module
 
 public import Cslib.Algorithms.StatefulProcesses.DiffieHellman.Basic
 
+public section
+
 namespace CslibTests.DiffieHellman
 
 open Cslib Cslib.Mech Cslib.StatefulProcesses Cslib.Algorithms.StatefulProcesses.DiffieHellman

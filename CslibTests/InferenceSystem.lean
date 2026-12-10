@@ -8,6 +8,8 @@ module
 
 public import Cslib.Foundations.Logic.InferenceSystem.Defs
 
+public section
+
 namespace CslibTests
 
 open Cslib.Logic

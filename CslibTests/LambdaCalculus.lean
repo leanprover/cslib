@@ -16,6 +16,8 @@ Tests for the named untyped λ-calculus.
 
 -/
 
+public section
+
 namespace CslibTests
 
 open Cslib Cslib.LambdaCalculus.Named.Untyped.Term

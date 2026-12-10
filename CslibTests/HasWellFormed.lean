@@ -8,6 +8,8 @@ module
 public import Cslib.Algorithms.Lean.TimeM
 public import Cslib.Foundations.Syntax.HasWellFormed
 
+public section
+
 open Cslib.Algorithms.Lean
 
 /-!

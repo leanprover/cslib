@@ -8,6 +8,8 @@ module
 
 public import Cslib.Logics.LinearLogic.CLL.Basic
 
+public section
+
 namespace CslibTests
 
 /-! # Tests for Classical Linear Logic
