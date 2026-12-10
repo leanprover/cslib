@@ -259,7 +259,7 @@ theorem mul_transGen_eq_mul_iff {a b : α} : a * transGen b = a * b ↔ a * b * 
   · grw [← h, mul_assoc, transGen_mul_self_le]
   · refine le_antisymm ?_ (mul_le_mul_right (le_transGen b) a)
     refine transGen_induction (a * · ≤ a * b) le_rfl ?_ (by simp [mul_sSup])
-    intro c hc  _
+    intro c hc _
     grw [← mul_assoc, hc, h]
 
 lemma transGen_mul_transGen_eq (a : α) : transGen a * transGen a = transGen a * a := by
@@ -348,7 +348,7 @@ lemma transGen_reflGen (a : α) : transGen (reflGen a) = reflTransGen a := by
 lemma transGen_le_reflTransGen (a : α) : transGen a ≤ reflTransGen a := le_reflGen _
 
 lemma reflGen_le_reflTransGen (a : α) : reflGen a ≤ reflTransGen a :=
-    reflGen_mono <| le_transGen a
+  reflGen_mono <| le_transGen a
 
 lemma le_reflTransGen (a : α) : a ≤ reflTransGen a := by
   grw [reflTransGen, le_transGen a, le_reflGen (transGen a)]

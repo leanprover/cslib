@@ -11,13 +11,13 @@ public import Cslib.Foundations.RelationAlgebra.SpecialElements
 /-! # Confluence-like results for relation algebras
 
 This module extends the results of `RelationAlgebra.SpecialElements` to results on *confluence*,
-analoguous to those in `Relation.Confluence`. The key insight is that the confluence condition
+analogous to those in `Relation.Confluence`. The key insight is that the confluence condition
 ```lean4
 def Confluent (r : SetRel α α) : Prop := ∀ x y z, x ~[r] y → x ~[r] z → ∃ w, y ~[r] w ∧ z ~[r] w
 ```
 can be restated as `RelationAlgebra.WCommute (star r) r := star r ○ r ⊆ r ○ star r`. Here we prove
 relation-algebra equivalents of many standard results dealing with confluence (and its two-relation
-generalisation commutation) from term-rewriting theory to relation algebras.
+generalisation commutation) from term-rewriting theory.
 
 In many cases restating results in these terms suggests natural generalisations: for instance,
 `Relation.Commute.isTrans_join₂_reflTransGen` holds replacing `ReflTransGen ·` with any transitive
@@ -43,7 +43,7 @@ abbrev WCommute (a b : α) : Prop := a * b ≤ b * a
 
 lemma WCommute.le (h : WCommute a b) : a * b ≤ b * a := h
 
-lemma Commute.wcommute (h : Commute a b) : WCommute a b := h.eq.le
+lemma _root_.Commute.wcommute (h : Commute a b) : WCommute a b := h.eq.le
 
 lemma WCommute.star_swap (h : WCommute a b) : WCommute (star b) (star a) := by
   simpa using star_le_star_iff.mpr h
@@ -152,7 +152,7 @@ theorem WCommute.reflTransGen_sup_eq (h : WCommute (reflTransGen a) (reflTransGe
   · refine le_trans ?_ (mul_self_le_of_trans _)
     nth_grw 1 [← le_sup_right, ← le_sup_left]
 
-/-- **Newmann's lemma** in a relation algebra: this result generalises
+/-- **Newman's lemma** in a relation algebra: this result generalises
 `Relation.LocallyCommute.commute_of_terminating_sup` to relation algebras. -/
 theorem IsRelWF.reflTransGen_wcommute_of_mul_le_reflTransGen_mul (hwf : IsRelWF (a ⊔ star b))
     (h : a * b ≤ reflTransGen b * reflTransGen a) : WCommute (reflTransGen a) (reflTransGen b) := by
@@ -198,7 +198,7 @@ lemma reflTransGen_mul_reflTransGen_eq_sup (h : a * b ≤ 1) :
   refine le_antisymm ?_ (sup_le le_mul_right le_mul_left)
   apply reflTransGen_induction (reflTransGen a * · ≤ reflTransGen a ⊔ reflTransGen b)
   · grw [mul_one, ← le_sup_left]
-  · intro c hc  _
+  · intro c hc _
     nth_grw 1 [← mul_assoc, hc, sup_mul, reflTransGen_mul_self_le, reflTransGen_eq_sup a, sup_mul,
       mul_assoc, h, le_reflTransGen b]
     grind
@@ -209,7 +209,7 @@ theorem wcommute_reflTransGen_of_mul_le_one (h : a * b ≤ 1) :
     WCommute (reflTransGen a) (reflTransGen b) :=
   (reflTransGen_mul_reflTransGen_eq_sup h).le.trans <| sup_le le_mul_left le_mul_right
 
-/-- `StronglyCommute.to_commute` in a relation algebra. -/
+/-- `Relation.StronglyCommute.to_commute` in a relation algebra. -/
 lemma wcommute_reflTransGen_of_mul_le_reflGen_mul (h : a * b ≤ reflGen b * reflTransGen a) :
     WCommute (reflTransGen a) (reflTransGen b) := by
   apply wcommute_reflTransGen_of_mul_le
