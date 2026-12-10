@@ -7,7 +7,6 @@ Authors: Chris Henson
 module
 
 public import Cslib.Foundations.RelationAlgebra.AtomStructure
-public import Mathlib.Data.Set.Card.Arithmetic
 
 /-!
 # Integral atom structures

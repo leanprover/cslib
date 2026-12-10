@@ -7,6 +7,7 @@ Authors: Fabrizio Montesi
 module
 
 public import Cslib.Languages.Mech.Common.LocalStore
+public import Aesop
 
 /-! # Local expressions -/
 

@@ -7,7 +7,6 @@ Authors: Thomas Waring
 module
 
 public import Cslib.Init
-public import Mathlib.Order.Heyting.Basic
 public import Mathlib.Order.WithBot
 
 /-! # Utilities for Heyting algebras -/

@@ -8,6 +8,8 @@ module
 
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.BetaAt
 
+import Cslib.Foundations.Relation.Attr
+
 /-! # Standard Reduction and the Standardization Theorem
 
 ## References
