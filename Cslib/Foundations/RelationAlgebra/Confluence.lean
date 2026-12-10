@@ -11,7 +11,7 @@ public import Cslib.Foundations.RelationAlgebra.SpecialElements
 /-! # Confluence-like results for relation algebras
 
 This module extends the results of `RelationAlgebra.SpecialElements` to results on *confluence*,
-analogous to those in `Relation.Confluence`. The key insight is that the confluence condition
+analogous to those in `Relation.Confluence`. The key insight is that the diamond condition
 ```lean4
 def Diamond (r : SetRel α α) : Prop := ∀ x y z, x ~[r] y → x ~[r] z → ∃ w, y ~[r] w ∧ z ~[r] w
 ```
