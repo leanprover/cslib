@@ -24,10 +24,12 @@ jobs:
         run: |
           set -e
           lake exe mk_all --check
-      #- name: "lake shake"
-      #  run: |
-      #    set -e
-      #    lake shake --add-public --keep-implied --keep-prefix Cslib
+      - name: "lake shake"
+        id: shake
+        continue-on-error: true
+        run: |
+          set -e
+          lake shake --add-public --keep-implied --keep-prefix --add-public-downstream Cslib.Init Cslib
       - name: "checkInitImports"
         run: |
           set -e
@@ -72,9 +74,29 @@ jobs:
           done
           echo "findings=$(jq -cs . "${findings}")" >> "${GITHUB_OUTPUT}"
     outputs:
+      shake-outcome: ${{ steps.shake.outcome }}
+      shake-url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/job/${{ job.check_run_id }}
       weekly-lints-outcome: ${{ steps.weekly-lints.outcome }}
       weekly-lints-skipped: ${{ steps.weekly-lints.outputs.skipped }}
       weekly-lints-findings: ${{ steps.weekly-lints.outputs.findings }}
+
+  shake:
+    name: "lake shake (optional)"
+    needs: ci-checks
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Report lake shake outcome"
+        env:
+          OUTCOME: ${{ needs.ci-checks.outputs.shake-outcome }}
+          URL: ${{ needs.ci-checks.outputs.shake-url }}
+        run: |
+          set -euo pipefail
+          if [ "${OUTCOME}" != "success" ]; then
+            echo "::error::lake shake did not pass (${OUTCOME}), see the \"lake shake\" step of the ci-checks job: ${URL}"
+            echo "This check is optional and does not block merging. Run \`lake shake --add-public --keep-implied --add-public-downstream Cslib.Init --keep-prefix Cslib --fix\` to apply the reported changes."
+            exit 1
+          fi
 
   # Optional suggestions from the weekly linters. This job fails when there are any, so that they
   # are visible on the PR, but it is not a required check, so it does not block merging. It is

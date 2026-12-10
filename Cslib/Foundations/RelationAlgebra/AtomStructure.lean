@@ -8,8 +8,6 @@ module
 
 public import Cslib.Foundations.RelationAlgebra.Hom
 public import Cslib.Foundations.RelationAlgebra.SpecialElements
-public import Mathlib.Data.Fintype.Powerset
-public import Mathlib.Order.BooleanAlgebra.Set
 
 /-!
 # Atom structures

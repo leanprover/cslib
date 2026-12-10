@@ -9,7 +9,6 @@ module
 public import Cslib.Foundations.Data.SetRel
 public import Cslib.Foundations.RelationAlgebra.Basic
 public import Mathlib.Algebra.Star.MonoidHom
-public import Mathlib.Order.Hom.BoundedLattice
 
 /-!
 # Morphisms and isomorphisms of relation algebras

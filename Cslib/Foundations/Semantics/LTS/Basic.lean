@@ -7,8 +7,8 @@ Authors: Fabrizio Montesi
 module
 
 public import Cslib.Foundations.Relation.Defs
-public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.Order.SetNotation
+
+import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Labelled Transition System (LTS)

@@ -7,7 +7,8 @@ Authors: Fabrizio Montesi
 module
 
 public import Cslib.Foundations.Semantics.FLTS.Basic
-public import Mathlib.SetTheory.Cardinal.Finite
+
+import Mathlib.SetTheory.Cardinal.Finite
 
 /-! # Synchronising traces
 

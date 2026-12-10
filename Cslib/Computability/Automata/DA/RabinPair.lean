@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.NA.Basic
-public import Cslib.Foundations.Semantics.FLTS.FLTSToLTS
 
 /-! # Deterministic Rabin automaton with a single pair of accept-reject states
 
