@@ -51,43 +51,43 @@ def kidsAt (T : tree α) (x : List α) : Set α :=
 def leaves (T : tree α) : Set (List α) :=
   {x | x ∈ T ∧ kidsAt T x = ∅}
 
-/-- A tree is ordered iff the kids of each of its paths are downward-closed. -/
-def Ordered [LE α] (T : tree α) : Prop :=
+/-- A tree is a lower tree iff the kids of each of its paths are downward-closed. -/
+def IsLower [LE α] (T : tree α) : Prop :=
   ∀ x : T, IsLowerSet (kidsAt T x)
 
-theorem Ordered.concat_mem_of_le [LE α] {T : tree α} (h : Ordered T) {x : List α} {a b : α}
+theorem IsLower.concat_mem_of_le [LE α] {T : tree α} (h : IsLower T) {x : List α} {a b : α}
     (hmem : x ++ [a] ∈ T) (hle : b ≤ a) : x ++ [b] ∈ T := h ⟨x, mem_of_append hmem⟩ hle hmem
 
-theorem ordered_iff_forall_lt [PartialOrder α] (T : tree α) :
-    Ordered T ↔ ∀ x a b, x ++ [a] ∈ T → b < a → x ++ [b] ∈ T := by
+theorem isLower_iff_forall_lt [PartialOrder α] (T : tree α) :
+    IsLower T ↔ ∀ x a b, x ++ [a] ∈ T → b < a → x ++ [b] ∈ T := by
   refine ⟨fun h x a b hmem hlt ↦ h.concat_mem_of_le hmem hlt.le, ?_⟩
   intro h x a b hle (hmem : x ++ [a] ∈ T)
   rcases hle.lt_or_eq with (hlt | rfl)
   · exact h x a b hmem hlt
   · exact hmem
 
-/-- The maximum ordered subtree of a tree. -/
-def maxOrdered [LE α] (T : tree α) : tree α :=
-  sSup {T' : tree α | T' ≤ T ∧ Ordered T'}
+/-- The maximum lower subtree of a tree. -/
+def maxLower [LE α] (T : tree α) : tree α :=
+  sSup {T' : tree α | T' ≤ T ∧ IsLower T'}
 
-/-- `maxOrdered T` is a subtree of `T`. -/
-theorem maxOrdered_le [LE α] (T : tree α) : maxOrdered T ≤ T :=
+/-- `maxLower T` is a subtree of `T`. -/
+theorem maxLower_le [LE α] (T : tree α) : maxLower T ≤ T :=
   sSup_le fun _ h => h.1
 
-/-- An ordered subtree of `T` is a subtree of `maxOrdered T`. -/
-theorem le_maxOrdered [LE α] {T T' : tree α} (hs : T' ≤ T) (ho : Ordered T') :
-    T' ≤ maxOrdered T :=
+/-- A lower subtree of `T` is a subtree of `maxLower T`. -/
+theorem le_maxLower [LE α] {T T' : tree α} (hs : T' ≤ T) (ho : IsLower T') :
+    T' ≤ maxLower T :=
   le_sSup ⟨hs, ho⟩
 
-/-- `maxOrdered T` is an ordered tree. -/
-theorem maxOrdered_ordered [LE α] (T : tree α) : Ordered (maxOrdered T) := by
-  rintro x a b hba ⟨_, ⟨T', ⟨hle : T' ≤ T, hord : Ordered T'⟩, rfl⟩, hxa' : x ++ [a] ∈ T'⟩
-  exact le_sSup (show T' ∈ {T' : tree α | T' ≤ T ∧ Ordered T'} from ⟨hle, hord⟩)
+/-- `maxLower T` is a lower tree. -/
+theorem maxLower_isLower [LE α] (T : tree α) : IsLower (maxLower T) := by
+  rintro x a b hba ⟨_, ⟨T', ⟨hle : T' ≤ T, hord : IsLower T'⟩, rfl⟩, hxa' : x ++ [a] ∈ T'⟩
+  exact le_sSup (show T' ∈ {T' : tree α | T' ≤ T ∧ IsLower T'} from ⟨hle, hord⟩)
     (hord ⟨x, mem_of_append hxa'⟩ hba hxa')
 
 section PackPath
 
-/-! ## Packing a tree over `ℕ` to make it ordered. -/
+/-! ## Packing a tree over `ℕ` to make it a lower tree. -/
 
 variable {x y z : List ℕ}
 
@@ -113,9 +113,8 @@ theorem packPath_append (T : tree ℕ) (x y : List ℕ) :
 open Classical in
 /-- How `packPath T` distributes over `· ++ [·]`. -/
 theorem packPath_concat (T : tree ℕ) (x : List ℕ) (n : ℕ) :
-    packPath T (x ++ [n]) = packPath T x ++ [Nat.count (x ++ [·] ∈ T) n] := by
-  rw [packPath_append]
-  rfl
+    packPath T (x ++ [n]) = packPath T x ++ [Nat.count (x ++ [·] ∈ T) n] :=
+  packPath_append T x [n]
 
 /-- `packPath T` preserves path prefixes. -/
 theorem packPath_prefix (T : tree ℕ) (h : x <+: y) :
@@ -174,8 +173,8 @@ theorem packPath_injOn (T : tree ℕ) (hx : x ∈ T) (hy : y ∈ T)
     obtain rfl : x = z := ih T (mem_of_append hx) (mem_of_append hy) h.1
     simpa using Nat.count_injective hx hy h.2
 
-/-- On an ordered subtree of `T`, `packPath T` is the identity. -/
-theorem packPath_eq_self_of_ordered {T T' : tree ℕ} (hle : T' ≤ T) (hord : Ordered T')
+/-- On a lower subtree of `T`, `packPath T` is the identity. -/
+theorem packPath_eq_self_of_isLower {T T' : tree ℕ} (hle : T' ≤ T) (hord : IsLower T')
     (hx : x ∈ T') : packPath T x = x := by
   induction x using reverseRecOn with
   | nil => rfl
@@ -191,25 +190,25 @@ noncomputable def packFixed (T : tree ℕ) : tree ℕ where
     rw [packPath_concat] at hp
     exact ⟨mem_of_append hx, append_inj_left' hp rfl⟩
 
-/-- `packFixed T` is always an ordered tree. -/
-theorem packFixed_ordered (T : tree ℕ) : Ordered (packFixed T) := by
-  refine ordered_iff_forall_lt _ |>.mpr fun w a b ⟨hmem, hfix⟩ hlt ↦ ?_
+/-- `packFixed T` is always a lower tree. -/
+theorem packFixed_isLower (T : tree ℕ) : IsLower (packFixed T) := by
+  refine isLower_iff_forall_lt _ |>.mpr fun w a b ⟨hmem, hfix⟩ hlt ↦ ?_
   obtain ⟨hw, ha⟩ : packPath T w = w ∧ ∀ n' < a, w ++ [n'] ∈ T := by
     simpa [packPath_concat, Nat.count_iff_forall] using hfix
   simp only [packFixed, SetLike.mem_mk_set, Set.mem_ofPred_eq, packPath_concat, hw,
     append_cancel_left_eq, cons.injEq, Nat.count_iff_forall, and_true]
   exact ⟨ha b hlt, fun c hc ↦ ha c <| hc.trans hlt⟩
 
-theorem packFixed_le_maxOrdered (T : tree ℕ) : packFixed T ≤ maxOrdered T :=
-  le_maxOrdered (fun _ h ↦ h.left) (packFixed_ordered T)
+theorem packFixed_le_maxLower (T : tree ℕ) : packFixed T ≤ maxLower T :=
+  le_maxLower (fun _ h ↦ h.left) (packFixed_isLower T)
 
-theorem maxOrdered_le_packFixed (T : tree ℕ) : maxOrdered T ≤ packFixed T :=
-  fun _ hx ↦ ⟨maxOrdered_le T hx,
-    packPath_eq_self_of_ordered (maxOrdered_le T) (maxOrdered_ordered T) hx⟩
+theorem maxLower_le_packFixed (T : tree ℕ) : maxLower T ≤ packFixed T :=
+  fun _ hx ↦ ⟨maxLower_le T hx,
+    packPath_eq_self_of_isLower (maxLower_le T) (maxLower_isLower T) hx⟩
 
-/-- `packFixed T` coincides with `maxOrdered T`. -/
-theorem maxOrdered_eq_packFixed (T : tree ℕ) : packFixed T = maxOrdered T :=
-  le_antisymm (packFixed_le_maxOrdered T) (maxOrdered_le_packFixed T)
+/-- `packFixed T` coincides with `maxLower T`. -/
+theorem maxLower_eq_packFixed (T : tree ℕ) : packFixed T = maxLower T :=
+  le_antisymm (packFixed_le_maxLower T) (maxLower_le_packFixed T)
 
 /-- `pack T` is the tree formed by applying `packPath T` to all paths of `T`. -/
 noncomputable def pack (T : tree ℕ) : tree ℕ where
@@ -219,9 +218,9 @@ noncomputable def pack (T : tree ℕ) : tree ℕ where
     obtain ⟨z, b, rfl, h⟩ := packPath_eq_concat hxy
     exact ⟨z, mem_of_append hy, h⟩
 
-/-- `pack T` is always an ordered tree. -/
-theorem pack_ordered (T : tree ℕ) : Ordered (pack T) := by
-  refine ordered_iff_forall_lt _ |>.mpr fun x a b ⟨y, hy, hxy⟩ hlt ↦ ?_
+/-- `pack T` is always a lower tree. -/
+theorem pack_isLower (T : tree ℕ) : IsLower (pack T) := by
+  refine isLower_iff_forall_lt _ |>.mpr fun x a b ⟨y, hy, hxy⟩ hlt ↦ ?_
   classical
   obtain ⟨y, c, rfl, rfl⟩ := packPath_eq_concat hxy
   obtain rfl : Nat.count _ _ = a := by simpa [packPath_concat] using hxy
@@ -231,12 +230,24 @@ theorem pack_ordered (T : tree ℕ) : Ordered (pack T) := by
   simp [packPath_concat, Nat.count_nth hcard]
 
 /-- `packFixed T` is a subtree of `T`. -/
-theorem packFixed_le_pack (T : tree ℕ) : packFixed T ≤ pack T := by
-  exact fun x hx ↦ ⟨x, hx.left, hx.right⟩
+theorem packFixed_le_pack (T : tree ℕ) : packFixed T ≤ pack T :=
+  fun x hx ↦ ⟨x, hx.left, hx.right⟩
 
-/-- `maxOrdered T` is a subtree of `T`. -/
-theorem maxOrdered_le_pack (T : tree ℕ) : maxOrdered T ≤ pack T := by
-  simp [← maxOrdered_eq_packFixed, packFixed_le_pack]
+/-- `maxLower T` is a subtree of `T`. -/
+theorem maxLower_le_pack (T : tree ℕ) : maxLower T ≤ pack T := by
+  simp [← maxLower_eq_packFixed, packFixed_le_pack]
+
+/-- `pack T = T` iff `T` is a lower tree. -/
+theorem pack_eq_self_iff (T : tree ℕ) : pack T = T ↔ IsLower T := by
+  refine ⟨fun h ↦ h ▸ pack_isLower T, fun h ↦ ?_⟩
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨x, hx, packPath_eq_self_of_isLower le_rfl h hx⟩⟩
+  rintro ⟨x, hx, rfl⟩
+  rwa [packPath_eq_self_of_isLower le_rfl h]
+
+/-- `pack` is an idempotent operation. -/
+theorem pack_idem (T : tree ℕ) : pack (pack T) = pack T :=
+  (pack_eq_self_iff <| pack T).mpr (pack_isLower T)
 
 /-- `packPath T` sends leaves of `T` to leaves of `pack T`. -/
 theorem packPath_leaves (T : tree ℕ) (h : x ∈ leaves T) :
