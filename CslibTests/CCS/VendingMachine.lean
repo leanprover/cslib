@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fabrizio Montesi
 -/
 
-import Cslib.Algorithms.CCS.VendingMachine
+module
+
+public import Cslib.Algorithms.CCS.VendingMachine
 
 namespace CslibTests
 

@@ -1,4 +1,6 @@
-import Cslib.Foundations.Relation.Attr
+module
+
+public import Cslib.Foundations.Relation.Attr
 
 namespace CslibTests
 

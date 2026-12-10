@@ -4,8 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Reitwiessner
 -/
 
-import Cslib.Computability.Encoding.Basic
-import Mathlib.Computability.Encoding
+module
+
+public import Cslib.Computability.Encoding.Basic
+public import Mathlib.Computability.Encoding
 
 namespace CslibTests.Encoding
 

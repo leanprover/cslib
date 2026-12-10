@@ -4,8 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fabrizio Montesi
 -/
 
-import Cslib.Logics.Modal.Unimodal.Lean.SMul
-import Mathlib.RingTheory.Ideal.Operations
+module
+
+public import Cslib.Logics.Modal.Unimodal.Lean.SMul
+public import Mathlib.RingTheory.Ideal.Operations
 
 /-! # Example: radicals of ideals with modal logic
 

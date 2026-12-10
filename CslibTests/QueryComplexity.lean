@@ -4,8 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Vignesh Karri
 -/
 
-import Cslib.Computability.QueryComplexity.Measures
-import Mathlib.Data.Fin.VecNotation
+module
+
+public import Cslib.Computability.QueryComplexity.Measures
+public import Mathlib.Data.Fin.VecNotation
 
 /-! # Query complexity tests
 

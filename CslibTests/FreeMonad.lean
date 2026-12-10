@@ -3,10 +3,12 @@ Copyright (c) 2025 Tanner Duve. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Tanner Duve
 -/
-import Cslib.Foundations.Control.Monad.Free
-import Mathlib.Tactic.Cases
-import Cslib.Foundations.Control.Monad.Free.Fold
-import Cslib.Languages.LambdaCalculus.LocallyNameless.Context
+module
+
+public import Cslib.Foundations.Control.Monad.Free
+public import Mathlib.Tactic.Cases
+public import Cslib.Foundations.Control.Monad.Free.Fold
+public import Cslib.Languages.LambdaCalculus.LocallyNameless.Context
 
 /-!
 # Verified Interpreter using Free Monads
@@ -98,7 +100,7 @@ inductive FSum (F G : Type → Type) (α : Type) where
   | inl : F α → FSum F G α
   | inr : G α → FSum F G α
 
-infixl:50 "⊕" => FSum
+local infixl:50 "⊕" => FSum
 
 /-- Combined effect signature supporting state, errors, and tracing.
 

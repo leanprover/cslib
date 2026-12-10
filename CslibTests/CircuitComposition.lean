@@ -4,8 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Samuel Schlesinger
 -/
 
-import Cslib.Computability.Circuit.Boolean.Synthesis
-import Cslib.Computability.Circuit.Composition
+module
+
+public import Cslib.Computability.Circuit.Boolean.Synthesis
+public import Cslib.Computability.Circuit.Composition
 
 /-!
 # Circuit composition tests

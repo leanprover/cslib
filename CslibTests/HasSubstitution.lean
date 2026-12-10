@@ -1,4 +1,6 @@
-import Cslib.Foundations.Syntax.HasSubstitution
+module
+
+public import Cslib.Foundations.Syntax.HasSubstitution
 
 namespace CslibTests
 namespace HasSubstitution

@@ -4,9 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fabrizio Montesi, Haoxuan Yin
 -/
 
-import Cslib.Languages.LambdaCalculus.Named.Untyped.Basic
-import Cslib.Languages.LambdaCalculus.Named.Untyped.Rename
-import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquiv
+module
+
+public import Cslib.Languages.LambdaCalculus.Named.Untyped.Basic
+public import Cslib.Languages.LambdaCalculus.Named.Untyped.Rename
+public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquiv
 
 /-! # λ-calculus
 

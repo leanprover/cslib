@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fabrizio Montesi
 -/
 
-import Cslib.Foundations.Semantics.FLTS.SyncTrace
+module
+
+public import Cslib.Foundations.Semantics.FLTS.SyncTrace
 
 /-! # The finite-state hypothesis in pairwise synchronisation
 

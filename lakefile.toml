@@ -25,8 +25,9 @@ name = "Cslib"
 
 [[lean_lib]]
 name = "CslibTests"
-leanOptions = {weak.linter.style.header = false}
-# The test files do not use the module system, but they import Mathlib, whose package sets
+# Test files are never imported downstream, so it is fine for all their declarations to be private.
+leanOptions = {weak.linter.style.header = false, weak.linter.privateModule = false}
+# Not all test files use the module system yet, but they import Mathlib, whose package sets
 # `requiresModuleSystem`.
 allowNonModules = true
 

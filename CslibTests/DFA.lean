@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fabrizio Montesi
 -/
 
-import Cslib.Computability.Automata.DA.Basic
+module
+
+public import Cslib.Computability.Automata.DA.Basic
 
 namespace CslibTests
 

@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Samuel Schlesinger
 -/
 
-import Cslib.Crypto.Primitives.PRG.Asymptotic
+module
+
+public import Cslib.Crypto.Primitives.PRG.Asymptotic
 
 open Cslib.Crypto.PRG Cslib.Probability.PMF Filter
 open scoped NNReal Topology
