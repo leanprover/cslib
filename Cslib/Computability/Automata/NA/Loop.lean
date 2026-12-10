@@ -10,7 +10,6 @@ public import Cslib.Computability.Automata.NA.Total
 
 import Cslib.Computability.Languages.Language
 import Cslib.Foundations.Data.OmegaSequence.Temporal
-public import Aesop
 
 /-! # Loop construction on nondeterministic automata. -/
 
