@@ -300,6 +300,7 @@ public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.StandardRed
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.StrongNorm
 public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquiv
 public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquivVariants
+public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaQuotient
 public import Cslib.Languages.LambdaCalculus.Named.Untyped.Basic
 public import Cslib.Languages.LambdaCalculus.Named.Untyped.Rename
 public import Cslib.Languages.Mech.Choreography.Basic
