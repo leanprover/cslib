@@ -7,7 +7,7 @@ Authors: Brooke Gill, Chi-Yun Hsu
 module
 
 public import Cslib.Computability.Automata.NA.Basic
-public import Cslib.Foundations.Semantics.LTS.Iso
+public import Cslib.Computability.Automata.NA.Reindex
 public import Mathlib.Computability.RegularExpressions
 
 import Cslib.Computability.Languages.Language
@@ -456,11 +456,9 @@ namespace Cslib.Automata.NA.FinAcc
 theorem nfa_single_start_accept_reindex (nfa : NA.FinAcc State Symbol) (e : State ≃ State')
     {s t : State} (hstart : nfa.start = {s}) (haccept : nfa.accept = {t}) :
     language nfa = language (NA.FinAcc.mk ⟨(nfa.toLTS.reindex e), {e s}⟩ {e t}) := by
-  set nfa' := NA.FinAcc.mk ⟨(nfa.toLTS.reindex e), {e s}⟩ {e t} with hnfa'
-  ext xs
-  have nfa_eq : nfa'.MTr (e s) xs (e t) ↔ nfa.MTr s xs t := (nfa.toLTS.reindexIso e).map_mTr_iff
-  simp only [mem_language, Accepts, hstart, Set.mem_singleton_iff, haccept, exists_eq_left, hnfa']
-  rw [nfa_eq]
+  rw [← reindex_language_eq (e := e)]
+  congr 1
+  simp [reindex, NA.reindex, hstart, haccept, ← Equiv.image_eq_preimage_symm]
 
 /-- An NFA with exactly one start state and exactly one accept state
 has a matching regular expression. -/

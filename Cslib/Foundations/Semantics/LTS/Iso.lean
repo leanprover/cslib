@@ -16,8 +16,7 @@ bijection between their state types that preserves and reflects transitions.
 ## Main definitions
 
 - `LTS.Iso lts₁ lts₂`: the type of isomorphisms between `lts₁` and `lts₂`.
-- `LTS.reindex lts e`: the LTS obtained by transporting `lts` along an equivalence `e` of state
-  types.
+- `LTS.reindex e`: lifts an equivalence `e` of state types to an equivalence of LTSs.
 - `LTS.reindexIso lts e`: the isomorphism between `lts` and `lts.reindex e`.
 
 ## Notations
@@ -151,18 +150,46 @@ end Iso
 
 /-! ## Reindexing an LTS along an equivalence of state types -/
 
-/-- Reindex an LTS by an equivalence between two state types. -/
-def reindex (lts : LTS State₁ Label) (e : State₁ ≃ State₂) : LTS State₂ Label where
-  Tr s₂ μ t₂ := lts.Tr (e.symm s₂) μ (e.symm t₂)
+/-- Lifts an equivalence on states to an equivalence on LTSs. -/
+def reindex (e : State₁ ≃ State₂) : LTS State₁ Label ≃ LTS State₂ Label where
+  toFun lts := ⟨fun s μ t => lts.Tr (e.symm s) μ (e.symm t)⟩
+  invFun lts := ⟨fun s μ t => lts.Tr (e s) μ (e t)⟩
+  left_inv _ := by simp
+  right_inv _ := by simp
 
 @[simp]
-theorem reindex_tr {lts : LTS State₁ Label} {e : State₁ ≃ State₂} {s t : State₂} {μ : Label} :
-    (lts.reindex e).Tr s μ t ↔ lts.Tr (e.symm s) μ (e.symm t) := .rfl
+theorem reindex_tr {e : State₁ ≃ State₂} {lts : LTS State₁ Label} {s t : State₂} {μ : Label} :
+    (reindex e lts).Tr s μ t ↔ lts.Tr (e.symm s) μ (e.symm t) := .rfl
+
+@[simp]
+theorem reindex_refl (lts : LTS State Label) : reindex (Equiv.refl State) lts = lts := rfl
+
+@[simp]
+theorem symm_reindex (e : State₁ ≃ State₂) :
+    (reindex (Label := Label) e).symm = reindex e.symm := rfl
+
+@[simp]
+theorem reindex_trans (e₁ : State₁ ≃ State₂) (e₂ : State₂ ≃ State₃) :
+    reindex (Label := Label) (e₁.trans e₂) = (reindex e₁).trans (reindex e₂) := rfl
+
+/-- An isomorphism is given by any equivalence of states that reindexes `lts₁` into `lts₂`. -/
+def Iso.ofReindexEq {e : State₁ ≃ State₂} (h : reindex e lts₁ = lts₂) : lts₁ ≃lts lts₂ where
+  toEquiv := e
+  map_tr_iff' := by subst h; simp
+
+@[simp, grind =]
+theorem Iso.ofReindexEq_apply {e : State₁ ≃ State₂} (h : reindex e lts₁ = lts₂) (s : State₁) :
+    Iso.ofReindexEq h s = e s := rfl
+
+/-- Reindexing along the underlying equivalence of an isomorphism `lts₁ ≃lts lts₂` gives
+`lts₂`. -/
+theorem Iso.reindex_eq (e : lts₁ ≃lts lts₂) : reindex e.toEquiv lts₁ = lts₂ := by
+  ext
+  exact e.symm.map_tr_iff
 
 /-- An LTS is isomorphic to any of its reindexings. -/
-def reindexIso (lts : LTS State₁ Label) (e : State₁ ≃ State₂) : lts ≃lts lts.reindex e where
-  toEquiv := e
-  map_tr_iff' := by simp
+def reindexIso (lts : LTS State₁ Label) (e : State₁ ≃ State₂) : lts ≃lts reindex e lts :=
+  Iso.ofReindexEq rfl
 
 @[simp, grind =]
 theorem reindexIso_apply (lts : LTS State₁ Label) (e : State₁ ≃ State₂) (s : State₁) :
