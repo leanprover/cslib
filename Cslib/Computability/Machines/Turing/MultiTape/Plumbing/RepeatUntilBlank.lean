@@ -112,30 +112,28 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
     with hstart
   -- after `n ≤ rounds` rounds, the loop has a run path of at most `n * (t + 1)` steps within
   -- `[-s, s]` back to `tm`'s initial state, with `P n` holding
-  have hrec : ∀ n ≤ rounds, ∃ (p : (repeatUntilBlank i tm).RunPath input)
-      (wsn : Fin k → List Symbol) (acc : List Symbol), p.head = start ∧
-      p.last = wordsCfg input (some (.inl tm.q₀)) wsn (out ++ acc) ∧ p.length ≤ n * (t + 1) ∧
-      p.InWindow s ∧ P n input wsn acc := by
-    intro n hn
-    induction n with
-    | zero =>
-      exact ⟨.singleton _ start, ws, [], rfl, by simp [hstart], by simp,
-        fun _ ⟨_, h⟩ _ => h ▸ by simp [RelSeries.singleton, hstart, mem_window], hP0⟩
-    | succ n ih =>
-      obtain ⟨p, wsn, acc, hhead, hlast, hlen, hwin, hPn⟩ := ih (by lia)
-      obtain ⟨wsn', e, hQ, q, hqhead, hqlast, hqlen, hqwin⟩ :=
-        exists_round (hround n (by lia) acc) (out ++ acc) hPn
-      rw [ite_eq_right hQ.2, List.append_assoc] at hqlast
-      exact ⟨p.smash q (hlast.trans hqhead.symm), wsn', acc ++ e, by simp [hhead], by simp [hqlast],
-        by simp; lia, hwin.smash hqwin, hQ.1⟩
+  let Inv (n : Fin (rounds + 1)) (c : Cfg k Symbol (State ⊕ Unit) input) time :=
+    ∃ wsn acc, c = wordsCfg input (some (.inl tm.q₀)) wsn (out ++ acc) ∧
+      time ≤ n.val * (t + 1) ∧ P n input wsn acc
+  obtain ⟨p, hhead, ⟨wsLast, acc, hlast, hlen, hPlast⟩, hwin⟩ :=
+    RelSeries.exists_of_segments (r := (repeatUntilBlank i tm).stepRel input) (Boundary := Inv)
+      (Q := fun c => ∀ j, c.workTapePos j ∈ window s) (n := rounds)
+      (start := start) ⟨ws, [], by simp [hstart], by simp, hP0⟩ (by simp [hstart, mem_window])
+      (by
+        rintro n _ time ⟨wsn, acc, rfl, ht, hP⟩
+        obtain ⟨ws', e, hQ, q, hh, hl, hlen, hwin⟩ :=
+          exists_round (hround n n.isLt acc) (out ++ acc) hP
+        rw [ite_eq_right hQ.2, List.append_assoc] at hl
+        exact ⟨q, hh, ⟨ws', acc ++ e, hl,
+          by simpa [Nat.succ_mul] using Nat.add_le_add ht hlen, hQ.1⟩, hwin⟩)
   -- the last round halts the loop
-  obtain ⟨p, wsLast, acc, hhead, hlast, hlen, hwin, hPlast⟩ := hrec rounds le_rfl
   obtain ⟨ws', e, hQ, q, hqhead, hqlast, hqlen, hqwin⟩ :=
     exists_round (hstop acc) (out ++ acc) hPlast
   rw [ite_eq_left hQ.2, List.append_assoc] at hqlast
   -- the joined path runs the loop from `start` to its halting configuration
   exact ⟨ws', acc ++ e, hQ.1, p.smash q (hlast.trans hqhead.symm), by simp [hhead],
-    by simp [hqlast], by simp [MultiTapeNTM.RunPath.time]; lia,
-    (hwin.smash hqwin).space_le.trans (by lia)⟩
+    by simp [hqlast],
+    by simpa [MultiTapeNTM.RunPath.time, Nat.succ_mul] using Nat.add_le_add hlen hqlen,
+    ((show MultiTapeNTM.RunPath.InWindow p s from hwin).smash hqwin).space_le.trans (by lia)⟩
 
 end Turing.MultiTapeTM
