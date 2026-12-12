@@ -14,7 +14,7 @@ public import Mathlib.Computability.DFA
 import Cslib.Computability.Automata.DA.Buchi
 import Cslib.Computability.Automata.DA.RabinPair
 import Cslib.Computability.Automata.DA.ToNA
-import Cslib.Computability.Automata.NA.BuchiEquiv
+import Cslib.Computability.Automata.NA.Reindex
 import Cslib.Computability.Automata.NA.BuchiInter
 import Cslib.Computability.Automata.NA.Concat
 import Cslib.Computability.Automata.NA.Loop
