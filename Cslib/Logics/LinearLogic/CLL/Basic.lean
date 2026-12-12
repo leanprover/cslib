@@ -8,6 +8,8 @@ module
 
 public import Cslib.Foundations.Logic.LogicalEquivalence
 public import Mathlib.Data.Multiset.Fold
+public import Mathlib.Data.Multiset.AddSub
+public import Mathlib.Data.Multiset.Basic
 
 /-! # Classical Linear Logic
 
@@ -110,6 +112,15 @@ def Proposition.negative : Proposition Atom → Bool
   | atomDual _ | bot | top | parr _ _ | .with _ _ | quest _ => true
   | _ => false
 
+/--
+Whether a proposition is in the multiplicative-additive fragment (MALL), i.e. it
+contains no exponentials.
+-/
+def Proposition.IsMALL : Proposition Atom → Prop
+  | .atom _ | .atomDual _ | .one | .bot | .top | .zero => True
+  | .tensor a b | .parr a b | .oplus a b | .with a b => a.IsMALL ∧ b.IsMALL
+  | .bang _ | .quest _ => False
+
 /-- Whether a `Proposition` is positive is decidable. -/
 instance Proposition.positiveDecidable (a : Proposition Atom) : Decidable a.positive :=
   a.positive.decEq true
@@ -167,6 +178,10 @@ def Proposition.linImpl (a b : Proposition Atom) : Proposition Atom := a⫠ ⅋ 
 
 /-- A sequent in CLL is a multiset of propositions. -/
 abbrev Sequent Atom := Multiset (Proposition Atom)
+
+/-- A sequent is MALL if every proposition in it is MALL. -/
+def Sequent.IsMALL (Γ : Sequent Atom) : Prop :=
+  ∀ A ∈ Γ, (A : Proposition Atom).IsMALL
 
 /-- Checks that all propositions in a sequent `Γ` are question marks. -/
 def Sequent.allQuest (Γ : Sequent Atom) :=
@@ -590,6 +605,40 @@ def withIdem {a : Proposition Atom} : a & a ≡⇓ a :=
 end Proposition
 
 end LogicalEquiv
+
+/-- Folds a sequent into a single formula by taking the par of all its members. -/
+noncomputable def foldParr {Atom : Type u} (Γ : Sequent Atom) : Proposition Atom :=
+  Γ.toList.foldr (· ⅋ ·) ⊥
+
+theorem foldParr_isMALL {Atom : Type u} (Γ : Sequent Atom)
+    (h : Sequent.IsMALL Γ) :
+    Proposition.IsMALL (foldParr Γ) := by
+  suffices ∀ l : List (Proposition Atom), (∀ A ∈ l, A.IsMALL) →
+      (List.foldr (· ⅋ ·) ⊥ l).IsMALL by
+    exact this Γ.toList (fun a ha => h a (Multiset.mem_toList.mp ha))
+  intro l hl
+  induction l with
+  | nil => trivial
+  | cons a l ih =>
+    exact ⟨hl a List.mem_cons_self, ih (fun b hb => hl b (List.mem_cons_of_mem a hb))⟩
+
+theorem derivable_of_list_foldr_parr {Atom : Type u}
+    (l : List (Proposition Atom)) (Δ : Sequent Atom) :
+    Derivable ((List.foldr (· ⅋ ·) ⊥ l) ::ₘ Δ) →
+    Derivable ((l : Sequent Atom) + Δ) := by
+  induction l generalizing Δ with
+  | nil =>
+    intro ⟨p⟩
+    simpa using (show Derivable Δ from ⟨p.botInversion⟩)
+  | cons a l ih =>
+    intro ⟨p⟩
+    have p' := Proof.rwConclusion (Multiset.cons_swap ..) (Proof.parrInversion p)
+    simpa [← Multiset.cons_coe] using ih (Δ := a ::ₘ Δ) ⟨p'⟩
+
+theorem derivable_of_foldParr {Atom : Type u} (Γ : Sequent Atom) :
+    Derivable ({foldParr Γ} : Sequent Atom) → Derivable Γ := by
+  intro h
+  simpa using derivable_of_list_foldr_parr Γ.toList 0 h
 
 /-- A proof is cut-free if it does not contain any applications of rule cut. -/
 def Proof.cutFree {Γ : Sequent Atom} : ⇓Γ → Bool
