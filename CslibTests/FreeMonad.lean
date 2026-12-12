@@ -3,10 +3,12 @@ Copyright (c) 2025 Tanner Duve. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Tanner Duve
 -/
-import Cslib.Foundations.Control.Monad.Free
-import Mathlib.Tactic.Cases
-import Cslib.Foundations.Control.Monad.Free.Fold
-import Cslib.Languages.LambdaCalculus.LocallyNameless.Context
+module
+
+public import Cslib.Foundations.Control.Monad.Free
+public import Mathlib.Tactic.Cases
+public import Cslib.Foundations.Control.Monad.Free.Fold
+public import Cslib.Languages.LambdaCalculus.LocallyNameless.Context
 
 /-!
 # Verified Interpreter using Free Monads
@@ -46,6 +48,8 @@ clean separation between syntax and semantics, enabling multiple interpretations
 Based on "[Tutorial: A Verified Interpreter with Side Effects](https://tannerduve.github.io/blog/2025/freer-monad-part4/)" demonstrating practical
 applications of the mathematical theory developed in the core Free monad files.
 -/
+
+public section
 
 namespace CslibTests
 

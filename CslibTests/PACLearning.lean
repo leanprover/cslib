@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Samuel Schlesinger
 -/
 
-import Cslib.MachineLearning.PACLearning.VersionSpace
+module
+
+public import Cslib.MachineLearning.PACLearning.VersionSpace
+
+public section
 
 namespace CslibTests.PACLearning
 

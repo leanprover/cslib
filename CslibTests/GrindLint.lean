@@ -1,4 +1,6 @@
-import Cslib
+module
+
+public import Cslib
 
 set_option linter.hashCommand false
 

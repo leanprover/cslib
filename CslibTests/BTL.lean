@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fabrizio Montesi
 -/
 
-import Cslib.Logics.BTL.Basic
+module
+
+public import Cslib.Logics.BTL.Basic
+
+public section
 
 namespace CslibTests.BTL
 
@@ -12,7 +16,7 @@ open Cslib Logic Modal BTL
 open scoped InferenceSystem Satisfies
 
 -- The timeline is 0 → 1 → 2, with the atom true only at 1.
-private def timeline : BTL.Model Nat Unit where
+def timeline : BTL.Model Nat Unit where
   r w w' := w + 1 = w' ∧ w' < 3
   v w _ := w = 1
 

@@ -3,8 +3,12 @@ Copyright (c) 2026 Sean D. Stoneburner. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Sean D. Stoneburner
 -/
-import Cslib.Algorithms.Lean.TimeM
-import Cslib.Foundations.Syntax.HasWellFormed
+module
+
+public import Cslib.Algorithms.Lean.TimeM
+public import Cslib.Foundations.Syntax.HasWellFormed
+
+public section
 
 open Cslib.Algorithms.Lean
 

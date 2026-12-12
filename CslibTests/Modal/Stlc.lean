@@ -4,9 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fabrizio Montesi
 -/
 
-import Cslib.Languages.LambdaCalculus.LocallyNameless.Stlc.Safety
-import Cslib.Logics.Modal.Unimodal.Lean.Basic
-import Cslib.Foundations.Relation.Preserves
+module
+
+public import Cslib.Languages.LambdaCalculus.LocallyNameless.Stlc.Safety
+public import Cslib.Logics.Modal.Unimodal.Lean.Basic
+public import Cslib.Foundations.Relation.Preserves
 
 /-! # Modal logic for type safety (exemplified on the simply typed λ-calculus)
 
@@ -48,6 +50,8 @@ judgements.
 
 - * [B. Pierce, *Types and Programming Languages*][Pierce2002]
 -/
+
+public section
 
 namespace CslibTests.LambdaCalculus.Stlc.Modal
 

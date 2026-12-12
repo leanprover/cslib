@@ -1,4 +1,8 @@
-import Cslib.Foundations.Data.HasFresh
+module
+
+public import Cslib.Foundations.Data.HasFresh
+
+public section
 
 namespace CslibTests
 

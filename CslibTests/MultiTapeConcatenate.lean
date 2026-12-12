@@ -4,8 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Reitwiessner
 -/
 
-import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Concatenate
-import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
+module
+
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Concatenate
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
 
 namespace CslibTests.MultiTapeConcatenate
 

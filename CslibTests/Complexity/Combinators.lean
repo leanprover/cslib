@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Reitwiessner
 -/
 
-import Mathlib.Basic.Finite.Prod
-import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
+module
+
+public import Mathlib.Basic.Finite.Prod
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
+
+public section
 
 namespace CslibTests
 

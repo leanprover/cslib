@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Samuel Schlesinger
 -/
 
-import Cslib.Algorithms.StatefulProcesses.DiffieHellman.Basic
+module
+
+public import Cslib.Algorithms.StatefulProcesses.DiffieHellman.Basic
+
+public section
 
 namespace CslibTests.DiffieHellman
 

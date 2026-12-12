@@ -4,19 +4,23 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Samuel Schlesinger
 -/
 
-import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
+module
+
+public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
+
+public section
 
 namespace CslibTests.MultiTapeComplexity
 
 open Turing.MultiTapeTM
 
-private def finish (move : SignType) (symbol : Bool) : Turing.MultiTapeTM 0 Bool Unit :=
+def finish (move : SignType) (symbol : Bool) : Turing.MultiTapeTM 0 Bool Unit :=
   ofTr () fun _ _ _ => ⟨move, Fin.elim0, some symbol, none⟩
 
-private def bit : Bool ↪ List Bool := ⟨fun b => [b], by intro a b h; simpa using h⟩
+def bit : Bool ↪ List Bool := ⟨fun b => [b], by intro a b h; simpa using h⟩
 
 -- Bounds can differ for inputs of the same encoded length.
-private lemma constant_computable (symbol : Bool) :
+lemma constant_computable (symbol : Bool) :
     ComputableInTimeAndSpace (fun _ : Bool => symbol) bit bit
       (fun b => if b then 1 else 2) (fun _ => 0) := by
   refine ⟨0, Unit, inferInstance, finish 0 symbol, fun b ↦ ?_⟩
@@ -60,13 +64,13 @@ example : DecidableInTimeAndSpace (∅ : Set Bool) bit
 
 open Turing Turing.MultiTapeNTM
 
-private def stop (b : Bool) : Action 0 Bool Unit := ⟨0, Fin.elim0, some b, none⟩
+def stop (b : Bool) : Action 0 Bool Unit := ⟨0, Fin.elim0, some b, none⟩
 
-private def chooseBit : MultiTapeNTM 0 Bool Unit where
+def chooseBit : MultiTapeNTM 0 Bool Unit where
   q₀ := ()
   Tr _ _ _ action := ∃ b, action = stop b
 
-private lemma chooseBit_time (input : List Bool) : chooseBit.RunsInTime input 1 := by
+lemma chooseBit_time (input : List Bool) : chooseBit.RunsInTime input 1 := by
   intro p hp
   let i : Fin p.length := ⟨0, hp⟩
   have hstep := p.step i
@@ -87,7 +91,7 @@ example : ¬chooseBit.RunsInTime [] 0 := by
   have hh := h p le_rfl
   cases hh
 
-private def blocked : MultiTapeNTM 0 Bool Unit := ⟨(), fun _ _ _ _ ↦ False⟩
+def blocked : MultiTapeNTM 0 Bool Unit := ⟨(), fun _ _ _ _ ↦ False⟩
 
 -- A stuck initial configuration fails the zero-step bound, despite having no successor.
 example : ¬blocked.RunsInTime [] 0 := by
@@ -105,7 +109,7 @@ example (input : List Bool) : blocked.RunsInTime input 1 := by
   obtain ⟨_, hf, _⟩ := hstep
   exact hf.elim
 
-private def mayLoop : MultiTapeNTM 0 Bool Unit where
+def mayLoop : MultiTapeNTM 0 Bool Unit where
   q₀ := ()
   Tr _ _ _ action := action = stop true ∨ action = ⟨0, Fin.elim0, none, some ()⟩
 
@@ -125,14 +129,14 @@ example : (∃ p : mayLoop.ComputationPath [], p.time = 1 ∧ p.last.Halted) ∧
     have hh := h p le_rfl
     cases hh
 
-private def visit (b : Bool) : Action 1 Bool Unit :=
+def visit (b : Bool) : Action 1 Bool Unit :=
   ⟨0, fun _ ↦ (none, if b then 0 else 1), some b, none⟩
 
-private def mayUseSpace : MultiTapeNTM 1 Bool Unit where
+def mayUseSpace : MultiTapeNTM 1 Bool Unit where
   q₀ := ()
   Tr _ _ _ action := ∃ b, action = visit b
 
-private def visitPath (b : Bool) : mayUseSpace.ComputationPath [] where
+def visitPath (b : Bool) : mayUseSpace.ComputationPath [] where
   toRunPath := (RelSeries.singleton _ (mayUseSpace.initCfg [])).snoc
     ((visit b).apply (mayUseSpace.initCfg [])) ⟨visit b, ⟨b, rfl⟩, rfl⟩
   head_eq := by simp

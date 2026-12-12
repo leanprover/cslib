@@ -4,13 +4,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fabrizio Montesi
 -/
 
-import Cslib.Foundations.Semantics.FLTS.SyncTrace
+module
+
+public import Cslib.Foundations.Semantics.FLTS.SyncTrace
 
 /-! # The finite-state hypothesis in pairwise synchronisation
 
 This module proves that `Cslib.FLTS.hasSyncTrace_iff_pairwiseHasSyncTrace` does not hold for
 infinite `FLTS`.
 -/
+
+public section
 
 namespace CslibTests.SyncTrace
 

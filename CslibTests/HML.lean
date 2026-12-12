@@ -4,9 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fabrizio Montesi
 -/
 
-import Cslib.Logics.HML.Basic
-import Cslib.Logics.Modal.LogicalEquivalence
-import Cslib.Languages.CCS.Semantics
+module
+
+public import Cslib.Logics.HML.Basic
+public import Cslib.Logics.Modal.LogicalEquivalence
+public import Cslib.Languages.CCS.Semantics
 
 namespace CslibTests
 

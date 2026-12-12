@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Samuel Schlesinger
 -/
 
-import Cslib.Crypto.Protocols.Commitment.Basic
+module
+
+public import Cslib.Crypto.Protocols.Commitment.Basic
+
+public section
 
 namespace CslibTests.Commitment
 

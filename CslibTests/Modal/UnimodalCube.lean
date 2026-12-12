@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Samuel Schlesinger
 -/
 
-import Cslib.Logics.Modal.Unimodal.Cube
+module
+
+public import Cslib.Logics.Modal.Unimodal.Cube
 
 namespace Cslib.Logic.Modal.Unimodal
 

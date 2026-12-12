@@ -4,10 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chris Henson
 -/
 
-import Cslib.Foundations.RelationAlgebra.IntegralCycles
-import Cslib.Foundations.RelationAlgebra.Representation
+module
+
+public import Cslib.Foundations.RelationAlgebra.IntegralCycles
+public import Cslib.Foundations.RelationAlgebra.Representation
 
 /-! Tests for the `integral_cycles%` elaborator and its diagnostics. -/
+
+public section
 
 namespace CslibTests
 
