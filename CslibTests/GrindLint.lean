@@ -42,6 +42,7 @@ open_scoped_all Cslib
 #grind_lint skip Cslib.ωSequence.map_id
 #grind_lint skip Cslib.Automata.DA.buchi_eq_finAcc_omegaLim
 #grind_lint skip Cslib.LTS.mapLabel_tr
+#grind_lint skip Cslib.LTS.Iso.map_tr_iff
 #grind_lint skip Cslib.LTS.MTr.stepL
 #grind_lint skip Cslib.LTS.STr.trans_τ
 #grind_lint skip Cslib.Automata.DA.FinAcc.toNAFinAcc_language_eq
