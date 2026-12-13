@@ -21,8 +21,8 @@ if and only if it enters an accepting state upon halting.
 
 ## Main definitions
 
-* `TapeSymbol`, the tape alphabet consisting of `leftEnd`, input symbols, and `rightEnd`.
-* `Direction`, the head movement direction (`left` or `right`).
+* `TwoWayDA.TapeSymbol`, the tape alphabet consisting of `leftEnd`, input symbols, and `rightEnd`.
+* `TwoWayDA.Direction`, the head movement direction (`left` or `right`).
 * `TwoWayDA`, a deterministic two-way automaton.
 * `TwoWayDACfg`, a configuration (state and head position) on a fixed input word.
 * `TwoWayDA.step` and `TwoWayDA.run`, single-step and multi-step deterministic execution.
@@ -34,12 +34,12 @@ Unlike `TwoWayNA` (which follows [Vardi1989] without endmarkers, stopping immedi
 the right end of the input), `TwoWayDA` includes explicit left and right endmarkers (`leftEnd` and
 `rightEnd`) and a total deterministic transition function, following [Kozen1997] and
 [Shepherdson1959]. Explicit endmarkers allow deterministic two-way automata to detect the right
-boundary of the input and reverse direction, and yield the direct `(n + 1) ^ (n + 1)`
-Shepherdson/Kozen determinization.
+boundary of the input and reverse direction, and are intended to support the direct
+`(n + 1) ^ (n + 1)` Shepherdson/Kozen determinization.
 
 Acceptance is specified via an accepting-state set `accept : Set State` checked upon stepping right
-off `⊣`, matching `DA.FinAcc` and `TwoWayNA`. This is equivalent to Kozen's convention of halting
-upon entering dedicated accept/reject states.
+off `⊣`. This matches `DA.FinAcc` and `TwoWayNA` rather than Kozen's convention of halting upon
+entering dedicated accept/reject states.
 
 ## References
 
@@ -52,6 +52,8 @@ upon entering dedicated accept/reject states.
 @[expose] public section
 
 namespace Cslib.Automata
+
+namespace TwoWayDA
 
 /-- Tape symbols of a two-way deterministic automaton: left endmarker `⊢`, an input symbol, or
 right endmarker `⊣`. -/
@@ -72,6 +74,8 @@ inductive Direction where
   | right
 deriving DecidableEq
 
+end TwoWayDA
+
 /-- A deterministic two-way automaton (`TwoWayDA`) with left and right endmarkers.
 
 On every step, the automaton reads the tape symbol under the head, transitions to a new state, and
@@ -80,7 +84,7 @@ the tape to the left. Moving right off the right endmarker halts the computation
 resulting state belongs to `accept`. -/
 structure TwoWayDA (State Symbol : Type*) where
   /-- The transition function mapping a state and tape symbol to the next state and direction. -/
-  tr : State → TapeSymbol Symbol → State × Direction
+  tr : State → TwoWayDA.TapeSymbol Symbol → State × TwoWayDA.Direction
   /-- The initial state of the automaton. -/
   start : State
   /-- The set of accepting states. -/

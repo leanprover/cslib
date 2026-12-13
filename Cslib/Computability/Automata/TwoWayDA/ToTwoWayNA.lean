@@ -15,8 +15,8 @@ This file bridges the endmarker-based deterministic model (`TwoWayDA`, following
 the endmarker-free nondeterministic model (`TwoWayNA`, following [Vardi1989]).
 
 A `TwoWayDA` running on `input` behaves identically to its nondeterministic rendering
-`TwoWayDA.toTwoWayNA` over the tape alphabet `TapeSymbol Symbol` running on the delimited word
-`.leftEnd :: input.map .sym ++ [.rightEnd]`:
+`TwoWayDA.toTwoWayNA` over the tape alphabet `TwoWayDA.TapeSymbol Symbol` running on the delimited
+word `.leftEnd :: input.map .sym ++ [.rightEnd]`:
 - because `TwoWayDA.tr_leftEnd` forces a rightward move on `leftEnd`, the head never attempts to
   leave the delimited word to the left;
 - stepping right off `rightEnd` moves the head to `Fin.last _`, matching `TwoWayNA`'s halting and
@@ -24,8 +24,9 @@ A `TwoWayDA` running on `input` behaves identically to its nondeterministic rend
 
 ## Main definitions
 
-* `Direction.toSignType`, maps `Direction` (`left`/`right`) to `SignType` (`neg`/`pos`).
-* `TwoWayDA.toTwoWayNA`, embeds a `TwoWayDA` as a `TwoWayNA` over `TapeSymbol Symbol`.
+* `TwoWayDA.Direction.toSignType`, maps `TwoWayDA.Direction` (`left`/`right`) to `SignType`
+  (`neg`/`pos`).
+* `TwoWayDA.toTwoWayNA`, embeds a `TwoWayDA` as a `TwoWayNA` over `TwoWayDA.TapeSymbol Symbol`.
 
 ## Main statements
 
@@ -42,16 +43,17 @@ A `TwoWayDA` running on `input` behaves identically to its nondeterministic rend
 
 namespace Cslib.Automata
 
+namespace TwoWayDA
+
 /-- Maps a `TwoWayDA` head direction to the corresponding `SignType` move of a `TwoWayNA`. -/
 def Direction.toSignType : Direction → SignType
   | .left => .neg
   | .right => .pos
 
-namespace TwoWayDA
-
 variable {State Symbol : Type*}
 
-/-- Views a deterministic two-way automaton `a` as a `TwoWayNA` over `TapeSymbol Symbol`. -/
+/-- Views a deterministic two-way automaton `a` as a `TwoWayNA` over
+`TwoWayDA.TapeSymbol Symbol`. -/
 def toTwoWayNA (a : TwoWayDA State Symbol) : TwoWayNA State (TapeSymbol Symbol) where
   Tr q x m q' :=
     let res := a.tr q x
