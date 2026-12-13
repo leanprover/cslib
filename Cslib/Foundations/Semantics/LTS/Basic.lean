@@ -9,6 +9,7 @@ module
 public import Cslib.Foundations.Relation.Defs
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.SetNotation
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Labelled Transition System (LTS)
@@ -387,6 +388,15 @@ attribute [instance] FinitelyBranching.image_finite FinitelyBranching.finite_sta
 
 /-- Every LTS with finite types for states and labels is also finitely branching. -/
 instance FinitelyBranching.of_finite [Finite State] [Finite Label] : lts.FinitelyBranching where
+
+/-- Every state of a finitely branching LTS has finitely many immediate successors. -/
+theorem successors_finite [lts.FinitelyBranching] (s : State) :
+    (lts.successors s).Finite := by
+  have hfinite : (⋃ a : lts.outgoingLabels s, lts.image s a.val).Finite :=
+    Set.finite_iUnion fun a => Set.toFinite (lts.image s a.val)
+  refine hfinite.subset ?_
+  rintro t ⟨a, htr⟩
+  exact Set.mem_iUnion.mpr ⟨⟨a, ⟨t, htr⟩⟩, htr⟩
 
 /-- An LTS is bounded up to `n` if every finite execution has length strictly less than `n`. -/
 def BoundedUpTo (lts : LTS State Label) (n : ℕ) : Prop :=
