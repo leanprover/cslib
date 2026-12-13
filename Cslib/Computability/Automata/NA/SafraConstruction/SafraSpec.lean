@@ -207,13 +207,14 @@ def ForwardStep (na : NA.Buchi State Symbol) (mda : DA.Rabin (MacroState State) 
     ((DeepLeft x' x ∧ (s' ∈ na.accept → x' ≠ x)) ∨ (x' <+: x ∧ x' ∈ ms'.accept)) ∧
     (∀ y, y <+: x → y <+: x' → y ∈ ms'.stableTree)
 
-/-- Given an `mda` step from `ms` to `ms'` and a state `s' ∈ ms'.states`, the predicate
-expresses the condition under which there exists a backward `na` step to `s ∈ ms.states`
-and how the hosts of `s` and `s'` are lated to each other and the accepting states. -/
+/-- Given an `mda` step from a well-formed `ms` to `ms'` and a state `s' ∈ ms'.states`,
+the predicate expresses the condition under which there exists a backward `na` step to
+`s ∈ ms.states` and how the hosts of `s` and `s'` are lated to each other and the accepting
+states. -/
 def BackwardStep (na : NA.Buchi State Symbol) (mda : DA.Rabin (MacroState State) Symbol)
     (ms : MacroState State) (a : Symbol) : Prop :=
   let ms' := mda.tr ms a
-  ∀ {s'} (h' : s' ∈ ms'.states),
+  ms.WellFormed → ∀ {s'} (h' : s' ∈ ms'.states),
   ∀ x, x ∈ ms.safraTree → x ∈ ms'.stableTree → x <+: ms'.host ⟨s', h'⟩ →
     ∃ s, ∃ h : s ∈ ms.states, na.Tr s a s' ∧ x <+: ms.host ⟨s, h⟩ ∧
       (x = ms.host ⟨s, h⟩ → ¬ s' ∈ na.accept → x = ms'.host ⟨s', h'⟩ ∧ ¬ x ∈ ms'.accept)
