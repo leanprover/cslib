@@ -8,9 +8,9 @@ module
 
 public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.NA.Basic
+public import Cslib.Computability.Automata.NA.SafraConstruction.Miscellaneous
 public import Cslib.Computability.Automata.NA.SafraConstruction.Tree
 public import Cslib.Foundations.Semantics.LTS.SetImage
-import Mathlib.Data.Set.Finite.List
 import Mathlib.SetTheory.Cardinal.NatCard
 
 /-! # Specification of the Safra construction
@@ -150,17 +150,8 @@ theorem lt_of_mem_safraTree [Finite State] (ms : MacroState State) (hwf : ms.Wel
   simp only [length_map, length_range] at this
   lia
 
-private def boundedLists (n : ℕ) : Set (List ℕ) :=
-  {x | x.length < n ∧ ∀ i ∈ x, i < n}
-
-private theorem boundedLists_finite (n : ℕ) : (boundedLists n).Finite := by
-  refine ((List.finite_length_lt (Fin n) n).image (List.map Fin.val)).subset ?_
-  rintro x ⟨hlen, hlt⟩
-  refine ⟨x.pmap Fin.mk hlt, by simpa using hlen, ?_⟩
-  simp [map_pmap]
-
-private theorem mem_boundedLists [Finite State] (ms : MacroState State) (hwf : ms.WellFormed)
-    {x : List ℕ} (hx : x ∈ ms.safraTree) : x ∈ boundedLists (Nat.card State) :=
+theorem mem_boundedLists [Finite State] (ms : MacroState State) (hwf : ms.WellFormed)
+    {x : List ℕ} (hx : x ∈ ms.safraTree) : x ∈ boundedLists (Nat.card State) (Nat.card State) :=
   ⟨ms.length_lt_of_mem_safraTree hwf hx, fun _ hi => ms.lt_of_mem_safraTree hwf hx hi⟩
 
 /-- If the state type (of the Büchi automaton) is finite, then there are only finitely many
@@ -168,8 +159,8 @@ well-formed macro states. -/
 theorem wellFormed_macroState_finite [Finite State] :
     { ms : MacroState State | ms.WellFormed}.Finite := by
   classical
-  let B := boundedLists (Nat.card State)
-  have hB : B.Finite := boundedLists_finite _
+  let B := boundedLists (Nat.card State) (Nat.card State)
+  have hB : B.Finite := boundedLists_finite _ _
   let f : MacroState State →
       Set State × (State → Option (List ℕ)) × Set (List ℕ) × Set (List ℕ) :=
     fun ms => (ms.states, fun s => if h : s ∈ ms.states then some (ms.host ⟨s, h⟩) else none,
