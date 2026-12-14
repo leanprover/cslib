@@ -231,6 +231,8 @@ structure SafraSpec (na : NA.Buchi State Symbol) (mda : DA.Rabin (MacroState Sta
   in the stable tree and is accepting infinitely often. -/
   pairs : mda.pairs = range fun x : List ℕ => ({ms | x ∈ ms.accept}, {ms | x ∉ ms.stableTree})
 
+namespace SafraSpec
+
 variable {na : NA.Buchi State Symbol} {mda : DA.Rabin (MacroState State) Symbol}
 
 /-- Finite execution of `mda` tracks the set of `na` states as in the subset construction. -/
@@ -248,5 +250,7 @@ theorem macro_mtr_wellFormed (hs : SafraSpec na mda) (ms : MacroState State) (as
   induction as generalizing ms with
   | nil => exact h
   | cons a as ih => exact ih (mda.tr ms a) (hs.tr_wellFormed ms a)
+
+end SafraSpec
 
 end Cslib.SafraConstruction
