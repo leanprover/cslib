@@ -47,11 +47,12 @@ variable {tm₀ : MultiTapeTM k Symbol State₀} {tm₁ : MultiTapeTM k Symbol S
 
 /-- **Sequential composition of transformations.** If `tm₀` transforms `d` into `d'` and `tm₁`
 transforms `d'` into `d''`, then `seq` transforms `d` into `d''`: it takes the running steps of
-`tm₀`, then the steps of `tm₁`. The times add. -/
+`tm₀`, whose halted configuration becomes the start of `tm₁`, then the steps of `tm₁`. The times
+add. -/
 theorem TransformsWithin.seq {d d' d'' : Tapes k Symbol input} {t₀ t₁ : ℕ}
     {S : Fin k → Finset ℤ} (h₀ : tm₀.TransformsWithin d d' t₀ S)
     (h₁ : tm₁.TransformsWithin d' d'' t₁ S) : (tm₀.seq tm₁).TransformsWithin d d'' (t₀ + t₁) S :=
-  (h₀.mapRunning (combineLeftHom (handOver_some _)) rfl fun _ h => h).trans
+  (h₀.mapRefl (combineLeftHom (handOver_some _)) fun _ h => h).trans
     (h₁.map combineRightHom fun _ h => h)
 
 /-- **Sequential composition of transformations.** If the postcondition of the first

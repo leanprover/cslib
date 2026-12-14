@@ -70,7 +70,7 @@ lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Pr
       (t + 1) {c | ∀ i, c.workTapePos i ∈ S i} := by
   obtain ⟨w', e, hQ, h⟩ := h input w out hP
   -- reading tape `i` moves no head
-  exact ⟨w', e, hQ, (h.mapRunning (combineLeftHom (handOver_some _)) rfl fun _ h => h).trans
+  exact ⟨w', e, hQ, (h.mapRefl (combineLeftHom (handOver_some _)) fun _ h => h).trans
     (.single (mem_stepRel_iff.mpr (step_check w' (out ++ e))) h.last_mem h.last_mem)⟩
 
 end RepeatUntilBlank

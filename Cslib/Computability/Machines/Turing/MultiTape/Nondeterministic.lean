@@ -43,7 +43,7 @@ requires every path of at least `t` steps to end in a halted configuration.
 * `ComputationPath`: a run path starting at the initial configuration
 * `Adapter`, `Follows`: a machine follows another when it performs each of its transitions,
   reading and acting through an adapter
-* `Follows.step`, `Follows.runningStepHom`, `Follows.stepHom`: a configuration map that agrees with
+* `Follows.step`, `Follows.stepReflHom`, `Follows.stepHom`: a configuration map that agrees with
   the adapter maps steps to steps, so it is a homomorphism of step relations and maps run paths
 * `RunsInTime`: every computation path of at least the given length ends in a halted
   configuration
@@ -102,11 +102,6 @@ abbrev stepRel (ntm : MultiTapeNTM k Symbol State) (input : List Symbol) :
     SetRel (Cfg k Symbol State input) (Cfg k Symbol State input) :=
   {(c, c') | ntm.Step c c'}
 
-/-- The steps of `ntm` from running configurations: the steps within a run until it halts. -/
-abbrev runningStepRel (ntm : MultiTapeNTM k Symbol State) (input : List Symbol) :
-    SetRel (Cfg k Symbol State input) (Cfg k Symbol State input) :=
-  {(c, c') | ¬c.Halted ∧ ntm.Step c c'}
-
 /-- A nonempty list of configurations joined by steps of `ntm`. -/
 abbrev RunPath (ntm : MultiTapeNTM k Symbol State) (input : List Symbol) :=
   RelSeries (ntm.stepRel input)
@@ -145,19 +140,6 @@ lemma last_eq_of_halted (p : ntm.RunPath input) (i : Fin (p.length + 1))
 /-- The number of steps taken by a run path. -/
 def time (p : ntm.RunPath input) : ℕ := p.length
 
-/-- A path that ends halted runs from its head to its last configuration in running steps, up to
-its first halted configuration. -/
-lemma exists_running (p : ntm.RunPath input) (h : p.last.Halted) :
-    ∃ q : RelSeries (ntm.runningStepRel input), q.head = p.head ∧ q.last = p.last ∧
-      q.length ≤ p.length ∧ ∀ c ∈ q, c ∈ p := by
-  classical
-  -- cut the path at its first halted configuration
-  have hex : ∃ n, ∃ hn : n < p.length + 1, (p ⟨n, hn⟩).Halted := ⟨p.length, by lia, h⟩
-  obtain ⟨hn, hhalt⟩ := Nat.find_spec hex
-  refine ⟨⟨Nat.find hex, fun i => p ⟨i, by lia⟩, fun i =>
-    ⟨fun hi => Nat.find_min hex i.isLt ⟨_, hi⟩, p.step ⟨i, by lia⟩⟩⟩, rfl,
-    (p.last_eq_of_halted _ hhalt).symm, Nat.lt_succ_iff.mp hn, fun _ ⟨i, hi⟩ => ⟨_, hi⟩⟩
-
 end RunPath
 
 section RunsWithin
@@ -170,16 +152,6 @@ variable {k' : ℕ} {State' : Type*} {input' : List Symbol} {ntm' : MultiTapeNTM
 abbrev RunsWithin (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State input) (t : ℕ)
     (C : Set (Cfg k Symbol State input)) : Prop :=
   (ntm.stepRel input).ReachesWithin c c' t C
-
-/-- A homomorphism from the running steps maps a run to a halted configuration to a run. -/
-lemma RunsWithin.mapRunning (f : (ntm.runningStepRel input).Hom (ntm'.stepRel input'))
-    (h : ntm.RunsWithin c c' t C) (hc' : c'.Halted) (hf : Set.MapsTo f C C') :
-    ntm'.RunsWithin (f c) (f c') t C' :=
-  let ⟨p, hh, hl, ht, hp⟩ := h
-  let ⟨q, hqh, hql, hqt, hq⟩ := RunPath.exists_running p (hl ▸ hc')
-  ⟨q.map f, by simp [hqh, hh], by simp [hql, hl], hqt.trans ht, fun _ hd =>
-    let ⟨d, hd, e⟩ := RelSeries.exists_of_mem_map hd
-    e ▸ hf (hp d (hq d hd))⟩
 
 end RunsWithin
 
@@ -257,22 +229,27 @@ lemma step (h : ntm'.Follows ntm state adapter)
     rw [Step, ← hstate]
     exact ⟨_, h q _ action (by rwa [hread]), (haction action rfl).symm⟩
 
-/-- **A follower mirrors the running steps.** If `ntm'` follows `ntm`, and `f` sends a configuration
-in state `q` to one in state `state q`, from which `adapter` reads what the configuration reads and
-on which each adapted action acts as the action acts on the configuration, then `f` maps each
-running step of `ntm` to a step of `ntm'`. -/
-def runningStepHom (h : ntm'.Follows ntm state adapter)
+/-- **A follower mirrors the steps, up to stutters.** If `ntm'` follows `ntm`, and `f` sends a
+configuration in state `q` to one in state `state q`, from which `adapter` reads what the
+configuration reads and on which each adapted action acts as the action acts on the configuration,
+then `f` maps each running step of `ntm` to a step of `ntm'`. The step of a halted configuration to
+itself is mapped to a point, so `f` may send halted configurations to running ones. -/
+def stepReflHom (h : ntm'.Follows ntm state adapter)
     (f : Cfg k Symbol State input → Cfg k' Symbol State' input')
     (hstate : ∀ c q, c.state = some q → (f c).state = some (state q))
     (hread : ∀ c, adapter.read (f c).headSymbols = c.headSymbols)
     (haction : ∀ c action,
       (adapter.action (f c).headSymbols action).apply (f c) = f (action.apply c)) :
-    (ntm.runningStepRel input).Hom (ntm'.stepRel input') :=
-  ⟨f, fun {c _} ⟨hrunning, hstep⟩ ↦ (Option.ne_none_iff_exists'.mp hrunning).elim fun q hq ↦
-    h.step f hstep (by rw [hq, hstate c q hq]; rfl) (hread c) fun action h ↦ h ▸ haction c action⟩
+    (ntm.stepRel input).Hom (SetRel.id ∪ ntm'.stepRel input') :=
+  ⟨f, fun {c c'} hstep ↦ by
+    rcases hq : c.state with _ | q
+    · exact .inl (congrArg f ((step_of_halt hq).mp hstep).symm)
+    · exact .inr (h.step f hstep (by rw [hq, hstate c q hq]; rfl) (hread c)
+        fun action h ↦ h ▸ haction c action)⟩
 
-/-- **A follower mirrors the steps.** As `runningStepHom`, for an `f` that relabels every state
-through `state`, so that it also keeps halted configurations halted. -/
+/-- **A follower mirrors the steps.** As `stepReflHom`, for an `f` that relabels every state
+through `state`, so that it also keeps halted configurations halted and maps every step to a step.
+-/
 def stepHom (h : ntm'.Follows ntm state adapter)
     (f : Cfg k Symbol State input → Cfg k' Symbol State' input')
     (hstate : ∀ c, c.state.map state = (f c).state)

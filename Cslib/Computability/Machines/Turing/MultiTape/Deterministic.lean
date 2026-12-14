@@ -170,11 +170,12 @@ lemma follows_combine_right : (combine tm₀ tm₁ next₀ next₁ q₀).Follows
   fun _ _ _ h => tr_iff.mp h ▸ rfl
 
 /-- If `next₀` keeps the live states of `tm₀` in `tm₀`, the combined machine mirrors the running
-steps of `tm₀`, its states relabeled along `next₀`. -/
+steps of `tm₀`, its states relabeled along `next₀`. The step of a halted configuration to itself is
+mapped to a point. -/
 @[simps! apply]
 noncomputable def combineLeftHom {input : List Symbol} (h : ∀ q, next₀ (some q) = some (.inl q)) :
-    (tm₀.runningStepRel input).Hom ((combine tm₀ tm₁ next₀ next₁ q₀).stepRel input) :=
-  follows_combine_left.runningStepHom (Cfg.mapState next₀) (fun _ _ hq => by simp [hq, h])
+    (tm₀.stepRel input).Hom (SetRel.id ∪ (combine tm₀ tm₁ next₀ next₁ q₀).stepRel input) :=
+  follows_combine_left.stepReflHom (Cfg.mapState next₀) (fun _ _ hq => by simp [hq, h])
     (fun _ => rfl) fun _ _ => rfl
 
 /-- If the steps of `tm₁` stay in `tm₁`, the combined machine mirrors them. -/
