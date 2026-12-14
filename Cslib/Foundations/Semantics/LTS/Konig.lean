@@ -52,10 +52,9 @@ theorem toDigraph_adj_iff (lts : LTS State Label) (s t : State) :
     lts.toDigraph.Adj s t ↔ ∃ a, lts.Tr s a t :=
   Iff.rfl
 
-/-- In a finitely branching LTS, if infinitely many states are reachable
-from a given state `s`, then there exists an infinite execution starting at `s`.
--/
-theorem konig (lts : LTS State Label) [lts.FinitelyBranching]
+/-- König's lemma for finitely branching LTSs. If infinitely many states are reachable
+from `s`, then there exists an infinite execution starting at `s`. -/
+theorem exists_omegaExecution_of_infinite_reachable (lts : LTS State Label) [lts.FinitelyBranching]
     (s : State) (hinfinite : (lts.reachableFrom s).Infinite) :
     ∃ (states : ωSequence State) (labels : ωSequence Label),
       lts.OmegaExecution states labels ∧ states 0 = s := by
