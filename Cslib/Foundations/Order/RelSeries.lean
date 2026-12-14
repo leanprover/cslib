@@ -15,8 +15,7 @@ public import Mathlib.Order.RelSeries
 `RelSeries.StaysWithin p s` says that every member of the relation series `p` lies in `s`.
 `SetRel.ReachesWithin r a b n s` says that `a` reaches `b` in at most `n` steps of `r` without
 leaving `s`: there is a relation series of `r` from `a` to `b` of length at most `n` that stays
-within `s`. It composes by `refl`, `single`, `head`, `trans` and `map`, and by `mapRefl` along maps
-that may contract steps to points.
+within `s`. It composes by `refl`, `single`, `head`, `trans`, `map` and `mapRefl`.
 
 ## Main definitions
 
@@ -118,14 +117,6 @@ lemma mono (h : r.ReachesWithin a b m s) (hn : m ≤ n) (hs : s ⊆ t) : r.Reach
   let ⟨p, hh, hl, hm, hp⟩ := h
   ⟨p, hh, hl, hm.trans hn, fun x hx => hs (hp x hx)⟩
 
-/-- A homomorphism of relations that maps `s` to `u` preserves reachability within them. -/
-lemma map (f : r.Hom r') (h : r.ReachesWithin a b n s) (hf : Set.MapsTo f s u) :
-    r'.ReachesWithin (f a) (f b) n u :=
-  let ⟨p, hh, hl, hn, hp⟩ := h
-  ⟨p.map f, by simp [hh], by simp [hl], hn, fun _ hy =>
-    let ⟨x, hx, e⟩ := RelSeries.exists_of_mem_map hy
-    e ▸ hf (hp x hx)⟩
-
 /-- **A map that may contract steps.** A map that sends every step of `r` to a step of `r'` or
 to a single point maps reachability within `s` to reachability within `u`, in at most as many
 steps. -/
@@ -136,6 +127,11 @@ lemma mapRefl (f : r.Hom (SetRel.id ∪ r')) (h : r.ReachesWithin a b n s)
   ⟨q, by simp [hqh, hh], by simp [hql, hl], hqn.trans hn, fun _ hy =>
     let ⟨x, hx, e⟩ := RelSeries.exists_of_mem_map (hq _ hy)
     e ▸ hf (hp x hx)⟩
+
+/-- A homomorphism of relations that maps `s` to `u` preserves reachability within them. -/
+lemma map (f : r.Hom r') (h : r.ReachesWithin a b n s) (hf : Set.MapsTo f s u) :
+    r'.ReachesWithin (f a) (f b) n u :=
+  h.mapRefl ⟨f, fun h => .inr (f.map_rel h)⟩ hf
 
 end ReachesWithin
 
