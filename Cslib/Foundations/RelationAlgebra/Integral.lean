@@ -14,6 +14,8 @@ public import Cslib.Foundations.RelationAlgebra.SpecialElements
 
 namespace Cslib.RelationAlgebra
 
+open HasMulResidual
+
 variable {α : Type*} [RelationAlgebra α] {a b : α}
 
 lemma IsIntegral.relDom_eq_one (h : IsIntegral α) (ha : a ≠ ⊥) : relDom a = 1 := by

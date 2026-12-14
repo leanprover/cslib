@@ -5,6 +5,7 @@ Authors: Samuel Schlesinger
 -/
 
 import Cslib.Computability.Circuit.Complexity
+import Cslib.Computability.Circuit.Full.Aggregation
 import Mathlib.Data.Fintype.Card
 
 /-!
@@ -130,5 +131,52 @@ example : ecomplexity interpretation (single fun x : Fin 2 → ℕ => x 0 + x 1)
   have h := Synthesis.gate (I := interpretation) (s := inputs 2) .add
     (fun i x => x i) (fun i => ⟨i, rfl⟩)
   simpa [interpretation] using h.ecomplexity_le
+
+-- Full-basis aggregation: one 4-ary gate folds three inputs into `x 0` with a non-associative op.
+example : ∃ c : Circuit (fullSignature (k := 4) (Carrier := ℕ)) 4 1,
+    c.Computes (fullInterpretation (k := 4))
+      (single fun x => (((x 0 - x 1) - x 2) - x 3)) ∧ c.size ≤ 1 := by
+  have h := Synthesis.full_foldl_one (U := ℕ) (k := 4) (s := inputs 4) (· - ·)
+    [fun x => x 1, fun x => x 2, fun x => x 3] (fun x => x 0)
+    ⟨0, rfl⟩ (by simp [inputs]) (by decide)
+  exact h.exists_circuit
+
+-- Full-basis left fold over 5 inputs into `x 0` with arity 4 uses `5 ⌈/⌉ 3 = 2` gates.
+example : ∃ c : Circuit (fullSignature (k := 4) (Carrier := ℕ)) 6 1,
+    c.Computes (fullInterpretation (k := 4))
+      (single fun x => (((((x 0 - x 1) - x 2) - x 3) - x 4) - x 5)) ∧ c.size ≤ 2 := by
+  let fs : List ((Fin 6 → ℕ) → ℕ) :=
+    [fun x => x 1, fun x => x 2, fun x => x 3, fun x => x 4, fun x => x 5]
+  have h := Synthesis.full_foldl (k := 4) (s := inputs 6) (by decide) (· - ·)
+    fs (fun x => x 0) ⟨0, rfl⟩ (by simp [fs, inputs])
+  have h2 : fs.length ⌈/⌉ (4 - 1) ≤ 2 :=
+    (ceilDiv_le_iff_le_smul (by decide)).mpr (by decide)
+  exact (h.mono Set.Subset.rfl Set.Subset.rfl h2).exists_circuit
+
+-- Empty fold works for any arity, including `k = 0`.
+example : ∃ c : Circuit (fullSignature (k := 0) (Carrier := ℕ)) 1 1,
+    c.Computes (fullInterpretation (k := 0)) (single fun x => x 0) ∧ c.size ≤ 0 := by
+  have h := Synthesis.full_foldl_of_length_le (U := ℕ) (k := 0) (b := 0) (s := inputs 1)
+    (· + ·) [] (fun x => x 0) ⟨0, rfl⟩ (by simp) (by simp)
+  exact h.exists_circuit
+
+-- Singleton product in the full basis costs zero gates.
+example : ∃ c : Circuit (fullSignature (k := 2) (Carrier := ℕ)) 1 1,
+    c.Computes (fullInterpretation (k := 2)) (single fun x => x 0) ∧ c.size ≤ 0 := by
+  have h := Synthesis.full_prod (U := ℕ) (k := 2) (s := inputs 1) (by decide)
+    [fun x => x 0] (by simp) (by simp [inputs])
+  simpa using h.exists_circuit
+
+-- Sum of 5 inputs with arity 4 uses `(5 - 1) ⌈/⌉ (4 - 1) = 2` gates.
+example : ∃ c : Circuit (fullSignature (k := 4) (Carrier := ℕ)) 5 1,
+    c.Computes (fullInterpretation (k := 4))
+      (single fun x => x 0 + (x 1 + (x 2 + (x 3 + x 4)))) ∧ c.size ≤ 2 := by
+  let fs : List ((Fin 5 → ℕ) → ℕ) :=
+    [fun x => x 0, fun x => x 1, fun x => x 2, fun x => x 3, fun x => x 4]
+  have h := Synthesis.full_sum (k := 4) (s := inputs 5) (by decide)
+    fs (by simp [fs]) (by simp [fs, inputs])
+  have h2 : (fs.length - 1) ⌈/⌉ (4 - 1) ≤ 2 :=
+    (ceilDiv_le_iff_le_smul (by decide)).mpr (by decide)
+  simpa [fs, add_zero] using (h.mono Set.Subset.rfl Set.Subset.rfl h2).exists_circuit
 
 end CslibTests.Synthesis

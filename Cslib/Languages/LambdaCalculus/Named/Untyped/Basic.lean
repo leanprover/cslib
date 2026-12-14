@@ -9,6 +9,7 @@ module
 public import Cslib.Foundations.Data.HasFresh
 public import Cslib.Foundations.Syntax.HasAlphaEquiv
 public import Cslib.Foundations.Syntax.HasSubstitution
+public import Aesop
 
 /-! # λ-calculus
 

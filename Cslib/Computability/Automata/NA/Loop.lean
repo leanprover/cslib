@@ -7,7 +7,10 @@ Authors: Ching-Tsun Chou
 module
 
 public import Cslib.Computability.Automata.NA.Total
-public import Cslib.Foundations.Data.OmegaSequence.Temporal
+
+import Cslib.Computability.Languages.Language
+import Cslib.Foundations.Data.OmegaSequence.Temporal
+public import Aesop
 
 /-! # Loop construction on nondeterministic automata. -/
 

@@ -10,6 +10,7 @@ public import Cslib.Foundations.Data.BiTape
 public import Cslib.Foundations.Data.Polynomial.Monotone
 public import Cslib.Foundations.Relation.RelatesInSteps
 public import Mathlib.Order.PartialSups
+public import Aesop
 
 /-!
 # Single-Tape Turing Machines
