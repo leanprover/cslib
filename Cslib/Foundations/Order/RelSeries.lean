@@ -15,12 +15,19 @@ public import Mathlib.Order.RelSeries
 `RelSeries.StaysWithin p s` says that every member of the relation series `p` lies in `s`.
 `SetRel.ReachesWithin r a b n s` says that `a` reaches `b` in at most `n` steps of `r` without
 leaving `s`: there is a relation series of `r` from `a` to `b` of length at most `n` that stays
-within `s`. It composes by `refl`, `single`, `head`, `trans` and `map`.
+within `s`. It composes by `refl`, `single`, `head`, `trans` and `map`, and by `mapRefl` along maps
+that may contract steps to points.
 
 ## Main definitions
 
 * `RelSeries.StaysWithin`: every member of a relation series lies in a set.
 * `SetRel.ReachesWithin`: reachability in at most `n` steps within a set.
+
+## Main results
+
+* `RelSeries.exists_of_id_union`: a series of the reflexive closure `SetRel.id ∪ r` contains a
+  series of `r` with the same ends.
+* `SetRel.ReachesWithin.mapRefl`: reachability is preserved by maps that may contract steps.
 -/
 
 @[expose] public section
@@ -41,6 +48,20 @@ lemma mem_or_mem_of_mem_smash {p q : RelSeries r} {h : p.last = q.head} {a : α}
   obtain ⟨j, rfl⟩ := ha
   refine Fin.addCases (m := p.length) (n := q.length + 1) (fun j => .inl ⟨j.castSucc, ?_⟩)
     (fun j => .inr ⟨j, ?_⟩) j <;> simp [smash]
+
+/-- **Dropping stutters.** A series of the reflexive closure of `r` contains a series of `r` with
+the same ends that is at most as long: the repeated members are dropped. -/
+lemma exists_of_id_union (p : RelSeries (SetRel.id ∪ r)) :
+    ∃ q : RelSeries r, q.head = p.head ∧ q.last = p.last ∧ q.length ≤ p.length ∧
+      ∀ a ∈ q, a ∈ p := by
+  induction p using inductionOn' with
+  | singleton x => exact ⟨.singleton r x, rfl, rfl, le_rfl, fun _ h => h⟩
+  | snoc p x hx ih =>
+    obtain ⟨q, hh, hl, hlen, hq⟩ := ih
+    rcases (id hx : p.last = x ∨ (p.last, x) ∈ r) with rfl | hx
+    · exact ⟨q, by simp [hh], by simp [hl], by simp; lia, fun a ha => mem_snoc.mpr (.inl (hq a ha))⟩
+    · exact ⟨q.snoc x (hl ▸ hx), by simp [hh], by simp, by simp; lia, fun a ha =>
+        (mem_snoc.mp ha).imp (hq a) id |> mem_snoc.mpr⟩
 
 /-- Every member of the series `p` lies in `s`. -/
 def StaysWithin (p : RelSeries r) (s : Set α) : Prop :=
@@ -103,6 +124,17 @@ lemma map (f : r.Hom r') (h : r.ReachesWithin a b n s) (hf : Set.MapsTo f s u) :
   let ⟨p, hh, hl, hn, hp⟩ := h
   ⟨p.map f, by simp [hh], by simp [hl], hn, fun _ hy =>
     let ⟨x, hx, e⟩ := RelSeries.exists_of_mem_map hy
+    e ▸ hf (hp x hx)⟩
+
+/-- **A map that may contract steps.** A map that sends every step of `r` to a step of `r'` or
+to a single point maps reachability within `s` to reachability within `u`, in at most as many
+steps. -/
+lemma mapRefl (f : r.Hom (SetRel.id ∪ r')) (h : r.ReachesWithin a b n s)
+    (hf : Set.MapsTo f s u) : r'.ReachesWithin (f a) (f b) n u :=
+  let ⟨p, hh, hl, hn, hp⟩ := h
+  let ⟨q, hqh, hql, hqn, hq⟩ := (p.map f).exists_of_id_union
+  ⟨q, by simp [hqh, hh], by simp [hql, hl], hqn.trans hn, fun _ hy =>
+    let ⟨x, hx, e⟩ := RelSeries.exists_of_mem_map (hq _ hy)
     e ▸ hf (hp x hx)⟩
 
 end ReachesWithin
