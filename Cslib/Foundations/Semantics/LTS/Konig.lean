@@ -14,7 +14,7 @@ import Cslib.Foundations.Semantics.LTS.Relation
 # König's lemma for labelled transition systems via directed graphs
 
 
-König's lemma for finite branching LTS proves the following: if infinitely
+König's lemma for finitely branching LTSs proves the following: if infinitely
 many states are reachable from a given state, then there exists an infinite path
 starting from that state (the path may revisit states).
 
@@ -52,16 +52,14 @@ theorem toDigraph_adj_iff (lts : LTS State Label) (s t : State) :
     lts.toDigraph.Adj s t ↔ ∃ a, lts.Tr s a t :=
   Iff.rfl
 
-/-- In an image-finite LTS with finitely many labels, if infinitely many states are reachable
+/-- In a finitely branching LTS, if infinitely many states are reachable
 from a given state `s`, then there exists an infinite execution starting at `s`.
 -/
-theorem konig (lts : LTS State Label) [Finite Label] [lts.ImageFinite]
+theorem konig (lts : LTS State Label) [lts.FinitelyBranching]
     (s : State) (hinfinite : (lts.reachableFrom s).Infinite) :
     ∃ (states : ωSequence State) (labels : ωSequence Label),
       lts.OmegaExecution states labels ∧ states 0 = s := by
   classical
-  -- build a finitely branching instance for the LTS
-  have hfiniteBranching : lts.FinitelyBranching := {}
   -- the underlying directed graph of the LTS
   let ltsdg := lts.toDigraph
   -- every state reachable from `s` in the LTS is also reachable in the digraph
