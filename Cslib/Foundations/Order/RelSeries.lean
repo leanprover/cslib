@@ -15,18 +15,13 @@ public import Mathlib.Order.RelSeries
 `RelSeries.StaysWithin p s` says that every member of the relation series `p` lies in `s`.
 `SetRel.ReachesWithin r a b n s` says that `a` reaches `b` in at most `n` steps of `r` without
 leaving `s`: there is a relation series of `r` from `a` to `b` of length at most `n` that stays
-within `s`. It composes by `refl`, `single`, `head`, `trans`, `map` and `mapRefl`.
+within `s`. It composes by `refl`, `single`, `head`, `trans` and `map`, and by `mapRefl` along maps
+into the reflexive closure `SetRel.id ∪ r'`, whose repeated members `exists_of_id_union` drops.
 
 ## Main definitions
 
 * `RelSeries.StaysWithin`: every member of a relation series lies in a set.
 * `SetRel.ReachesWithin`: reachability in at most `n` steps within a set.
-
-## Main results
-
-* `RelSeries.exists_of_id_union`: a series of the reflexive closure `SetRel.id ∪ r` contains a
-  series of `r` with the same ends.
-* `SetRel.ReachesWithin.mapRefl`: reachability is preserved by maps that may contract steps.
 -/
 
 @[expose] public section

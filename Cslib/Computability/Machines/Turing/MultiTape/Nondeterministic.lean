@@ -248,8 +248,7 @@ def stepReflHom (h : ntm'.Follows ntm state adapter)
         fun action h ↦ h ▸ haction c action)⟩
 
 /-- **A follower mirrors the steps.** As `stepReflHom`, for an `f` that relabels every state
-through `state`, so that it also keeps halted configurations halted and maps every step to a step.
--/
+through `state`, so that it keeps halted configurations halted and maps every step to a step. -/
 def stepHom (h : ntm'.Follows ntm state adapter)
     (f : Cfg k Symbol State input → Cfg k' Symbol State' input')
     (hstate : ∀ c, c.state.map state = (f c).state)
