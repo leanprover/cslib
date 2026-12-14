@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Encoding.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Transducer
-import Mathlib.Data.Fintype.Option
 
 /-!
 # Complexity of operations on the first bit of a Boolean word

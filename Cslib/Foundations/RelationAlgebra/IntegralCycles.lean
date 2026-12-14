@@ -9,6 +9,8 @@ module
 public import Cslib.Foundations.RelationAlgebra.IntegralAtomStructure
 public meta import Lean.Elab.ConfigEval
 public meta import Qq
+public import Lean.Elab.ConfigEval
+public import Qq
 
 /-!
 # Constructing integral atom structures from cycles
