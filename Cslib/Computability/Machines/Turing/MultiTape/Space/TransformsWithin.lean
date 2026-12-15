@@ -41,7 +41,7 @@ variable {tm : MultiTapeTM k Symbol State} {t t' : ℕ} {S : Fin k → Finset �
 halted configuration on `d'` in at most `t` steps, with its heads within `S`. -/
 def TransformsWithin (tm : MultiTapeTM k Symbol State) (d d' : Tapes k Symbol input) (t : ℕ)
     (S : Fin k → Finset ℤ) : Prop :=
-  tm.RunsWithin (d.cfg (some tm.q₀)) (d'.cfg none) t {c | ∀ i, c.workTapePos i ∈ S i}
+  tm.RunsWithin (d.cfg (some tm.q₀)) (d'.cfg none) t S
 
 namespace TransformsWithin
 
@@ -49,13 +49,13 @@ variable {d d' : Tapes k Symbol input}
 
 /-- The time bound and the cells of a transformation can be increased. -/
 lemma mono {S' : Fin k → Finset ℤ} (h : tm.TransformsWithin d d' t S) (ht : t ≤ t')
-    (hS : ∀ i, S i ⊆ S' i) : tm.TransformsWithin d d' t' S' :=
+    (hS : S ≤ S') : tm.TransformsWithin d d' t' S' :=
   SetRel.ReachesWithin.mono h ht fun _ hc i => hS i (hc i)
 
 /-- A machine never reads its output, so a transformation can start with a word already on it. -/
 lemma prependOutput (h : tm.TransformsWithin d d' t S) (pre : List Symbol) :
-    tm.TransformsWithin ⟨d.inputPos, d.workTapes, d.workTapePos, pre ++ d.output⟩
-      ⟨d'.inputPos, d'.workTapes, d'.workTapePos, pre ++ d'.output⟩ t S :=
+    tm.TransformsWithin { d with output := pre ++ d.output }
+      { d' with output := pre ++ d'.output } t S :=
   SetRel.ReachesWithin.map (tm.prependOutputHom pre) h fun _ hd => hd
 
 end TransformsWithin

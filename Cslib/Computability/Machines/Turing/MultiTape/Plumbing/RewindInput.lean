@@ -81,7 +81,7 @@ after `j + 1` steps. -/
 lemma runsWithin_walk {S : Fin 0 → Finset ℤ} {j : ℕ} (p : Fin (input.length + 2)) (hj : p.val = j)
     (hp : j ≤ input.length) :
     (rewindInput Symbol).RunsWithin ⟨some .walk, p, tapes, heads, out⟩ ⟨none, 1, tapes, heads, out⟩
-      (j + 1) {c | ∀ i, c.workTapePos i ∈ S i} := by
+      (j + 1) S := by
   induction j generalizing p with
   | zero =>
     obtain rfl : p = 0 := Fin.ext hj
@@ -104,7 +104,7 @@ input head ends at position `1`; the work tapes, their heads and the output are 
 public theorem transformsWithin_rewindInput {k : ℕ} (d : Tapes k Symbol input)
     {S : Fin k → Finset ℤ} (hS : ∀ i, d.workTapePos i ∈ S i) :
     ((rewindInput Symbol).extendTapes (noTapes k)).TransformsWithin d
-      ⟨1, d.workTapes, d.workTapePos, d.output⟩ (d.inputPos.val - 1 + 2) S := by
+      { d with inputPos := 1 } (d.inputPos.val - 1 + 2) S := by
   refine .extendTapes (noTapes k) (.head (mem_stepRel_iff.mpr ?_) nofun <|
     Rewind.runsWithin_walk (moveInputPos d.inputPos .neg) (by grind [SignType.cast]) (by omega))
     (fun _ _ => ⟨rfl, rfl⟩) fun l _ => hS l
