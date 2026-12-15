@@ -85,12 +85,8 @@ lemma c_ne_neg_one [IsRegularParam D.s] : D.c ≠ -1 := by
   contradiction
 
 /-- `c + 1 ≠ 0`, since `c ≠ -1`. -/
-lemma c_add_one_ne_zero [IsRegularParam D.s] : D.c + 1 ≠ 0 := by
-  intro h_contra
-  have hc_ne_neg_one := c_ne_neg_one D
-  rw [← add_left_inj (-1)] at h_contra
-  ring_nf at h_contra
-  contradiction
+lemma c_add_one_ne_zero [IsRegularParam D.s] : D.c + 1 ≠ 0 :=
+  fun h => c_ne_neg_one D (add_eq_zero_iff_eq_neg.mp h)
 
 /-- `c (c - 1) (c + 1) ≠ 0`, as required in [Bernstein2013a], Theorem 1. -/
 lemma c_mul_sub_one_mul_add_one_ne_zero [Fintype F]
