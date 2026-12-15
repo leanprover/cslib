@@ -83,7 +83,7 @@ theorem TransformsTapes.imp {tm : MultiTapeTM k Symbol State}
     {t t' : ℕ} {S S' : Fin k → Finset ℤ} (h : TransformsTapes tm P Q t S)
     (hP : ∀ input ws, P' input ws → P input ws)
     (hQ : ∀ input ws ws' emitted, P' input ws → Q input ws ws' emitted → Q' input ws ws' emitted)
-    (ht : t ≤ t') (hS : ∀ i, S i ⊆ S' i) :
+    (ht : t ≤ t') (hS : S ≤ S') :
     TransformsTapes tm P' Q' t' S' := by
   intro input ws out hP'
   obtain ⟨ws', emitted, hQ'', h⟩ := h input ws out (hP input ws hP')

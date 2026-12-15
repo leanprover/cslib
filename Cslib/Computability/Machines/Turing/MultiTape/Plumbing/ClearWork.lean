@@ -60,7 +60,7 @@ public theorem transformsTapes_clearWork (w : List Symbol) :
       (((transformsWithin_forwardWork (input := input) 1 w out (Nat.zero_le _)).mono le_rfl
         fun _ => Finset.Icc_subset_Icc_left (by simp)).seq
           (transformsWithin_rewindWork (some none) 1 out le_rfl (t' := fun _ => none)
-            fun z => by grind [tapeOfList_eq_none_iff])).mono (by lia) fun _ => subset_rfl⟩
+            fun z => by grind [tapeOfList_eq_none_iff])).mono (by lia) le_rfl⟩
 
 /-! ### Clearing one of several work tapes -/
 
@@ -72,6 +72,6 @@ public theorem transformsTapes_clearWork_tapeEmb (i : Fin k) (w : List Symbol) :
       (fun _ ws ws' emitted => ws' = Function.update ws i [] ∧ emitted = [])
       (3 * (w.length + 1)) (Function.update (fun _ => {0}) i (.Icc (-1) w.length)) :=
   ((transformsTapes_clearWork (Symbol := Symbol) w).tapeEmb i).imp (fun _ _ h => h)
-    (fun _ ws ws' _ _ ⟨v, ⟨hv, he⟩, hws'⟩ => ⟨by rw [hws', hv], he⟩) le_rfl fun _ => subset_rfl
+    (fun _ ws ws' _ _ ⟨v, ⟨hv, he⟩, hws'⟩ => ⟨by rw [hws', hv], he⟩) le_rfl le_rfl
 
 end Turing.MultiTapeTM

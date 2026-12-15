@@ -97,7 +97,7 @@ lemma runsWithin_scan {l : ℕ} {t' : ℤ → Option Symbol}
     (ht' : ∀ z, t' z = if 0 ≤ z ∧ z < l then write.getD (t z) else t z) :
     (rewindWork Symbol write).RunsWithin ⟨some .scan, ip, fun _ => t, fun _ => (l : ℤ) - 1, out⟩
       ⟨none, ip, fun _ => t', fun _ => 0, out⟩ (l + 1)
-      {c | ∀ i, c.workTapePos i ∈ Finset.Icc (-1) (l : ℤ)} := by
+      fun _ => Finset.Icc (-1) (l : ℤ) := by
   induction l generalizing t with
   | zero =>
     obtain rfl : t' = t := funext fun z => by simpa [show ¬(0 ≤ z ∧ z < 0) by omega] using ht' z

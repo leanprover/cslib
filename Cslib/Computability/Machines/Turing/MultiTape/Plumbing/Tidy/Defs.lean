@@ -45,14 +45,14 @@ blank and every head back at its starting cell. -/
 def ComputesTidilyInTimeAndSpace (tm : MultiTapeTM k Symbol State)
     (input output : List Symbol) (t s : ℕ) : Prop :=
   ∃ S, ∑ i, (S i).card ≤ s ∧
-    tm.TransformsWithin (.init k input) ⟨1, fun _ _ => none, fun _ => 0, output⟩ t S
+    tm.TransformsWithin (.init k input) { Tapes.init k input with output := output } t S
 
 /-- Resource bounds can be weakened. -/
 theorem ComputesTidilyInTimeAndSpace.mono {input output : List Symbol} {t' s' : ℕ}
     (h : tm.ComputesTidilyInTimeAndSpace input output t s) (ht : t ≤ t') (hs : s ≤ s') :
     tm.ComputesTidilyInTimeAndSpace input output t' s' :=
   let ⟨S, hS, h⟩ := h
-  ⟨S, hS.trans hs, h.mono ht fun _ => subset_rfl⟩
+  ⟨S, hS.trans hs, h.mono ht le_rfl⟩
 
 /-! ### Tidily computing a function -/
 

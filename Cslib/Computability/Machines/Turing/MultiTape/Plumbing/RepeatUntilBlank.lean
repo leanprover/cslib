@@ -67,7 +67,7 @@ lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Pr
     ∃ w' e, Q input w w' e ∧ (repeatUntilBlank i tm).RunsWithin
       ((Tapes.words input w out).cfg (some (.inl tm.q₀)))
       ((Tapes.words input w' (out ++ e)).cfg (if w' i = [] then none else some (.inl tm.q₀)))
-      (t + 1) {c | ∀ i, c.workTapePos i ∈ S i} := by
+      (t + 1) S := by
   obtain ⟨w', e, hQ, h⟩ := h input w out hP
   -- reading tape `i` moves no head
   exact ⟨w', e, hQ, (h.mapRefl (combineLeftHom (handOver_some _)) fun _ h => h).trans
@@ -99,8 +99,7 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
   suffices h : ∀ m n, n + m = rounds → ∀ wsn acc, P n input wsn acc → ∃ ws' e,
       R input ws' (acc ++ e) ∧ (repeatUntilBlank i tm).RunsWithin
         ((Tapes.words input wsn (out ++ acc)).cfg (some (.inl tm.q₀)))
-        ((Tapes.words input ws' (out ++ acc ++ e)).cfg none) ((m + 1) * (t + 1))
-        {c | ∀ i, c.workTapePos i ∈ S i} by
+        ((Tapes.words input ws' (out ++ acc ++ e)).cfg none) ((m + 1) * (t + 1)) S by
     obtain ⟨ws', e, hR, h⟩ := h rounds 0 (by lia) ws [] hP0
     rw [List.append_nil] at h
     exact ⟨ws', e, hR, h⟩
