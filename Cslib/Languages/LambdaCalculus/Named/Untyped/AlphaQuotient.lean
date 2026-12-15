@@ -71,6 +71,9 @@ def subst (M : TermAlpha Var) (x : Var) (N : TermAlpha Var) : TermAlpha Var :=
   Quotient.map₂ (fun m n => m[x := n])
     (fun _ _ h₁ _ _ h₂ => Term.subst.preserve_AlphaEquiv h₁ h₂) M N
 
+instance : HasSubstitution (TermAlpha Var) Var (TermAlpha Var) where
+  subst := subst
+
 /-- Application on classes is application on representatives. -/
 lemma app_mk (m n : Term Var) : app ⟦m⟧α ⟦n⟧α = ⟦Term.app m n⟧α := rfl
 
@@ -79,7 +82,7 @@ lemma abs_mk (x : Var) (m : Term Var) : abs x ⟦m⟧α = ⟦Term.abs x m⟧α :
 
 /-- Substitution on classes is substitution on representatives. -/
 lemma subst_mk (m n : Term Var) (x : Var) :
-    subst ⟦m⟧α x ⟦n⟧α = ⟦m[x := n]⟧α := rfl
+    ⟦m⟧α[x := ⟦n⟧α] = ⟦m[x := n]⟧α := rfl
 
 /-- Induction principle for `Λα`: every element is the class of a raw term. -/
 @[elab_as_elim] lemma ind {motive : TermAlpha Var → Prop} (h : ∀ m, motive ⟦m⟧α) (M) :
@@ -92,7 +95,7 @@ end TermAlpha
 inductive BetaAlpha : TermAlpha Var → TermAlpha Var → Prop where
   /-- Contraction of a β-redex. -/
   | red (x : Var) (M N : TermAlpha Var) :
-      BetaAlpha (TermAlpha.app (TermAlpha.abs x M) N) (TermAlpha.subst M x N)
+      BetaAlpha (TermAlpha.app (TermAlpha.abs x M) N) M[x := N]
   /-- Congruence in the left argument of an application. -/
   | appL {M N : TermAlpha Var} (Z : TermAlpha Var) :
       BetaAlpha M N → BetaAlpha (TermAlpha.app M Z) (TermAlpha.app N Z)
