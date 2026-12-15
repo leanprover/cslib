@@ -91,11 +91,8 @@ lemma c_add_one_ne_zero [IsRegularParam D.s] : D.c + 1 ≠ 0 :=
 /-- `c (c - 1) (c + 1) ≠ 0`, as required in [Bernstein2013a], Theorem 1. -/
 lemma c_mul_sub_one_mul_add_one_ne_zero [Fintype F]
     [IsNonzeroParam D.s] [IsRegularParam D.s] [IsCardThreeModFour F] :
-    D.c * (D.c - 1) * (D.c + 1) ≠ 0 := by
-  unfold ParamData.c c
-  apply mul_ne_zero
-  · apply mul_ne_zero (c_ne_zero D) (c_sub_one_ne_zero D)
-  · exact c_add_one_ne_zero D
+    D.c * (D.c - 1) * (D.c + 1) ≠ 0 :=
+  mul_ne_zero (mul_ne_zero (c_ne_zero D) (c_sub_one_ne_zero D)) (c_add_one_ne_zero D)
 
 end c
 
