@@ -10,7 +10,6 @@ public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.NA.Basic
 public import Cslib.Computability.Automata.NA.SafraConstruction.LowerBoundedTree
 public import Cslib.Foundations.Semantics.LTS.SetImage
-import Mathlib.SetTheory.Cardinal.NatCard
 
 /-! # Specification of the Safra construction
 
