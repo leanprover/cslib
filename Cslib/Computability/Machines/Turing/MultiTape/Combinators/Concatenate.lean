@@ -58,7 +58,7 @@ theorem ComputesInTimeAndSpace.concatenate {tm₁ : MultiTapeTM k₁ Symbol Stat
     .extendTapes _ (by simpa [Tapes.restrict, Tapes.init, D₁] using r₁)
       (fun l hl => by cases l using Fin.addCases <;> simp_all [D₁, Tapes.init]) fun l _ => h0 l
   have hb : (tm₂.extendTapes (Fin.natAddEmb k₁)).TransformsWithin
-      ⟨1, D₁.workTapes, D₁.workTapePos, D₁.output⟩
+      { D₁ with inputPos := 1 }
       ⟨d₂.inputPos, Fin.append d₁.workTapes d₂.workTapes,
         Fin.append d₁.workTapePos d₂.workTapePos, d₁.output ++ d₂.output⟩ t₂ (Fin.append S₁ S₂) :=
     .extendTapes _ (by simpa [Tapes.restrict, Tapes.init, D₁] using r₂.prependOutput d₁.output)
@@ -68,7 +68,7 @@ theorem ComputesInTimeAndSpace.concatenate {tm₁ : MultiTapeTM k₁ Symbol Stat
     simpa [hh, hl, Tapes.init] using (inputPos_last_runPath_le p).trans (Nat.add_le_add_left ht _)
   exact computesInTimeAndSpace_iff_transformsWithin.mpr ⟨_, _,
     ((ha.seq (transformsWithin_rewindInput D₁ ha.last_mem)).seq hb).mono (by grind)
-      fun _ => subset_rfl, rfl, by simp [Fin.sum_univ_add]; lia⟩
+      le_rfl, rfl, by simp [Fin.sum_univ_add]; lia⟩
 
 /-- Compute a function whose encoded output is the concatenation of two computed outputs.
 The input encoding is shared; the output types and encodings may differ. -/
