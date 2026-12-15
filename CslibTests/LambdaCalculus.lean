@@ -60,13 +60,8 @@ open Cslib.LambdaCalculus.Named.Untyped
 
 /-- In `TermAlpha` the bound name is forgotten: `λx. x` and `λy. y` are the same element, so
 abstraction on `TermAlpha` is not injective in the bound variable. -/
-example : TermAlpha.abs x (TermAlpha.var x) = TermAlpha.abs y (TermAlpha.var y) := by
-  rw [TermAlpha.var, TermAlpha.var, TermAlpha.abs_mk, TermAlpha.abs_mk, TermAlpha.mk_eq_mk]
-  apply AlphaEquiv.abs (y := z)
-  · simp only [vars]
-    decide
-  simp only [rename]
-  apply AlphaEquiv.refl
+example : TermAlpha.abs x (TermAlpha.var x) = TermAlpha.abs y (TermAlpha.var y) :=
+  TermAlpha.mk_eq_mk.mpr <| AlphaEquiv.abs (y := z) (by decide) (AlphaEquiv.refl ..)
 
 /-- One β-step on `TermAlpha`: `(λx. x) z ⭢βα z`. -/
 example : TermAlpha.app (TermAlpha.abs x (TermAlpha.var x)) (TermAlpha.var z) ⭢βα
