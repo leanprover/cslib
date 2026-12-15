@@ -24,8 +24,7 @@ The conditions on `q` are classes, found by instance resolution: `IsCardThreeMod
 ## Main results
 
 * `ringChar_ne_two`: a finite field of odd cardinality does not have characteristic `2`.
-* `NeZero (2 : F)` and `NeZero (4 : F)` for odd `q`, so Mathlib's `two_ne_zero` and
-  `four_ne_zero` apply.
+* `NeZero (2 : F)` for odd `q`, so Mathlib's `two_ne_zero` applies.
 * `not_isSquare_neg_one`: `-1` is not a square when `q % 4 = 3`.
 
 ## References
@@ -67,9 +66,6 @@ lemma ringChar_ne_two [IsOddCard F] : ringChar F ≠ 2 := by
   grind [FiniteField.even_card_iff_char_two]
 
 instance [IsOddCard F] : NeZero (2 : F) := ⟨Ring.two_ne_zero ringChar_ne_two⟩
-
-instance [IsOddCard F] : NeZero (4 : F) :=
-  ⟨by simpa [show (4 : F) = 2 * 2 by norm_num] using (two_ne_zero : (2 : F) ≠ 0)⟩
 
 /-- `-1` is not a square in a finite field with `q ≡ 3 (mod 4)`. -/
 lemma not_isSquare_neg_one [IsCardThreeModFour F] : ¬IsSquare (-1 : F) :=
