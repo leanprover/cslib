@@ -79,10 +79,7 @@ lemma c_sub_one_ne_zero [IsRegularParam D.s] : D.c - 1 ≠ 0 :=
 /-- `c ≠ -1`, since `s ^ 2 ≠ -2`. -/
 lemma c_ne_neg_one [IsRegularParam D.s] : D.c ≠ -1 := by
   unfold ParamData.c c
-  intro h_contra
-  have hs_sq_eq_neg_two : D.s ^ 2 = -2 := by grind
-  have hs_sq_ne_neg_two := s_sq_ne_neg_two D
-  contradiction
+  grind [s_sq_ne_neg_two D]
 
 /-- `c + 1 ≠ 0`, since `c ≠ -1`. -/
 lemma c_add_one_ne_zero [IsRegularParam D.s] : D.c + 1 ≠ 0 :=
