@@ -19,7 +19,7 @@ directly on the quotient.
 ## Main definitions
 
 * `TermAlpha` : the quotient, with `⟦m⟧α` the class of `m` and `TermAlpha.var`, `app`, `abs`,
-  `subst` lifted from raw terms.
+  `subst` and `fv` lifted from raw terms.
 * `BetaAlpha`, `EtaAlpha` : β- and η-reduction on `TermAlpha`.
 -/
 
@@ -74,6 +74,11 @@ def subst (M : TermAlpha Var) (x : Var) (N : TermAlpha Var) : TermAlpha Var :=
 instance : HasSubstitution (TermAlpha Var) Var (TermAlpha Var) where
   subst := subst
 
+/-- Free variables of a `TermAlpha`, well defined because α-equivalent terms have the same free
+variables (`Term.AlphaEquiv.same_fv`). -/
+def fv : TermAlpha Var → Finset Var :=
+  Quotient.lift Term.fv (fun _ _ h => Term.AlphaEquiv.same_fv h)
+
 /-- Application on classes is application on representatives. -/
 lemma app_mk (m n : Term Var) : app ⟦m⟧α ⟦n⟧α = ⟦Term.app m n⟧α := rfl
 
@@ -83,6 +88,9 @@ lemma abs_mk (x : Var) (m : Term Var) : abs x ⟦m⟧α = ⟦Term.abs x m⟧α :
 /-- Substitution on classes is substitution on representatives. -/
 lemma subst_mk (m n : Term Var) (x : Var) :
     ⟦m⟧α[x := ⟦n⟧α] = ⟦m[x := n]⟧α := rfl
+
+/-- The free variables of a class are those of its representatives. -/
+lemma fv_mk (m : Term Var) : (⟦m⟧α : TermAlpha Var).fv = m.fv := rfl
 
 /-- Induction principle for `TermAlpha`: every element is the class of a raw term. -/
 @[elab_as_elim, cases_eliminator]
@@ -111,9 +119,8 @@ inductive BetaAlpha : TermAlpha Var → TermAlpha Var → Prop where
 @[reduction_sys "ηα"]
 inductive EtaAlpha : TermAlpha Var → TermAlpha Var → Prop where
   /-- Contraction of an η-redex `λx. M x` with `x` not free in `M`. -/
-  | red (x : Var) (m : Term Var) (h : x ∉ m.fv) :
-      EtaAlpha (TermAlpha.abs x (TermAlpha.app (TermAlpha.mk m) (TermAlpha.var x)))
-        (TermAlpha.mk m)
+  | red (x : Var) (M : TermAlpha Var) (h : x ∉ M.fv) :
+      EtaAlpha (TermAlpha.abs x (TermAlpha.app M (TermAlpha.var x))) M
   /-- Congruence in the left argument of an application. -/
   | appL {M N : TermAlpha Var} (Z : TermAlpha Var) :
       EtaAlpha M N → EtaAlpha (TermAlpha.app M Z) (TermAlpha.app N Z)
