@@ -11,16 +11,16 @@ public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquiv
 
 /-! # Named λ-terms up to α-equivalence
 
-The type `TermAlpha Var` (written `Λα`) of named λ-terms quotiented by α-equivalence, so that
-terms differing only in the names of bound variables are equal. Variables, application,
-abstraction and capture-avoiding substitution are lifted from raw terms, and β- and η-reduction
-are defined directly on the quotient.
+The type `TermAlpha Var` of named λ-terms quotiented by α-equivalence, so that terms differing
+only in the names of bound variables are equal. Variables, application, abstraction and
+capture-avoiding substitution are lifted from raw terms, and β- and η-reduction are defined
+directly on the quotient.
 
 ## Main definitions
 
-* `TermAlpha` : the type `Λα`, with `⟦m⟧α` the class of `m` and `TermAlpha.var`, `app`, `abs`,
+* `TermAlpha` : the quotient, with `⟦m⟧α` the class of `m` and `TermAlpha.var`, `app`, `abs`,
   `subst` lifted from raw terms.
-* `BetaAlpha`, `EtaAlpha` : β- and η-reduction on `Λα`.
+* `BetaAlpha`, `EtaAlpha` : β- and η-reduction on `TermAlpha`.
 -/
 
 @[expose] public section
@@ -39,7 +39,7 @@ def Term.alphaSetoid (Var : Type u) [DecidableEq Var] [HasFresh Var] : Setoid (T
   r := Term.AlphaEquiv
   iseqv := ⟨Term.AlphaEquiv.refl, Term.AlphaEquiv.symm, Term.AlphaEquiv.trans⟩
 
-/-- `Λα`: raw terms up to α-equivalence. -/
+/-- Raw terms up to α-equivalence. -/
 def TermAlpha (Var : Type u) [DecidableEq Var] [HasFresh Var] : Type u :=
   Quotient (Term.alphaSetoid Var)
 
@@ -54,18 +54,18 @@ def mk (m : Term Var) : TermAlpha Var := Quotient.mk (Term.alphaSetoid Var) m
 lemma mk_eq_mk {m n : Term Var} : (⟦m⟧α : TermAlpha Var) = ⟦n⟧α ↔ m =α n :=
   Quotient.eq
 
-/-- Variables of `Λα`. -/
+/-- Variables of `TermAlpha`. -/
 def var (x : Var) : TermAlpha Var := ⟦Term.var x⟧α
 
-/-- Application in `Λα`, lifted from raw terms. -/
+/-- Application in `TermAlpha`, lifted from raw terms. -/
 def app : TermAlpha Var → TermAlpha Var → TermAlpha Var :=
   Quotient.map₂ Term.app (fun _ _ h₁ _ _ h₂ => Term.AlphaEquiv.app h₁ h₂)
 
-/-- Abstraction in `Λα`, lifted from raw terms. This operation is *not* injective. -/
+/-- Abstraction in `TermAlpha`, lifted from raw terms. This operation is *not* injective. -/
 def abs (x : Var) : TermAlpha Var → TermAlpha Var :=
   Quotient.map (Term.abs x) (fun _ _ h => Term.AlphaEquiv.abs_congr h)
 
-/-- Capture-avoiding substitution on `Λα`, well defined because substitution respects
+/-- Capture-avoiding substitution on `TermAlpha`, well defined because substitution respects
 α-equivalence (`Term.subst.preserve_AlphaEquiv`). -/
 def subst (M : TermAlpha Var) (x : Var) (N : TermAlpha Var) : TermAlpha Var :=
   Quotient.map₂ (fun m n => m[x := n])
@@ -84,13 +84,13 @@ lemma abs_mk (x : Var) (m : Term Var) : abs x ⟦m⟧α = ⟦Term.abs x m⟧α :
 lemma subst_mk (m n : Term Var) (x : Var) :
     ⟦m⟧α[x := ⟦n⟧α] = ⟦m[x := n]⟧α := rfl
 
-/-- Induction principle for `Λα`: every element is the class of a raw term. -/
+/-- Induction principle for `TermAlpha`: every element is the class of a raw term. -/
 @[elab_as_elim] lemma ind {motive : TermAlpha Var → Prop} (h : ∀ m, motive ⟦m⟧α) (M) :
     motive M := Quotient.ind h M
 
 end TermAlpha
 
-/-- β-reduction on `Λα`, with the usual rules. -/
+/-- β-reduction on `TermAlpha`, with the usual rules. -/
 @[reduction_sys "βα"]
 inductive BetaAlpha : TermAlpha Var → TermAlpha Var → Prop where
   /-- Contraction of a β-redex. -/
@@ -106,7 +106,7 @@ inductive BetaAlpha : TermAlpha Var → TermAlpha Var → Prop where
   | abs {M N : TermAlpha Var} (x : Var) :
       BetaAlpha M N → BetaAlpha (TermAlpha.abs x M) (TermAlpha.abs x N)
 
-/-- η-reduction on `Λα`. -/
+/-- η-reduction on `TermAlpha`. -/
 @[reduction_sys "ηα"]
 inductive EtaAlpha : TermAlpha Var → TermAlpha Var → Prop where
   /-- Contraction of an η-redex `λx. M x` with `x` not free in `M`. -/

@@ -58,8 +58,8 @@ section AlphaQuotient
 
 open Cslib.LambdaCalculus.Named.Untyped
 
-/-- In `Λα` the bound name is forgotten: `λx. x` and `λy. y` are the same element, so abstraction
-on `Λα` is not injective in the bound variable. -/
+/-- In `TermAlpha` the bound name is forgotten: `λx. x` and `λy. y` are the same element, so
+abstraction on `TermAlpha` is not injective in the bound variable. -/
 example : TermAlpha.abs x (TermAlpha.var x) = TermAlpha.abs y (TermAlpha.var y) := by
   rw [TermAlpha.var, TermAlpha.var, TermAlpha.abs_mk, TermAlpha.abs_mk, TermAlpha.mk_eq_mk]
   apply AlphaEquiv.abs (y := z)
@@ -68,7 +68,7 @@ example : TermAlpha.abs x (TermAlpha.var x) = TermAlpha.abs y (TermAlpha.var y) 
   simp only [rename]
   apply AlphaEquiv.refl
 
-/-- One β-step on `Λα`: `(λx. x) z ⭢βα z`. -/
+/-- One β-step on `TermAlpha`: `(λx. x) z ⭢βα z`. -/
 example : TermAlpha.app (TermAlpha.abs x (TermAlpha.var x)) (TermAlpha.var z) ⭢βα
     TermAlpha.var z := by
   convert BetaAlpha.red x (TermAlpha.var x) (TermAlpha.var z)
