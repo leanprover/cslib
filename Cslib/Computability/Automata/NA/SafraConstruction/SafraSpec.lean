@@ -8,8 +8,7 @@ module
 
 public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.NA.Basic
-public import Cslib.Computability.Automata.NA.SafraConstruction.Miscellaneous
-public import Cslib.Computability.Automata.NA.SafraConstruction.Tree
+public import Cslib.Computability.Automata.NA.SafraConstruction.LowerBoundedTree
 public import Cslib.Foundations.Semantics.LTS.SetImage
 import Mathlib.SetTheory.Cardinal.NatCard
 
@@ -79,23 +78,14 @@ theorem host_mem_safraTree (ms : MacroState State) (s : ms.states) : ms.host s �
 then that host is that leaf. -/
 theorem leaf_prefix_eq_self (ms : MacroState State) {x : List ℕ} {s : State}
     (hs : s ∈ ms.states) (hl : x ∈ Tree.leaves ms.safraTree) (hp : x <+: ms.host ⟨s, hs⟩) :
-    ms.host ⟨s, hs⟩ = x := by
-  obtain ⟨r, hr⟩ := hp
-  cases r with
-  | nil => simpa using hr.symm
-  | cons k r =>
-    have hk : k ∈ Tree.kidsAt ms.safraTree x :=
-      ⟨_, ⟨⟨s, hs⟩, rfl⟩, ⟨r, by simp [← hr]⟩⟩
-    have hleaf' : Tree.kidsAt ms.safraTree x = ∅ := hl.2
-    simp [hleaf'] at hk
+    ms.host ⟨s, hs⟩ = x :=
+  Tree.leaf_prefix_eq_self _ (ms.host_mem_safraTree ⟨s, hs⟩) hl hp
 
 /-- If the state type (of the Büchi automaton) is finite, then the Safra tree is finite
 in any well-formed macro-state. -/
 theorem safraTree_finite [Finite State] (ms : MacroState State) (hwf : ms.WellFormed) :
     Tree.Finite ms.safraTree :=
-  (finite_range ms.host).subset fun _ hy => by
-    obtain ⟨z, -, rfl⟩ := hwf.host_surjOn_safraTree hy
-    exact ⟨z, rfl⟩
+  finite_univ.of_surjOn ms.host hwf.host_surjOn_safraTree
 
 /-- In fact, the size of the Safra tree is bounded by the size of the state type
 in any well-formed macro-state. -/
@@ -108,81 +98,45 @@ theorem safraTree_size_bound [Finite State] (ms : MacroState State) (hwf : ms.We
     _ = Nat.card ms.states := ncard_univ _
     _ ≤ Nat.card State := Nat.card_mono (toFinite _) (subset_univ _) |>.trans_eq Nat.card_univ
 
-/-- If the state type (of the Büchi automaton) is finite, then the length of a no-duplicate
-list of paths in the Safra tree is bounded by the size of the state type in any well-formed
-macro-state. -/
-theorem length_le_of_nodup [Finite State] (ms : MacroState State) (hwf : ms.WellFormed)
-    {ls : List (List ℕ)} (hls : ls.Nodup) (hm : ∀ y ∈ ls, y ∈ ms.safraTree) :
-    ls.length ≤ Nat.card State :=
-  (Nodup.length_le_ncard hls (ms.safraTree_finite hwf) hm).trans (ms.safraTree_size_bound hwf)
-
-/-- If the state type (of the Büchi automaton) is finite, then the length of any path in
-the Safra tree is bounded by the size of the state type in any well-formed macro-state. -/
-theorem length_lt_of_mem_safraTree [Finite State] (ms : MacroState State) (hwf : ms.WellFormed)
-    {x : List ℕ} (hx : x ∈ ms.safraTree) : x.length < Nat.card State := by
-  have hL : ((range (x.length + 1)).map (x.take ·)).Nodup := by
-    refine Nodup.map_on (fun i hi j hj hij => ?_) nodup_range
-    have := congrArg length hij
-    simp only [List.mem_range] at hi hj
-    simp only [length_take] at this
-    lia
-  have := ms.length_le_of_nodup hwf hL (by
-    simp only [mem_map]
-    rintro _ ⟨i, -, rfl⟩
-    exact Tree.mem_of_prefix (take_prefix i x) hx)
-  simp only [length_map, length_range] at this
-  lia
-
-/-- If the state type (of the Büchi automaton) is finite, then any element of any path in
-the Safra tree is bounded by the size of the state type in any well-formed macro-state. -/
-theorem lt_of_mem_safraTree [Finite State] (ms : MacroState State) (hwf : ms.WellFormed)
-    {x : List ℕ} (hx : x ∈ ms.safraTree) {i : ℕ} (hi : i ∈ x) : i < Nat.card State := by
-  obtain ⟨y, z, rfl⟩ := append_of_mem hi
-  have hyi : y ++ [i] ∈ ms.safraTree :=
-    Tree.mem_of_prefix ⟨z, by simp⟩ hx
-  have hy : y ∈ ms.safraTree := Tree.mem_of_append hyi
-  have hL : ((range (i + 1)).map (y ++ [·])).Nodup :=
-    nodup_range.map fun j k hjk => by simpa using hjk
-  have := ms.length_le_of_nodup hwf hL (by
-    simp only [mem_map, List.mem_range]
-    rintro _ ⟨j, hj, rfl⟩
-    exact hwf.safraTree_isLower ⟨y, hy⟩ (show j ≤ i by lia) hyi)
-  simp only [length_map, length_range] at this
-  lia
+/-- The Safra tree is a lower bounded tree in any well-formed macro-state. -/
+theorem safraTree_isLowerBounded [Finite State] (ms : MacroState State) (hwf : ms.WellFormed) :
+    Tree.IsLowerBounded ms.safraTree (Nat.card State + 1) :=
+  ⟨hwf.safraTree_isLower, ms.safraTree_finite hwf, Nat.lt_succ_of_le (ms.safraTree_size_bound hwf)⟩
 
 theorem mem_boundedLists [Finite State] (ms : MacroState State) (hwf : ms.WellFormed)
-    {x : List ℕ} (hx : x ∈ ms.safraTree) : x ∈ boundedLists (Nat.card State) (Nat.card State) :=
-  ⟨ms.length_lt_of_mem_safraTree hwf hx, fun _ hi => ms.lt_of_mem_safraTree hwf hx hi⟩
+    {x : List ℕ} (hx : x ∈ ms.safraTree) :
+    x ∈ boundedLists (Nat.card State + 1) (Nat.card State + 1) :=
+  (ms.safraTree_isLowerBounded hwf).mem_boundedLists hx
 
 /-- If the state type (of the Büchi automaton) is finite, then there are only finitely many
 well-formed macro states. -/
 theorem wellFormed_macroState_finite [Finite State] :
     { ms : MacroState State | ms.WellFormed}.Finite := by
   classical
-  let B := boundedLists (Nat.card State) (Nat.card State)
+  let B := boundedLists (Nat.card State + 1) (Nat.card State + 1)
   have hB : B.Finite := boundedLists_finite _ _
   let f : MacroState State →
-      Set State × (State → Option (List ℕ)) × Set (List ℕ) × Set (List ℕ) :=
+      Set State × (State → Option (List ℕ)) × Set (List ℕ) × tree ℕ :=
     fun ms => (ms.states, fun s => if h : s ∈ ms.states then some (ms.host ⟨s, h⟩) else none,
-      ms.accept, ms.stableTree.val)
+      ms.accept, ms.stableTree)
   refine Set.Finite.of_finite_image (f := f) ?_ ?_
   · refine (finite_univ.prod ((Set.Finite.pi (t := fun _ => insert none (some '' B))
       fun _ => (hB.image _).insert none).prod
-      (hB.finite_subsets.prod hB.finite_subsets))).subset ?_
+      (hB.finite_subsets.prod (Tree.finite_setOf_coe_subset hB)))).subset ?_
     rintro _ ⟨ms, hwf, rfl⟩
-    refine ⟨trivial, fun s _ => ?_, fun x hx => ?_, fun x hx => ?_⟩
+    have hsub := (ms.safraTree_isLowerBounded hwf).subset_boundedLists
+    refine ⟨trivial, fun s _ ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
     · simp only [f]
       split_ifs with h
-      · exact Or.inr ⟨_, ms.mem_boundedLists hwf (ms.host_mem_safraTree ⟨s, h⟩), rfl⟩
+      · exact Or.inr ⟨_, hsub (ms.host_mem_safraTree ⟨s, h⟩), rfl⟩
       · exact Or.inl rfl
-    · exact ms.mem_boundedLists hwf (hwf.accept_leaves hx).1
-    · exact ms.mem_boundedLists hwf (hwf.stableTree_le_safraTree hx)
+    · exact hsub (Tree.leaves_subset _ (hwf.accept_leaves hx))
+    · exact hsub (hwf.stableTree_le_safraTree hx)
   · rintro ⟨st1, h1, a1, t1⟩ - ⟨st2, h2, a2, t2⟩ - heq
     simp only [f, Prod.mk.injEq] at heq
-    obtain ⟨rfl, hh, rfl, ht⟩ := heq
-    obtain rfl : h1 = h2 := funext fun ⟨s, hs⟩ => by
+    obtain ⟨rfl, hh, rfl, rfl⟩ := heq
+    obtain rfl : h1 = h2 := funext fun ⟨s, hs⟩ ↦ by
       simpa [hs] using congrFun hh s
-    obtain rfl : t1 = t2 := Subtype.ext ht
     rfl
 
 end MacroState
