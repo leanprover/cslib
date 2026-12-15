@@ -66,9 +66,7 @@ example : TermAlpha.abs x (TermAlpha.var x) = TermAlpha.abs y (TermAlpha.var y) 
 /-- One β-step on `TermAlpha`: `(λx. x) z ⭢βα z`. -/
 example : TermAlpha.app (TermAlpha.abs x (TermAlpha.var x)) (TermAlpha.var z) ⭢βα
     TermAlpha.var z := by
-  convert BetaAlpha.red x (TermAlpha.var x) (TermAlpha.var z)
-  rw [TermAlpha.var, TermAlpha.var, TermAlpha.subst_mk]
-  grind [subst]
+  simpa [TermAlpha.subst_self] using BetaAlpha.red x (TermAlpha.var x) (TermAlpha.var z)
 
 end AlphaQuotient
 
