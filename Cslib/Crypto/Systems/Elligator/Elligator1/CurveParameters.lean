@@ -22,8 +22,8 @@ nonvanishing and non-square facts about them needed throughout the rest of the d
 * `c_mul_sub_one_mul_add_one_ne_zero`: `c(c - 1)(c + 1) ≠ 0`.
 * `r_ne_zero`, `four_add_r_ne_zero`, `r_sub_two_ne_zero`: `r`'s nonvanishing facts, used in
   the well-definedness of the auxiliary and output coordinates.
-* `not_isSquare_d`, `not_isSquare_one_div_d`, `d_ne_zero_and_d_ne_one`: `d` is neither `0`, `1`, nor
-  a square, the criterion making the resulting curve a valid complete Edwards curve.
+* `not_isSquare_d`, `not_isSquare_one_div_d`, `d_ne_zero_and_d_ne_one`: `d` is neither `0`, `1`,
+  nor a square, as Theorem 1 requires of the Edwards coefficient.
 * `neg_d_eq_r_add_two_div_r_sub_two`: relates `d` back to `r`, used in Theorem 3.
 
 ## References
@@ -224,7 +224,7 @@ def d (s : F) : F :=
 /-- `d` of the bundled parameter `D.s`. -/
 def _root_.Cslib.Crypto.Systems.Elligator.ParamData.d (D : ParamData F) : F := CurveParameters.d D.s
 
-/-- `d` is not a square, so the Edwards curve with coefficient `d` is complete. -/
+/-- `d` is not a square, as required in [Bernstein2013a], Theorem 1. -/
 lemma not_isSquare_d [IsRegularParam D.s] [IsCardThreeModFour F] : ¬IsSquare D.d := by
   rw [isSquare_iff_exists_mul_self D.d]
   change ¬∃ w, (-((2 / D.s ^ 2) + 1) ^ 2 / ((2 / D.s ^ 2) - 1) ^ 2) = w * w

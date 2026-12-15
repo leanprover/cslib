@@ -17,8 +17,9 @@ Elligator works over a finite field `F` with `q` elements. The paper [Bernstein2
 `q` to be a prime power. In Lean this needs no hypothesis, since the cardinality of a finite field
 is always a prime power (`FiniteField.isPrimePow_card`).
 
-The conditions on `q` that the paper does impose are classes, found by instance resolution:
-`IsOddCard` (Elligator 2) and `IsCardThreeModFour` (Elligator 1).
+The conditions on `q` are classes, found by instance resolution: `IsCardThreeModFour` for
+`q ≡ 3 (mod 4)`, and the weaker `IsOddCard`, which it implies and which is all that facts such as
+`2 ≠ 0` need.
 
 ## Main results
 
@@ -43,8 +44,7 @@ class IsCardThreeModFour (F : Type*) [Fintype F] : Prop where
 
 /-- The base field has odd cardinality, i.e. odd characteristic.
 
-This is the standing hypothesis of [Bernstein2013a], Section 5: Elligator 2 works over every
-finite field of odd characteristic and does not require `q % 4 = 3`. -/
+This is weaker than `IsCardThreeModFour` and is all that facts such as `2 ≠ 0` need. -/
 class IsOddCard (F : Type*) [Fintype F] : Prop where
   /-- The cardinality of `F` is odd. -/
   card_odd : Fintype.card F % 2 = 1
