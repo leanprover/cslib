@@ -85,7 +85,8 @@ lemma subst_mk (m n : Term Var) (x : Var) :
     ⟦m⟧α[x := ⟦n⟧α] = ⟦m[x := n]⟧α := rfl
 
 /-- Induction principle for `TermAlpha`: every element is the class of a raw term. -/
-@[elab_as_elim] lemma ind {motive : TermAlpha Var → Prop} (h : ∀ m, motive ⟦m⟧α) (M) :
+@[elab_as_elim, cases_eliminator]
+protected lemma ind {motive : TermAlpha Var → Prop} (h : ∀ m, motive ⟦m⟧α) (M) :
     motive M := Quotient.ind h M
 
 end TermAlpha
