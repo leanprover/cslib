@@ -124,25 +124,21 @@ namespace TwoWayDA
 
 variable {State Symbol : Type*}
 
-/-- Reads the tape symbol of `⊢ input ⊣` at a non-halted position
-`i : Fin (input.length + 2)`. -/
-def tape (input : List Symbol) (i : Fin (input.length + 2)) : TapeSymbol Symbol :=
-  if i.val = 0 then
-    .leftEnd
-  else if hlt : i.val - 1 < input.length then
-    .sym input[i.val - 1]
-  else
-    .rightEnd
+/-- Reads the tape symbol of `⊢ input ⊣` at position `i : ℕ` (`0` is `leftEnd`,
+`1, ..., input.length` are the input symbols, and positions `≥ input.length + 1` yield
+`rightEnd`). -/
+def tape (input : List Symbol) : ℕ → TapeSymbol Symbol
+  | 0 => .leftEnd
+  | i + 1 => if h : i < input.length then .sym input[i] else .rightEnd
 
 /-- Performs one step of `a` on `input`. Halted configurations (`c.pos = Fin.last _`) are fixed
 points. -/
 def step (a : TwoWayDA State Symbol) (input : List Symbol) (c : TwoWayDACfg State input) :
     TwoWayDACfg State input :=
   if h : c.pos.val < input.length + 2 then
-    let res := a.tr c.state (tape input ⟨c.pos.val, h⟩)
-    match res.2 with
-    | .right => ⟨res.1, ⟨c.pos.val + 1, by omega⟩⟩
-    | .left => ⟨res.1, ⟨c.pos.val - 1, by omega⟩⟩
+    match a.tr c.state (tape input c.pos) with
+    | (s, .left) => ⟨s, ⟨c.pos.val - 1, by lia⟩⟩
+    | (s, .right) => ⟨s, ⟨c.pos.val + 1, by lia⟩⟩
   else
     c
 
@@ -162,19 +158,19 @@ instance : Acceptor (TwoWayDA State Symbol) Symbol where
 
 /-- Position `0` on the tape holds the left endmarker `⊢`. -/
 @[simp]
-theorem tape_zero (input : List Symbol) : tape input 0 = .leftEnd := by
-  simp [tape]
+theorem tape_zero (input : List Symbol) : tape input 0 = .leftEnd :=
+  rfl
 
 /-- Position `i + 1` (for `i < input.length`) holds the `i`-th input symbol. -/
 @[simp]
 theorem tape_succ_lt (input : List Symbol) {i : ℕ} (h : i < input.length) :
-    tape input ⟨i + 1, by omega⟩ = .sym input[i] := by
+    tape input (i + 1) = .sym input[i] := by
   simp [tape, h]
 
 /-- Position `input.length + 1` on the tape holds the right endmarker `⊣`. -/
 @[simp]
 theorem tape_last (input : List Symbol) :
-    tape input (Fin.last (input.length + 1)) = .rightEnd := by
+    tape input (input.length + 1) = .rightEnd := by
   simp [tape]
 
 /-- After zero steps, `run` is at `initCfg`. -/

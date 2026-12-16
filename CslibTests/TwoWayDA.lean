@@ -98,13 +98,13 @@ example : ¬ Accepts lastTrue [true, false] := by
   rw [lastTrue.accepts_iff_of_isHalted hh, lastTrue_run_true_false]
   simp [lastTrue]
 
-example : Accepts lastTrue.toTwoWayNA (.leftEnd :: [false, true].map .sym ++ [.rightEnd]) := by
+example : Accepts lastTrue.toTwoWayNA (TwoWayDA.tapeWord [false, true]) := by
   rw [← lastTrue.accepts_iff_toTwoWayNA [false, true]]
   refine ⟨6, ?_⟩
   rw [TwoWayDACfg.IsAccepting, TwoWayDACfg.IsHalted, lastTrue_run_false_true]
   exact ⟨rfl, rfl⟩
 
-example : ¬ Accepts lastTrue.toTwoWayNA (.leftEnd :: [true, false].map .sym ++ [.rightEnd]) := by
+example : ¬ Accepts lastTrue.toTwoWayNA (TwoWayDA.tapeWord [true, false]) := by
   have hh : (lastTrue.run [true, false] 6).IsHalted := by
     rw [TwoWayDACfg.IsHalted, lastTrue_run_true_false]
   rw [← lastTrue.accepts_iff_toTwoWayNA [true, false],

@@ -45,28 +45,22 @@ namespace TwoWayDA
 `i + 1` in the state reached by `da` after reading the first `i` symbols of `input`. -/
 theorem run_toTwoWayDA_prefix (da : DA.FinAcc State Symbol) (input : List Symbol)
     {i : ℕ} (hi : i ≤ input.length) :
-    da.toTwoWayDA.run input (i + 1) =
-      ⟨da.mtr da.start (input.take i), ⟨i + 1, by omega⟩⟩ := by
+    da.toTwoWayDA.run input (i + 1) = ⟨da.mtr da.start (input.take i), ⟨i + 1, by lia⟩⟩ := by
   induction i with
   | zero =>
     simp [initCfg, step, DA.FinAcc.toTwoWayDA]
   | succ i ih =>
-    have hlt : i < input.length := by omega
-    rw [run_succ, ih (by omega)]
-    have hstep : i + 1 < input.length + 2 := by omega
-    simp only [step, hstep, ↓reduceDIte, tape_succ_lt input hlt, DA.FinAcc.toTwoWayDA]
-    congr 1
-    rw [List.take_succ_eq_append_getElem hlt, FLTS.mtr_concat_eq]
+    have hlt : i < input.length := by lia
+    rw [run_succ, ih (by lia)]
+    simp only [step, show i + 1 < input.length + 2 by lia, ↓reduceDIte,
+      tape_succ_lt input hlt, DA.FinAcc.toTwoWayDA, List.take_succ_eq_append_getElem hlt,
+      FLTS.mtr_concat_eq]
 
 /-- After `input.length + 2` steps, `da.toTwoWayDA` halts in the state `da.mtr da.start input`. -/
 theorem run_toTwoWayDA_halt (da : DA.FinAcc State Symbol) (input : List Symbol) :
-    da.toTwoWayDA.run input (input.length + 2) =
-      ⟨da.mtr da.start input, Fin.last _⟩ := by
+    da.toTwoWayDA.run input (input.length + 2) = ⟨da.mtr da.start input, Fin.last _⟩ := by
   rw [run_succ, run_toTwoWayDA_prefix da input (Nat.le_refl _)]
-  have hstep : input.length + 1 < input.length + 2 := by omega
-  have hlast : (⟨input.length + 1, hstep⟩ : Fin (input.length + 2)) = Fin.last _ := rfl
-  simp only [step, hstep, ↓reduceDIte, hlast, tape_last, DA.FinAcc.toTwoWayDA, List.take_length]
-  rfl
+  simp [step, DA.FinAcc.toTwoWayDA, Fin.last]
 
 open Acceptor
 
