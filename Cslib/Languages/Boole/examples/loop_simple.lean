@@ -9,6 +9,8 @@ Verification example for `for ... to ... by` loop syntax (contrast with `while_s
 spec-level named `ensures` clause rather than body-level `assert`s.
 -/
 
+/-- The Boole program `loop_simple`: a `for` loop summing `0 .. n - 1`, whose result is given by
+a named `ensures` clause. -/
 def loop_simple_program : StrataDDM.Program :=
 #strata
 program Boole;
@@ -77,10 +79,10 @@ theorem loop_simple_smtVCsCorrect : smtVCsCorrectBoole loop_simple_program := by
         omega)
      | (split
         · rename_i h
-          simp only [if_pos h] at *
+          simp only [ite_eq_left h] at *
           grind
         · rename_i h
-          simp only [if_neg h] at *
+          simp only [ite_eq_right h] at *
           have hzero : ∀ x : Int, 0 ≤ x → x ≤ 0 → x * (x - 1) = 0 := fun x h1 h2 => by
             have hx0 : x = 0 := by omega
             rw [hx0]; decide

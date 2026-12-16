@@ -10,6 +10,8 @@ selective verification via `proceduresToVerify`, which here targets only the
 top-level block, skipping the unrelated named procedure `helper`.
 -/
 
+/-- A Boole program with a top-level block and an unrelated procedure `helper`, used to verify only
+the top-level block. -/
 def topLevelBlockSelection : StrataDDM.Program :=
 #strata
 program Boole;
