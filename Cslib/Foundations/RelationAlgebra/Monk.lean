@@ -121,10 +121,9 @@ theorem representable_not_finitely_axiomatizable :
   -- The first-order structure on the ultraproduct comes from a representable algebra.
   have h : M ⊨ T := by
     let f := embedding (hyperfilter ℕ) initialSegment.{u}
-    have hf := f.injective
-    obtain ⟨r, he, g, hg⟩ := exists_relationAlgebra_of_embedding f
-    rw [he]
-    exact (hT M).mpr (representable_limit.of_injective g (hg.symm ▸ hf))
+    rw [← instStructureLanguage_induced f]
+    exact (hT (Induced f)).mpr
+      (representable_limit.of_injective (RelationAlgebraHom.ofEmbedding f) f.injective)
   -- Finiteness lets us choose a single factor satisfying every sentence of T.
   have ev : ∀ᶠ n in hyperfilter ℕ, Algebra (initialSegment.{u} n) ⊨ T := by
     simpa only [M, ProductAlgebra, Theory.model_iff, hfin.eventually_all,
