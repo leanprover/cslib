@@ -79,8 +79,11 @@ lemma c_sub_one_ne_zero [IsRegularParam D.s] : D.c - 1 ≠ 0 :=
 
 /-- `c ≠ -1`, since `s ^ 2 ≠ -2`. -/
 lemma c_ne_neg_one [IsRegularParam D.s] : D.c ≠ -1 := by
-  unfold ParamData.c c
-  grind [s_sq_ne_neg_two D]
+  intro h
+  have hs : D.s ^ 2 = -2 := by
+    unfold ParamData.c c at h
+    grind
+  exact s_sq_ne_neg_two D hs
 
 /-- `c + 1 ≠ 0`, since `c ≠ -1`. -/
 lemma c_add_one_ne_zero [IsRegularParam D.s] : D.c + 1 ≠ 0 :=
@@ -109,23 +112,16 @@ def _root_.Cslib.Crypto.Systems.Elligator.ParamData.r (D : ParamData F) : F := C
 /-- `r ≠ 0`: otherwise `c ^ 2 = -1`, but `-1` is not a square. -/
 lemma r_ne_zero [IsNonzeroParam D.s] [IsCardThreeModFour F] :
     D.r ≠ 0 := by
-  intro h_contra
-  change D.c + 1 / D.c = 0 at h_contra
+  intro h
+  have hc := c_ne_zero D
   have hcneg : D.c = -1 / D.c := by
-    rwa [← add_left_inj (1 / D.c), neg_div, neg_add_cancel (1 / D.c)]
-  have hcpow : D.c ^ 2 = -1 := by
-    calc
-      D.c ^ 2 = -1 / D.c * D.c := by
-        rwa [← div_left_inj₀ (c_ne_zero D), pow_two, mul_div_assoc, div_self (c_ne_zero D),
-          mul_one, mul_div_assoc, div_self (c_ne_zero D), mul_one]
-      _ = -1 := by
-        nth_rw 1 [← neg_one_mul 1]
-        ring_nf
-        rw [mul_inv_cancel₀ (c_ne_zero D)]
-  have hsq : IsSquare (-1 : F) := by
-    rw [← hcpow, pow_two]
-    exact IsSquare.mul_self D.c
-  exact not_isSquare_neg_one hsq
+    change D.c + 1 / D.c = 0 at h
+    rw [neg_div]
+    exact eq_neg_of_add_eq_zero_left h
+  have hcsq : D.c ^ 2 = -1 :=
+    calc D.c ^ 2 = -1 / D.c * D.c := by rw [← hcneg, sq]
+      _ = -1 := div_mul_cancel₀ _ hc
+  exact not_isSquare_neg_one ⟨D.c, by rw [← hcsq, sq]⟩
 
 end r
 
@@ -142,29 +138,11 @@ def _root_.Cslib.Crypto.Systems.Elligator.ParamData.d (D : ParamData F) : F := C
 
 /-- `d` is not a square, as required in [Bernstein2013a], Theorem 1. -/
 lemma not_isSquare_d [IsRegularParam D.s] [IsCardThreeModFour F] : ¬IsSquare D.d := by
-  rw [isSquare_iff_exists_mul_self D.d]
-  change ¬∃ w, (-((2 / D.s ^ 2) + 1) ^ 2 / ((2 / D.s ^ 2) - 1) ^ 2) = w * w
-  rintro ⟨w, hw⟩
-  have hdivd : (2 / D.s ^ 2 - 1) ^ 2 ≠ 0 := by grind [s_sq_ne_pm_two]
-  have hdivs : (2 / D.s ^ 2 + 1) ^ 2 ≠ 0 := by grind [s_sq_ne_pm_two]
-  have heq : w ^ 2 * ((2 / D.s ^ 2) - 1) ^ 2 / ((2 / D.s ^ 2) + 1) ^ 2 = -1 := by
-    rw [pow_two, ← hw, mul_div_assoc, div_mul_div_comm, mul_comm, ← div_mul_div_comm,
-      div_self hdivd, neg_eq_neg_one_mul, mul_div_assoc, div_self hdivs]
-    ring
-  have hsq : IsSquare (-1 : F) := by
-    rw [← heq]
-    have hw_sq : IsSquare (w ^ 2) := by
-      rw [pow_two]
-      exact IsSquare.mul_self w
-    have hdiv_sq : IsSquare (((2 / D.s ^ 2) - 1) ^ 2 / ((2 / D.s ^ 2) + 1) ^ 2) := by
-      apply IsSquare.div
-      · rw [pow_two]
-        exact IsSquare.mul_self (2 / D.s ^ 2 - 1)
-      · rw [pow_two]
-        exact IsSquare.mul_self (2 / D.s ^ 2 + 1)
-    rw [mul_div_assoc]
-    exact hw_sq.mul hdiv_sq
-  exact not_isSquare_neg_one hsq
+  intro hd
+  have hneg : (-1 : F) = D.d * ((D.c - 1) / (D.c + 1)) ^ 2 := by
+    change (-1 : F) = -(D.c + 1) ^ 2 / (D.c - 1) ^ 2 * ((D.c - 1) / (D.c + 1)) ^ 2
+    field_simp [c_sub_one_ne_zero D, c_add_one_ne_zero D]
+  exact not_isSquare_neg_one (by rw [hneg]; exact hd.mul (IsSquare.sq _))
 
 end d
 
