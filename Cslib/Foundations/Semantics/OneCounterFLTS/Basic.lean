@@ -44,26 +44,43 @@ structure OneCounterFLTS (State Label : Type*) where
 
 namespace OneCounterFLTS
 
-variable {State Label : Type*}
+variable {State Label : Type*} {ocflts : OneCounterFLTS State Label}
 
-/-- One counter configuration transition function.
+/-- One Counter configuration transition function.
 Implementation note: The motivation to use Option (State × Nat) is that we can safely represent
 a valid configuration as some (s,c) where c ≥ 0, so that after a step,
 we either reach a new valid configuration or an invalid configuration which kills the run (none).
 -/
-def configurationTr (ocflts : OneCounterFLTS State Label) : FLTS (Option (State × Nat)) Label := 
-  {
-    tr := 
-    fun o μ =>
-        match o with
-        | none => none
-        | some (q, c) =>
-          let (p, u) := ocflts.tr q μ
-          if u ≥ 0 then some (p, c + (u : ℤ).toNat)
-          /- In case of decrease, we have to check c ≥ 1-/
-          else if c ≥ 1 then some (p, c - 1)
-          else none
-  }
+@[scoped grind =]
+def toFLTS (ocflts : OneCounterFLTS State Label) : FLTS (Option (State × Nat)) Label where
+  tr
+  | none, _ => none
+  | some (q,c), μ => 
+    let (p, u) := ocflts.tr q μ
+    let c' := (c : ℤ) + (u : ℤ)
+    if 0 ≤ c' then some (p, c'.toNat) else none
+
+/-The `effect` of a list of labels is the overall change in the counter as
+a result of these labels on the initial state. This change can be negative.
+-/
+@[scoped grind =]
+def effect (q : State) (μs : List Label) : ℤ :=
+  (μs.foldl (fun (q,c) s => ((ocflts.tr q s).1, c + (ocflts.tr q s).2)) (q,0)).2
+
+/- Planned to be proved
+theorem mtr_valid_effect {μs : List Label} :
+  ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c') → c' = c + (ocflts.effect q μs) := by
+  sorry
+
+theorem effect_bound {μs : List Label} :
+  ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c') → (ocflts.effect q μs) ≥ -c := by
+  sorry
+
+theorem monotonicity {μs : List Label} :
+  ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c') →
+  ∀ C ≥ c, ocflts.toFLTS.mtr (some (q, C)) μs = some (q', c' + (C - c)) := by
+  sorry
+-/
 
 end OneCounterFLTS
 end Cslib
