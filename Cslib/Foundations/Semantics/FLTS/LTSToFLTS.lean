@@ -18,37 +18,30 @@ variable {State Label : Type*}
 
 namespace Cslib.LTS
 
-/-- Converts an `LTS` that is `Functional` into an `FLTS` with the same states. -/
-noncomputable def toFLTS (lts : LTS State Label) [lts.Functional] : FLTS State Label :=
-  lts.chooseFLTS
-
 variable {lts : LTS State Label}
 
-/-- The transition function of `LTS.toFLTS` follows the transitions of the original `LTS`. -/
-@[scoped grind .]
-theorem toFLTS_tr [lts.Functional] (s : State) (μ : Label) :
-    lts.Tr s μ (lts.toFLTS.tr s μ) :=
-  Total.chooseFLTS lts s μ
-
-/-- Characterisation of the transition function of `LTS.toFLTS`. -/
+/-- In a functional `LTS`, the transition function chosen by `chooseFLTS` is characterised by the
+transitions of the `LTS`. -/
 @[scoped grind =_]
-theorem toFLTS_tr_eq_iff [lts.Functional] {s s' : State} {μ : Label} :
-    lts.toFLTS.tr s μ = s' ↔ lts.Tr s μ s' :=
-  ⟨fun h => h ▸ toFLTS_tr s μ, Deterministic.eq_of_tr (toFLTS_tr s μ)⟩
+theorem chooseFLTS_tr_eq_iff [lts.Functional] {s s' : State} {μ : Label} :
+    lts.chooseFLTS.tr s μ = s' ↔ lts.Tr s μ s' :=
+  ⟨fun h => h ▸ Total.chooseFLTS lts s μ, Deterministic.eq_of_tr (Total.chooseFLTS lts s μ)⟩
 
+/-- A functional `LTS` is the `LTS` of the `FLTS` chosen by `chooseFLTS`. -/
 @[simp, scoped grind =]
-theorem toFLTS_toLTS [lts.Functional] : lts.toFLTS.toLTS = lts := by
+theorem chooseFLTS_toLTS [lts.Functional] : lts.chooseFLTS.toLTS = lts := by
   ext
-  exact toFLTS_tr_eq_iff
+  exact chooseFLTS_tr_eq_iff
 
 end Cslib.LTS
 
 namespace Cslib.FLTS
 
+/-- The `FLTS` chosen for the `LTS` of an `FLTS` is the `FLTS` itself. -/
 @[simp, scoped grind =]
-theorem toLTS_toFLTS (flts : FLTS State Label) : flts.toLTS.toFLTS = flts := by
+theorem toLTS_chooseFLTS (flts : FLTS State Label) : flts.toLTS.chooseFLTS = flts := by
   ext s μ
-  exact LTS.toFLTS_tr_eq_iff.mpr rfl
+  exact LTS.chooseFLTS_tr_eq_iff.mpr rfl
 
 end Cslib.FLTS
 
@@ -60,14 +53,14 @@ variable {lts : LTS State Label}
 representation of a functional LTS. -/
 noncomputable def functionalEquivFLTS :
     {lts : LTS State Label // lts.Functional} ≃ FLTS State Label where
-  toFun lts := have := lts.property; lts.val.toFLTS
+  toFun lts := have := lts.property; lts.val.chooseFLTS
   invFun flts := ⟨flts.toLTS, inferInstance⟩
-  left_inv lts := have := lts.property; Subtype.ext toFLTS_toLTS
-  right_inv := FLTS.toLTS_toFLTS
+  left_inv lts := have := lts.property; Subtype.ext chooseFLTS_toLTS
+  right_inv := FLTS.toLTS_chooseFLTS
 
 @[simp]
 theorem functionalEquivFLTS_apply (lts : LTS State Label) [h : lts.Functional] :
-    functionalEquivFLTS ⟨lts, h⟩ = lts.toFLTS := rfl
+    functionalEquivFLTS ⟨lts, h⟩ = lts.chooseFLTS := rfl
 
 @[simp]
 theorem functionalEquivFLTS_symm_apply (flts : FLTS State Label) :
@@ -83,9 +76,9 @@ def toSubsetFLTS (lts : LTS State Label) : FLTS (Set State) Label where
 theorem toSubsetFLTS_toLTS : lts.toSubsetFLTS.toLTS = lts.toSubsetLTS := rfl
 
 @[simp, scoped grind =]
-theorem toSubsetLTS_toFLTS : lts.toSubsetLTS.toFLTS = lts.toSubsetFLTS := by
+theorem toSubsetLTS_chooseFLTS : lts.toSubsetLTS.chooseFLTS = lts.toSubsetFLTS := by
   ext S μ : 3
-  exact toFLTS_tr_eq_iff.mpr (toSubsetLTS_tr.mpr rfl)
+  exact chooseFLTS_tr_eq_iff.mpr (toSubsetLTS_tr.mpr rfl)
 
 /-- Characterisation of transitions in `LTS.toSubsetFLTS` wrt transitions in the original `LTS`. -/
 @[scoped grind =]

@@ -64,12 +64,13 @@ theorem determinizeTotalizeIso_none : lts.determinizeTotalizeIso none = ∅ := r
 theorem determinizeTotalizeIso_some (S : {S : Set State // S.Nonempty}) :
     lts.determinizeTotalizeIso (some S) = S := rfl
 
-/-- Through `determinizeTotalizeIso`, the transition function of the totalised determinisation is
-the functional subset construction. -/
-theorem determinizeTotalizeIso_toFLTS_tr (s : Option {S : Set State // S.Nonempty}) (μ : Label) :
-    lts.determinizeTotalizeIso (lts.determinize.totalize.toFLTS.tr s μ) =
+/-- Through `determinizeTotalizeIso`, the transition function chosen for the totalised
+determinisation is the functional subset construction. -/
+theorem determinizeTotalizeIso_chooseFLTS_tr (s : Option {S : Set State // S.Nonempty})
+    (μ : Label) :
+    lts.determinizeTotalizeIso (lts.determinize.totalize.chooseFLTS.tr s μ) =
       lts.toSubsetFLTS.tr (lts.determinizeTotalizeIso s) μ :=
-  (lts.determinizeTotalizeIso.map_tr_iff.mpr (toFLTS_tr s μ)).symm
+  (lts.determinizeTotalizeIso.map_tr_iff.mpr (Total.chooseFLTS _ s μ)).symm
 
 /-- The multistep transitions of a determinisation correspond to multistep images. -/
 @[grind =]
