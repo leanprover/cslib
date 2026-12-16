@@ -97,23 +97,27 @@ theorem exists_triangle {X : Type*} [Infinite X] [Finite C] (f : X → X → C) 
 
 variable [LawfulAtomStructure (atoms c)] {X : Type*}
 
-/-- All atoms with colours in `s`, excluding the identity. -/
-def block (s : Set C) : Algebra c := ⟨some '' (c ⁻¹' s)⟩
+/-- The diversity atoms of one colour. -/
+def block (b : C) : Algebra c := ⟨{t | ∃ a, c a = b ∧ some a = t}⟩
 
-private theorem cover (f : RelationAlgebraHom (Algebra c) (SetRel X X))
-    (x y : X) (s : Set C) (hs : s.Finite) (h : (x, y) ∈ f (block c s)) :
-    ∃ b, (x, y) ∈ f (block c {b}) := by
-  induction s, hs using Set.Finite.induction_on with
-  | empty =>
-    rw [show block c ∅ = ⊥ from by simp [block]; rfl,
-      map_bot] at h
-    exact False.elim h
-  | @insert b s _ _ ih =>
-    have eq : block c (insert b s) = block c {b} ⊔ block c s := by
-      ext a
-      cases a <;> simp [block]
-    rw [eq, map_sup] at h
-    exact Or.elim h (fun hb => ⟨b, hb⟩) ih
+/-- No triangle can have all three edges in the same block. -/
+theorem block_mul_disjoint (b : C) : Disjoint (block c b * block c b) (block c b) := by
+  apply disjoint_iff.mpr
+  apply le_bot_iff.mp
+  rintro t ⟨⟨r, ⟨a, ha, rfl⟩, s, ⟨d, hd, rfl⟩, h⟩, e, he, rfl⟩
+  exact (h ⟨ha.trans hd.symm, hd.trans he.symm⟩).elim
+
+private theorem cover [Finite C] (f : RelationAlgebraHom (Algebra c) (SetRel X X))
+    (x y : X) (hne : x ≠ y) : ∃ b, (x, y) ∈ f (block c b) := by
+  let _ := Fintype.ofFinite C
+  have eq : (1 : Algebra c) ⊔ Finset.univ.sup (block c) = ⊤ := by
+    apply top_unique
+    rintro (_ | a) _
+    · exact Or.inl rfl
+    · exact Or.inr (Finset.le_sup (f := block c) (Finset.mem_univ (c a)) ⟨a, rfl, rfl⟩)
+  have h : (x, y) ∈ f ⊤ := by rw [map_top]; trivial
+  rw [← eq, map_sup, map_one, map_finset_sup, Finset.sup_eq_iSup] at h
+  simpa [Set.iSup_eq_iUnion] using Or.resolve_left h hne
 
 private theorem infinite_base [Infinite A] (f : RelationAlgebraHom (Algebra c) (SetRel X X))
     (x : X) : Infinite X := by
@@ -130,9 +134,8 @@ private theorem infinite_base [Infinite A] (f : RelationAlgebraHom (Algebra c) (
   refine Infinite.of_injective g fun a b e => ?_
   by_contra ne
   have eq : ({some a} : Algebra c) ⊓ {some b} = ⊥ := by
-    apply le_bot_iff.mp
-    rintro t ⟨ha, hb⟩
-    exact (ne (Option.some.inj ((show t = some a from ha).symm.trans hb))).elim
+    exact disjoint_iff.mp (ComplexAlgebra.isAtom_singleton.disjoint_of_ne
+      ComplexAlgebra.isAtom_singleton (by simp [ne]))
   have h : (x, g b) ∈ f ({some a} ⊓ {some b}) := by
     rw [map_inf]
     exact ⟨e ▸ hg a, hg b⟩
@@ -142,35 +145,16 @@ private theorem infinite_base [Infinite A] (f : RelationAlgebraHom (Algebra c) (
 private theorem no_triangle [Infinite A] [Finite C]
     (f : RelationAlgebraHom (Algebra c) (SetRel X X)) (x : X) : False := by
   have := infinite_base c f x
-  have edge (y z : X) : ∃ b, y ≠ z → (y, z) ∈ f (block c {b}) := by
-    by_cases e : y = z
-    · exact ⟨c (Classical.arbitrary A), fun h => (h e).elim⟩
-    have eq : (1 : Algebra c) ⊔ block c Set.univ = ⊤ := by
-      ext a
-      apply iff_of_true _ (by trivial)
-      cases a with
-      | none => exact Or.inl rfl
-      | some a => exact Or.inr ⟨a, trivial, rfl⟩
-    have h : (y, z) ∈ f (1 ⊔ block c Set.univ) := by rw [eq, map_top]; trivial
-    rw [map_sup, map_one] at h
-    obtain ⟨b, hb⟩ := cover c f y z _ Set.finite_univ (Or.resolve_left h e)
-    exact ⟨b, fun _ => hb⟩
-  choose g hg using edge
+  have : Nonempty C := ⟨c (Classical.arbitrary A)⟩
+  choose! g hg using cover c f
   obtain ⟨u, v, w, uv, vw, uw, h₁, h₂⟩ := exists_triangle g
-  let B := block c {g u w}
+  let B := block c (g u w)
   have h : (u, w) ∈ f (B * B ⊓ B) := by
     rw [map_inf, map_mul]
     refine ⟨SetRel.mem_mul.mpr ⟨v, ?_, ?_⟩, hg u w uw⟩
     · simpa only [h₁, h₂] using hg u v uv
     · simpa only [h₂] using hg v w vw
-  have eq : B * B ⊓ B = ⊥ := by
-    apply le_bot_iff.mp
-    rintro t ⟨⟨r, ⟨a, ha, rfl⟩, s, ⟨b, hb, rfl⟩, h⟩, d, hd, rfl⟩
-    change c a = g u w at ha
-    change c b = g u w at hb
-    change c d = g u w at hd
-    exact (h ⟨ha.trans hb.symm, hb.trans hd.symm⟩).elim
-  rw [eq, map_bot] at h
+  rw [disjoint_iff.mp (block_mul_disjoint c (g u w)), map_bot] at h
   exact h
 
 /-- Finitely many colours cannot accommodate infinitely many diversity atoms. -/

@@ -27,6 +27,10 @@ namespace Cslib.RelationAlgebra.Monk
 
 variable {I A : Type*} {C : I → Type*} (u : Ultrafilter I) (c : ∀ i, A → C i)
 
+private theorem eventually_out {B : I → Type*} (x : ∀ i, B i) :
+    ∀ᶠ i in u, Quotient.out (↑x : (u : Filter I).Product B) i = x i :=
+  Quotient.mk_out (s := (u : Filter I).productSetoid B) x
+
 /-- Diversity atoms in the ultraproduct. -/
 abbrev Diversity (u : Ultrafilter I) (A : Type*) := (u : Filter I).Product fun _ => A
 
@@ -37,9 +41,7 @@ noncomputable def colour (x : Diversity u A) : (u : Filter I).Product C :=
 theorem colour_mk (x : I → A) :
     colour u c (↑x) = ↑(fun i => c i (x i)) := by
   apply Quotient.sound
-  have h : ∀ᶠ i in u, Quotient.out (↑x : Diversity u A) i = x i :=
-    Quotient.mk_out (s := (u : Filter I).productSetoid (fun _ => A)) x
-  exact h.mono fun i e => congrArg (c i) e
+  exact (eventually_out u x).mono fun i e => congrArg (c i) e
 
 /-- A representative sequence of atoms, taking the identity to the constant identity. -/
 noncomputable def coord (a : Option (Diversity u A)) (i : I) : Option A :=
@@ -57,31 +59,24 @@ private theorem cycle_iff (a b d : Option (Diversity u A)) :
     simp only [coord, Option.map_none, Option.map_some, Cycle, Option.some.injEq, eq, col,
       Ultrafilter.eventually_not, eventually_and] <;> simp [NeBot.ne]
 
-private theorem exists_coord [Nonempty A] (x : I → Option A) :
-    ∃ a, ∀ᶠ i in u, coord u a i = x i := by
-  by_cases h : ∀ᶠ i in u, x i = none
-  · exact ⟨none, h.mono fun _ e => e.symm⟩
-  let f (i : I) := (x i).getD (Classical.arbitrary A)
-  have hf : ∀ᶠ i in u, Quotient.out (↑f : Diversity u A) i = f i :=
-    Quotient.mk_out (s := (u : Filter I).productSetoid (fun _ => A)) f
-  refine ⟨some (↑f), ?_⟩
-  filter_upwards [hf, Ultrafilter.eventually_not.mpr h] with i he hn
-  change some (Quotient.out (↑f : Diversity u A) i) = x i
-  rw [he]
-  unfold f
-  cases e : x i <;> simp_all
-
+/-- Lift a choice of witnesses through the ultrafilter. Either the identity works almost
+everywhere, or we can choose diversity atoms almost everywhere. -/
 private theorem exists_label [Nonempty A] {p : I → Option A → Prop} :
     (∀ᶠ i in u, ∃ a, p i a) ↔ ∃ a, ∀ᶠ i in u, p i (coord u a i) := by
-  constructor
-  · intro h
-    obtain ⟨a, ha⟩ := exists_coord u fun i => Classical.epsilon (p i)
-    refine ⟨a, ?_⟩
-    filter_upwards [h, ha] with i hi he
+  simp only [Option.exists, Ultrafilter.eventually_or]
+  refine or_congr Iff.rfl ⟨fun h => ?_, ?_⟩
+  · let f (i : I) := Classical.epsilon fun a => p i (some a)
+    refine ⟨↑f, ?_⟩
+    filter_upwards [h, eventually_out u f] with i hi he
+    change p i (some (Quotient.out (↑f : Diversity u A) i))
     rw [he]
     exact Classical.epsilon_spec hi
   · rintro ⟨a, ha⟩
-    exact ha.mono fun i hi => ⟨_, hi⟩
+    exact ha.mono fun i hi => ⟨Quotient.out a i, hi⟩
+
+private theorem forall_label [Nonempty A] {p : I → Option A → Prop} :
+    (∀ᶠ i in u, ∀ a, p i a) ↔ ∀ a, ∀ᶠ i in u, p i (coord u a i) := by
+  simp only [← not_exists_not, Ultrafilter.eventually_not, exists_label u]
 
 /-- The first-order ultraproduct of the complex algebras. -/
 abbrev ProductAlgebra := (u : Filter I).Product fun i => Algebra (c i)
@@ -91,24 +86,16 @@ noncomputable def image (x : ProductAlgebra u c) : Algebra (colour u c) :=
   ⟨{a | ∀ᶠ i in u, coord u a i ∈ Quotient.out x i}⟩
 
 private theorem mem_image (x : ∀ i, Algebra (c i)) (a : Option (Diversity u A)) :
-    a ∈ image u c (↑x) ↔ ∀ᶠ i in u, coord u a i ∈ x i := by
-  have h : ∀ᶠ i in u, Quotient.out (↑x : ProductAlgebra u c) i = x i :=
-    Quotient.mk_out (s := (u : Filter I).productSetoid (fun i => Algebra (c i))) x
-  exact eventually_congr (h.mono fun i e => by rw [e])
+    a ∈ image u c (↑x) ↔ ∀ᶠ i in u, coord u a i ∈ x i :=
+  eventually_congr ((eventually_out u x).mono fun i e => by rw [e])
 
 theorem image_injective [Nonempty A] : Function.Injective (image u c) := by
   intro x y h
   apply Quotient.out_equiv_out.mp
   change ∀ᶠ i in u, Quotient.out x i = Quotient.out y i
-  by_contra he
-  have diff : ∀ᶠ i in u, ∃ a, ¬ (a ∈ Quotient.out x i ↔ a ∈ Quotient.out y i) := by
-    filter_upwards [Ultrafilter.eventually_not.mpr he] with i hi
-    exact not_forall.mp fun e => hi (ComplexAlgebra.ext e)
-  obtain ⟨a, ha⟩ := (exists_label u).mp diff
-  have eq : a ∈ image u c x ↔ a ∈ image u c y := by rw [h]
-  apply Ultrafilter.eventually_not.mp ha
-  simp only [image, ComplexAlgebra.mem_mk, Set.mem_ofPred_eq] at eq
-  simpa only [iff_iff_implies_and_implies, eventually_and, Ultrafilter.eventually_imp] using eq
+  simp only [SetLike.ext_iff, forall_label u, iff_iff_implies_and_implies, eventually_and,
+    Ultrafilter.eventually_imp]
+  exact fun a => iff_iff_implies_and_implies.mp (SetLike.ext_iff.mp h a)
 
 private theorem image_mul [Nonempty A] (x y : ∀ i, Algebra (c i)) :
     image u c (↑(fun i => x i * y i)) = image u c (↑x) * image u c (↑y) := by
@@ -122,31 +109,20 @@ private theorem map_symbol [Nonempty A] {n : ℕ} (f : language.Functions n)
     (v : Fin n → ∀ i, Algebra (c i)) :
     image u c (↑(fun i => Structure.funMap f fun j => v j i)) =
       Structure.funMap f (fun j => image u c (↑(v j))) := by
-  cases f with
-  | sup =>
-    change image u c (↑(fun i => v 0 i ⊔ v 1 i)) = image u c (↑(v 0)) ⊔ image u c (↑(v 1))
-    ext a
-    simp only [mem_image, ComplexAlgebra.mem_sup, Ultrafilter.eventually_or]
-  | inf =>
-    change image u c (↑(fun i => v 0 i ⊓ v 1 i)) = image u c (↑(v 0)) ⊓ image u c (↑(v 1))
+  cases f <;> dsimp only [Structure.funMap]
+  case mul => exact image_mul u c (v 0) (v 1)
+  all_goals
     ext a
     rw [mem_image]
-    exact eventually_and.trans (and_congr (mem_image u c (v 0) a).symm
-      (mem_image u c (v 1) a).symm)
-  | compl =>
-    change image u c (↑(fun i => (v 0 i)ᶜ)) = (image u c (↑(v 0)))ᶜ
-    ext a
-    simp only [mem_image, ComplexAlgebra.mem_compl, Ultrafilter.eventually_not]
-  | mul => exact image_mul u c (v 0) (v 1)
-  | star =>
-    change image u c (↑(fun i => star (v 0 i))) = star (image u c (↑(v 0)))
-    ext a
+  case sup => simp only [ComplexAlgebra.mem_sup, mem_image, Ultrafilter.eventually_or]
+  case inf =>
+    exact eventually_and.trans
+      (and_congr (mem_image u c (v 0) a).symm (mem_image u c (v 1) a).symm)
+  case compl => simp only [ComplexAlgebra.mem_compl, mem_image, Ultrafilter.eventually_not]
+  case star =>
     simp only [mem_image, ComplexAlgebra.mem_star]
     rfl
-  | one =>
-    change image u c (↑(fun i => (1 : Algebra (c i)))) = 1
-    ext a
-    rw [mem_image]
+  case one =>
     change (∀ᶠ i in u, coord u a i = none) ↔ a = none
     cases a <;> simp [coord, NeBot.ne]
 

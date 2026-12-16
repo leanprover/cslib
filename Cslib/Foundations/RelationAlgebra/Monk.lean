@@ -60,7 +60,7 @@ private abbrev Labels := Diversity (hyperfilter ℕ) Bits.{u}
 private noncomputable def diagonal (x : Bits) : Labels := ↑(fun _ : ℕ => x)
 
 /-- Two different binary sequences eventually have different initial segments. -/
-private theorem diagonal_injective :
+private theorem colour_diagonal_injective :
     Function.Injective (colour (hyperfilter ℕ) initialSegment.{u} ∘ diagonal) := by
   intro x y h
   simp only [Function.comp_apply, diagonal, colour_mk] at h
@@ -72,19 +72,17 @@ private theorem diagonal_injective :
   exact congrFun hn ⟨i, by omega⟩
 
 /-- A countable sequence of binary sequences can be coded by a single one. -/
-private noncomputable def encode (x : Labels) : Bits.{u} :=
-  ⟨fun n => (Quotient.out x n.unpair.1).down n.unpair.2⟩
-
-private theorem encode_injective : Function.Injective encode.{u} := by
-  intro x y h
-  apply Quotient.out_injective
-  funext i
-  apply ULift.ext
-  funext j
-  simpa [encode] using congrArg (fun b : Bits => b.down (Nat.pair i j)) h
+private noncomputable def encode : Labels.{u} ↪ Bits.{u} where
+  toFun x := ⟨fun n => (Quotient.out x n.unpair.1).down n.unpair.2⟩
+  inj' x y h := by
+    apply Quotient.out_injective
+    funext i
+    apply ULift.ext
+    funext j
+    simpa using congrArg (fun b : Bits => b.down (Nat.pair i j)) h
 
 private instance : Infinite Labels.{u} :=
-  Infinite.of_injective diagonal diagonal_injective.of_comp
+  Infinite.of_injective diagonal colour_diagonal_injective.of_comp
 
 private instance : LawfulAtomStructure (atoms (colour (hyperfilter ℕ) initialSegment.{u})) := by
   classical
@@ -92,12 +90,12 @@ private instance : LawfulAtomStructure (atoms (colour (hyperfilter ℕ) initialS
   intro a b
   let c := colour (hyperfilter ℕ) initialSegment.{u}
   obtain ⟨_, ⟨x, rfl⟩, hx⟩ :=
-    (Set.infinite_range_of_injective diagonal_injective).exists_notMem_finset {c a, c b}
+    (Set.infinite_range_of_injective colour_diagonal_injective).exists_notMem_finset {c a, c b}
   exact ⟨diagonal x, by simpa [c] using hx⟩
 
 private theorem representable_limit :
     Representable (Algebra (colour (hyperfilter ℕ) initialSegment.{u})) :=
-  representable _ (diagonal ∘ encode) (diagonal_injective.comp encode_injective)
+  representable _ (diagonal ∘ encode) (colour_diagonal_injective.comp encode.injective)
 
 end Monk
 
@@ -110,17 +108,17 @@ theorem representable_not_finitely_axiomatizable :
       ∀ (α : Type u) [RelationAlgebra α], α ⊨ T ↔ Representable α := by
   rintro ⟨T, hfin, hT⟩
   let M := ProductAlgebra (hyperfilter ℕ) initialSegment.{u}
+  -- The first-order structure on the ultraproduct comes from a representable algebra.
   have h : M ⊨ T := by
     let f := embedding (hyperfilter ℕ) initialSegment.{u}
     have hf := f.injective
     obtain ⟨r, he, g, hg⟩ := exists_relationAlgebra_of_embedding f
     rw [he]
     exact (hT M).mpr (representable_limit.of_injective g (hg.symm ▸ hf))
+  -- Finiteness lets us choose a single factor satisfying every sentence of T.
   have ev : ∀ᶠ n in hyperfilter ℕ, Algebra (initialSegment.{u} n) ⊨ T := by
-    simp only [Theory.model_iff, hfin.eventually_all]
-    intro φ hφ
-    exact (Ultraproduct.sentence_realize (u := hyperfilter ℕ)
-      (M := fun n => Algebra (initialSegment.{u} n)) φ).mp (T.model_iff.mp h φ hφ)
+    simpa only [M, ProductAlgebra, Theory.model_iff, hfin.eventually_all,
+      Ultraproduct.sentence_realize] using h
   obtain ⟨n, hn⟩ := ev.exists
   exact not_representable (initialSegment.{u} n) ((hT _).mp hn)
 

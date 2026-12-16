@@ -70,21 +70,25 @@ theorem exists_relationAlgebra_of_embedding {M B : Type*} [s : language.Structur
   have hm (x y : M) : f (x * y) = f x * f y := f.map_fun .mul ![x, y]
   have ho : f 1 = 1 := f.map_fun .one ![]
   have ht (x : M) : f (star x) = star (f x) := f.map_fun .star ![x]
-  let _ : RelationAlgebra M := ofTarski
-    (fun a b => f.injective (by rw [hs, hs, sup_comm]))
-    (fun a b d => f.injective (by simp only [hs, sup_assoc]))
-    (fun a b => f.injective (by
-      simp only [hs, hc, compl_sup, compl_compl]
-      rw [← inf_sup_left, compl_sup_eq_top, inf_top_eq]))
-    (fun a b d => f.injective (by simp only [hm, mul_assoc]))
-    (fun a => f.injective (by rw [hm, ho, mul_one]))
-    (fun a => f.injective (by rw [ht, ht, star_star]))
-    (fun a b => f.injective (by rw [ht, hm, star_mul, hm, ht, ht]))
-    (fun a b d => f.injective (by simp only [hm, hs, sup_mul]))
-    (fun a b => f.injective (by simp only [ht, hs, star_sup]))
-    (fun a b => f.injective (by simp only [hs, ht, hm, hc, sup_eq_right, tarski]))
+  let _ : RelationAlgebra M := by
+    apply ofTarski
+    all_goals
+      intros
+      apply f.injective
+      simp only [hs, hc, hm, ho, ht]
+    · exact sup_comm ..
+    · exact sup_assoc ..
+    · simp only [compl_sup, compl_compl, ← inf_sup_left, compl_sup_eq_top, inf_top_eq]
+    · exact mul_assoc ..
+    · exact mul_one _
+    · exact star_star _
+    · exact star_mul ..
+    · exact sup_mul ..
+    · exact star_sup ..
+    · exact sup_eq_right.mpr (tarski ..)
   have hi (x y : M) : f (x ⊓ y) = f x ⊓ f y := by
-    rw [← compl_compl (x ⊓ y), compl_inf, hc, hs, hc, hc, ← compl_inf, compl_compl]
+    apply compl_injective
+    rw [← hc, compl_inf, hs, hc, hc, compl_inf]
   have htop : f ⊤ = ⊤ := by
     rw [← sup_compl_eq_top (x := (1 : M)), hs, hc, sup_compl_eq_top]
   let g : RelationAlgebraHom M B :=
@@ -101,13 +105,7 @@ theorem exists_relationAlgebra_of_embedding {M B : Type*} [s : language.Structur
   · funext n a v
     apply f.injective
     rw [f.map_fun]
-    cases a
-    · exact (hs _ _).symm
-    · exact (hi _ _).symm
-    · exact (hc _).symm
-    · exact (hm _ _).symm
-    · exact (ht _).symm
-    · exact ho.symm
+    cases a <;> simp only [funMap, Function.comp_apply, hs, hi, hc, hm, ht, ho]
   · funext n r
     cases r
 

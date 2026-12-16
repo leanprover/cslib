@@ -151,49 +151,34 @@ private theorem good_of_request (x y z : V) (a b : A) (f : V → A)
   intro i j
   by_cases hij : i = j
   · subst j; simp [label, Cycle]
-  have aux (u v : V) (hne : u ≠ v) (hu : u ≠ x) (hu' : u ≠ y) :
-      c (row z u) ≠ c (row z v) := by
-    rw [hr, hr, ite_eq_right hu, ite_eq_right hu']
-    split_ifs
-    · exact ha u
-    · exact hb u
-    · exact fun e => hne (hf e)
-  by_cases e : i = x ∧ j = y
-  · obtain ⟨rfl, rfl⟩ := e
+  by_cases hxy : i = x ∧ j = y
+  · obtain ⟨rfl, rfl⟩ := hxy
     simpa [hr, Ne.symm hij] using h
-  by_cases e' : i = y ∧ j = x
-  · obtain ⟨rfl, rfl⟩ := e'
-    rw [label_symm row, hr, hr, ite_eq_right hij, ite_eq_left rfl, ite_eq_left rfl]
-    exact cycle_swap c h
+  by_cases hyx : i = y ∧ j = x
+  · obtain ⟨rfl, rfl⟩ := hyx
+    rw [label_symm row]
+    simpa [hr, hij] using cycle_swap c h
   have ne : c (row z i) ≠ c (row z j) := by
-    by_cases hi : i ≠ x ∧ i ≠ y
-    · exact aux i j hij hi.1 hi.2
-    · exact (aux j i (Ne.symm hij) (by grind) (by grind)).symm
+    have hne : c (f i) ≠ c (f j) := fun e => hij (hf e)
+    rw [hr, hr]
+    split_ifs <;> grind
   simp [label, hij, Cycle, ne]
 
 end Rows
 
 open Cardinal
 
-/-- Split the available colours into disjoint families indexed by `A`. At most two families
-contain a requested colour, so a single remaining family suffices for all the other edges. -/
-private theorem exists_filler [Infinite A] {V : Type u} (e : V × A ≃ A)
+/-- Removing the two requested colours still leaves enough colours for every other edge. -/
+private theorem exists_filler [Infinite A] {V : Type u} (hv : #V = #A)
     (g : A → A) (hg : Function.Injective (c ∘ g)) (a b : A) :
     ∃ f : V → A, Function.Injective (c ∘ f) ∧ (∀ i, c (f i) ≠ c a) ∧ (∀ i, c (f i) ≠ c b) := by
-  classical
-  let h := (c ∘ g) ∘ e
-  have hi : Function.Injective h := hg.comp e.injective
-  have : Nonempty (V × A) := ⟨e.symm a⟩
-  let bad (d : A) := (Function.invFun h (c d)).2
-  obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset ({bad a, bad b} : Finset A)
-  have avoid (d : A) (hd : t ≠ bad d) (i : V) : h (i, t) ≠ c d := by
-    intro he
-    apply hd
-    unfold bad
-    rw [← he, Function.leftInverse_invFun hi (i, t)]
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ht
-  exact ⟨fun i => g (e (i, t)), fun _ _ he => congrArg Prod.fst (hi he),
-    avoid a ht.1, avoid b ht.2⟩
+  let bad := (c ∘ g) ⁻¹' {c a, c b}
+  have hb : bad.Finite := ((Set.finite_singleton _).insert _).preimage hg.injOn
+  obtain ⟨e⟩ : Nonempty (V ≃ ↥(badᶜ)) := Cardinal.eq.mp <| hv.trans
+    (mk_compl_of_infinite bad (hb.mk_lt_aleph0.trans_le (aleph0_le_mk A))).symm
+  refine ⟨fun i => g (e i), hg.comp (Subtype.val_injective.comp e.injective), ?_, ?_⟩
+  · exact fun i h => (e i).prop (Or.inl h)
+  · exact fun i h => (e i).prop (Or.inr h)
 
 /-- The second coordinate encodes a request. The first lets us place its witness strictly
 after both specified vertices, so its row determines both new edges. -/
@@ -205,9 +190,8 @@ private theorem exists_rows [Infinite A] [LinearOrder A]
     change #(ℕ × A) = #A
     simp [mk_prod]
   have mul := Cardinal.mul_eq_self (aleph0_le_mk A)
-  obtain ⟨e⟩ : Nonempty (V × A ≃ A) := Cardinal.eq.mp (by simp [mk_prod, hv, mul])
   obtain ⟨code⟩ : Nonempty (V × V × A × A ≃ A) := Cardinal.eq.mp (by simp [mk_prod, hv, mul])
-  choose f hf ha hb using exists_filler c e g hg
+  choose f hf ha hb using exists_filler c hv g hg
   let row (z i : V) :=
     let (x, y, a, b) := code.symm (ofLex z).2
     if i = x then a else if i = y then b else f a b i
