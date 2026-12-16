@@ -6,7 +6,6 @@ Authors: Christian Reitwiessner
 
 module
 
-public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.HeadCases
@@ -16,9 +15,9 @@ import Mathlib.Tactic.DeriveFintype
 # Complexity of basic operations on natural numbers
 
 Relative to the binary encoding `Cslib.Encoding.encNat`, which has the least significant bit
-first, the successor, the predecessor, halving and the parity are computable in linear time and
-zero space. The successor and the predecessor are computed by subsequential transducers, since
-the carry and the borrow run in reading order.
+first, the successor, the predecessor, halving, the parity and the test for zero are computable in
+linear time and zero space. The successor and the predecessor are computed by subsequential
+transducers, since the carry and the borrow run in reading order.
 
 A borrow that reaches the most significant bit turns it into a leading zero, which has to be
 dropped. The transducer for the predecessor therefore buffers the bit that ends the borrow,
@@ -38,7 +37,7 @@ or the end of the input.
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.nat_pred`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.nat_div_two`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.nat_bodd`: operations on a computable output.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_nat_decide_eq_zero`: the test for zero.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.nat_decide_eq_zero`: the test for zero.
 -/
 
 public section
@@ -191,12 +190,17 @@ theorem ComputableInTimeAndSpace.nat_bodd
       rw [encNat_apply, Nat.bodd_eq_bits_head]
       cases (f x).bits <;> simp)
 
-/-- The test for zero is computable in constant time and zero space, since it is constant except
-on zero. -/
-theorem computableInTimeAndSpace_nat_decide_eq_zero :
-    ComputableInTimeAndSpaceOfLength (fun n : ℕ => decide (n = 0)) encNat encBool
-      (fun _ => 4) 0 :=
-  (computableInTimeAndSpace_almostConstTime _ {0} [false] fun n hn => by simp_all).mono
-    (fun _ => by simp [almostConstTime]) fun _ => le_rfl
+/-- Testing a computable number for zero adds at most one step and uses the same space: only the
+first bit of its code is inspected. -/
+theorem ComputableInTimeAndSpace.nat_decide_eq_zero
+    (h : ComputableInTimeAndSpace f encIn encNat t s := by exact computableInTimeAndSpace_id) :
+    ComputableInTimeAndSpace (fun x => decide (f x = 0)) encIn encBool (fun x => t x + 1) s :=
+  h.headCases_add [true] (fun _ => [false]) (fun _ => false) (l := 1) (by simp) (by simp)
+    (fun x => by
+      rw [encNat_apply]
+      by_cases hx : f x = 0
+      · simp [hx]
+      · obtain ⟨b, w, hbw⟩ := List.exists_cons_of_ne_nil (mt Nat.bits_eq_nil.mp hx)
+        simp [hx, hbw])
 
 end Turing.MultiTapeTM

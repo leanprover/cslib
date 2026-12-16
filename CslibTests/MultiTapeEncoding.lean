@@ -51,8 +51,9 @@ example : ComputableInTimeAndSpace (fun x : ℕ ⊕ Bool => (x.getLeft?, x.getRi
     (fun _ => by lia) fun _ => by simp
 
 example : ComputableInTimeAndSpace (fun o : Option ℕ => (o.isSome, o.isNone)) (encOption encNat)
-    (encProd encBool encBool) (fun _ => 29) (fun _ => 0) :=
-  computableInTimeAndSpace_option_isSome.prod_mk computableInTimeAndSpace_option_isNone
+    (encProd encBool encBool) (fun o => 5 * (encOption encNat o).length + 14) (fun _ => 0) :=
+  (computableInTimeAndSpace_id.option_isSome.prod_mk ComputableInTimeAndSpace.option_isNone).mono
+    (fun _ => by lia) fun _ => by simp
 
 -- The default of `getD` is part of the machine and contributes to the running time.
 example : ComputableInTimeAndSpace (Option.getD · 6 : Option ℕ → ℕ) (encOption encNat) encNat
@@ -82,9 +83,17 @@ example : ComputableInTimeAndSpace (fun n : ℕ => [n + 1]) encNat (encList encN
 
 example : ComputableInTimeAndSpace (fun l : List (List ℕ) => (l.isEmpty, l.flatten))
     (encList (encList encNat)) (encProd encBool (encList encNat))
-    (fun l => (encList (encList encNat) l).length + 21) (fun _ => 0) :=
-  (computableInTimeAndSpace_list_isEmpty.prod_mk ComputableInTimeAndSpace.list_flatten).mono
+    (fun l => 5 * (encList (encList encNat) l).length + 14) (fun _ => 0) :=
+  (computableInTimeAndSpace_id.list_isEmpty.prod_mk ComputableInTimeAndSpace.list_flatten).mono
     (fun _ => by lia) fun _ => le_rfl
+
+-- Accessors of different encodings chain on a computed output.
+example {α γ : Type*} {enc : α ↪ List Bool} {encIn : γ ↪ List Bool} {t s : γ → ℕ}
+    {f : γ → List (α × Option α)} (d : α × Option α)
+    (h : ComputableInTimeAndSpace f encIn (encList (encProd enc (encOption enc))) t s) :
+    ComputableInTimeAndSpace (fun x => ((f x).headD d).2.isNone) encIn encBool
+      (fun x => t x + (encProd enc (encOption enc) d).length + 1) s :=
+  (h.list_headD d).prod_snd.option_isNone
 
 /-! ### Natural numbers -/
 
@@ -93,8 +102,8 @@ example : ComputableInTimeAndSpace (· + 1) encNat encNat (fun n => n.size + 2) 
     (fun n => by grind [Nat.size_eq_bits_len]) fun _ => le_rfl
 
 example : ComputableInTimeAndSpace (fun n : ℕ => (decide (n = 0), n / 2)) encNat
-    (encProd encBool encNat) (fun n => (encNat n).length + 21) (fun _ => 0) :=
-  (computableInTimeAndSpace_nat_decide_eq_zero.prod_mk ComputableInTimeAndSpace.nat_div_two).mono
+    (encProd encBool encNat) (fun n => 5 * (encNat n).length + 13) (fun _ => 0) :=
+  (computableInTimeAndSpace_id.nat_decide_eq_zero.prod_mk ComputableInTimeAndSpace.nat_div_two).mono
     (fun _ => by lia) fun _ => le_rfl
 
 end CslibTests.MultiTapeEncoding
