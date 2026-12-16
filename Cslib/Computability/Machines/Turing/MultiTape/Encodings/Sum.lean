@@ -6,7 +6,6 @@ Authors: Christian Reitwiessner
 
 module
 
-public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.HeadCases
@@ -17,8 +16,8 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.HeadCases
 The accessors of the sum and option encodings `Cslib.Encoding.encSum` and
 `Cslib.Encoding.encOption` only inspect or change the tag bit of a code word. They are computable
 in linear time and zero space, independently of the encodings of the components. The constructors
-prepend a tag bit to the output of a machine computing the component. The sum accessors and
-`Option.getD` can also be applied to computed outputs using their `ComputableInTimeAndSpace` lemmas.
+prepend a tag bit to the output of a machine computing the component. All accessors also apply to
+computed outputs, so they can be chained.
 
 ## Main results
 
@@ -28,8 +27,8 @@ prepend a tag bit to the output of a machine computing the component. The sum ac
   computable function.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.sum_isLeft`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.sum_isRight`,
-  `Turing.MultiTapeTM.computableInTimeAndSpace_option_isSome`,
-  `Turing.MultiTapeTM.computableInTimeAndSpace_option_isNone`: the tests.
+  `Turing.MultiTapeTM.ComputableInTimeAndSpace.option_isSome`,
+  `Turing.MultiTapeTM.ComputableInTimeAndSpace.option_isNone`: the tests.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.sum_swap`: swapping the components of a sum.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.sum_getLeft?`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.sum_getRight?`,
@@ -117,27 +116,29 @@ theorem ComputableInTimeAndSpace.sum_getRight? {f : γ → α ⊕ β}
 
 /-! ### Options -/
 
-/-- `Option.isSome` is computable in constant time and zero space, since it is constant except on
-`none`. -/
-theorem computableInTimeAndSpace_option_isSome :
-    ComputableInTimeAndSpaceOfLength (Option.isSome : Option α → Bool) (encOption enc₁) encBool
-      (fun _ => 5) 0 :=
-  (computableInTimeAndSpace_almostConstTime Option.isSome {none} [true]
-    fun o ho => by cases o <;> simp_all).mono (fun _ => by simp [almostConstTime]) fun _ => le_rfl
+/-- Applying `Option.isSome` to a computable option adds at most one step and uses the same
+space. -/
+theorem ComputableInTimeAndSpace.option_isSome {f : γ → Option α}
+    (h : ComputableInTimeAndSpace f encIn (encOption enc₁) t s := by
+      exact computableInTimeAndSpace_id) :
+    ComputableInTimeAndSpace (fun x => (f x).isSome) encIn encBool (fun x => t x + 1) s :=
+  h.headCases_add [] (fun b => [b]) (fun _ => false) (l := 1) (by simp) (by simp)
+    fun x => by cases f x <;> simp
 
-/-- `Option.isNone` is computable in constant time and zero space, since it is constant except on
-`none`. -/
-theorem computableInTimeAndSpace_option_isNone :
-    ComputableInTimeAndSpaceOfLength (Option.isNone : Option α → Bool) (encOption enc₁) encBool
-      (fun _ => 5) 0 :=
-  (computableInTimeAndSpace_almostConstTime Option.isNone {none} [false]
-    fun o ho => by cases o <;> simp_all).mono (fun _ => by simp [almostConstTime]) fun _ => le_rfl
+/-- Applying `Option.isNone` to a computable option adds at most one step and uses the same
+space. -/
+theorem ComputableInTimeAndSpace.option_isNone {f : γ → Option α}
+    (h : ComputableInTimeAndSpace f encIn (encOption enc₁) t s := by
+      exact computableInTimeAndSpace_id) :
+    ComputableInTimeAndSpace (fun x => (f x).isNone) encIn encBool (fun x => t x + 1) s :=
+  h.headCases_add [] (fun b => [!b]) (fun _ => false) (l := 1) (by simp) (by simp)
+    fun x => by cases f x <;> simp
 
 /-- Applying `Option.getD` to a computable option adds at most the length of the code of the
 default `d` to the time bound and uses the same space. -/
-theorem ComputableInTimeAndSpace.option_getD {f : γ → Option α}
+theorem ComputableInTimeAndSpace.option_getD {f : γ → Option α} (d : α)
     (h : ComputableInTimeAndSpace f encIn (encOption enc₁) t s := by
-      exact computableInTimeAndSpace_id) (d : α) :
+      exact computableInTimeAndSpace_id) :
     ComputableInTimeAndSpace (fun x => (f x).getD d) encIn enc₁
       (fun x => t x + (enc₁ d).length) s :=
   h.headCases_add [] (fun b => if b then [] else enc₁ d) id (l := (enc₁ d).length)

@@ -6,11 +6,11 @@ Authors: Christian Reitwiessner
 
 module
 
-public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Concatenate
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Delimit
+public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.HeadCases
 
 /-!
 # Complexity of lists
@@ -28,7 +28,7 @@ their parts from the same input.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_tail`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_headD`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_flatten`: accessors of a computable list.
-* `Turing.MultiTapeTM.computableInTimeAndSpace_list_isEmpty`: the emptiness test.
+* `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_isEmpty`: the emptiness test.
 -/
 
 public section
@@ -78,9 +78,9 @@ theorem ComputableInTimeAndSpace.list_tail {f : γ → List α} {t s : γ → �
 
 /-- Taking the head of a computable list adds at most the length of the code of the default
 `d` to the time bound and uses the same space. -/
-theorem ComputableInTimeAndSpace.list_headD {f : γ → List α} {t s : γ → ℕ}
+theorem ComputableInTimeAndSpace.list_headD {f : γ → List α} {t s : γ → ℕ} (d : α)
     (h : ComputableInTimeAndSpace f encIn (encList enc) t s := by
-      exact computableInTimeAndSpace_id) (d : α) :
+      exact computableInTimeAndSpace_id) :
     ComputableInTimeAndSpace (fun x => (f x).headD d) encIn enc
       (fun x => t x + (enc d).length) s :=
   h.undelimitOr (enc d) fun x => by cases f x <;> simp
@@ -92,12 +92,18 @@ theorem ComputableInTimeAndSpace.list_flatten {f : γ → List (List α)} {t s :
     ComputableInTimeAndSpace (fun x => (f x).flatten) encIn (encList enc) t s :=
   h.undelimitAll fun x => by induction f x <;> simp [*]
 
-/-- The emptiness test is computable in constant time and zero space, since it is constant except
-on the empty list. -/
-theorem computableInTimeAndSpace_list_isEmpty :
-    ComputableInTimeAndSpaceOfLength (List.isEmpty : List α → Bool) (encList enc) encBool
-      (fun _ => 4) 0 :=
-  (computableInTimeAndSpace_almostConstTime List.isEmpty {[]} [false]
-    fun l hl => by cases l <;> simp_all).mono (fun _ => by simp [almostConstTime]) fun _ => le_rfl
+/-- Testing a computable list for emptiness adds at most one step and uses the same space: only
+the first bit of its code is inspected. -/
+theorem ComputableInTimeAndSpace.list_isEmpty {f : γ → List α} {t s : γ → ℕ}
+    (h : ComputableInTimeAndSpace f encIn (encList enc) t s := by
+      exact computableInTimeAndSpace_id) :
+    ComputableInTimeAndSpace (fun x => (f x).isEmpty) encIn encBool (fun x => t x + 1) s :=
+  h.headCases_add [true] (fun _ => [false]) (fun _ => false) (l := 1) (by simp) (by simp)
+    fun x => by
+      cases f x with
+      | nil => simp
+      | cons a l =>
+        obtain ⟨b, w, hbw⟩ := List.exists_cons_of_ne_nil (delimit_ne_nil (enc a))
+        simp [hbw]
 
 end Turing.MultiTapeTM
