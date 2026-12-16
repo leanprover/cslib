@@ -102,6 +102,8 @@ theorem safraTree_isLowerBounded [Finite State] (ms : MacroState State) (hwf : m
     Tree.IsLowerBounded ms.safraTree (Nat.card State + 1) :=
   ⟨hwf.safraTree_isLower, ms.safraTree_finite hwf, Nat.lt_succ_of_le (ms.safraTree_size_bound hwf)⟩
 
+/-- If the state type (of the Büchi automaton) is finite, then there is a bound on the lengths
+of paths in the Safra tree and a bound on the nodes in the paths. -/
 theorem mem_boundedLists [Finite State] (ms : MacroState State) (hwf : ms.WellFormed)
     {x : List ℕ} (hx : x ∈ ms.safraTree) :
     x ∈ boundedLists (Nat.card State + 1) (Nat.card State + 1) :=
