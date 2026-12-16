@@ -112,14 +112,13 @@ def _root_.Cslib.Crypto.Systems.Elligator.ParamData.r (D : ParamData F) : F := C
 lemma r_ne_zero [IsNonzeroParam D.s] [IsCardThreeModFour F] :
     D.r ≠ 0 := by
   intro h
-  have hc := c_ne_zero D
   have hcneg : D.c = -1 / D.c := by
     change D.c + 1 / D.c = 0 at h
     rw [neg_div]
     exact eq_neg_of_add_eq_zero_left h
   have hcsq : D.c ^ 2 = -1 :=
     calc D.c ^ 2 = -1 / D.c * D.c := by rw [← hcneg, sq]
-      _ = -1 := div_mul_cancel₀ _ hc
+      _ = -1 := div_mul_cancel₀ _ (c_ne_zero D)
   exact not_isSquare_neg_one ⟨D.c, by rw [← hcsq, sq]⟩
 
 end r
