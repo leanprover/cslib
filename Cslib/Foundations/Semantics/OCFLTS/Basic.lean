@@ -33,25 +33,26 @@ structure OneCounterFLTS (State Label : Type*) where
   /-- The transition function. -/
   tr : State → Label → State × SignType
 
-  /-- One counter configuration transition function.
-  Implementation note: The motivation to use Option (State × Nat) is that we can safely represent a valid configuration as some (s,c) where c ≥ 0, so that after a step, we either reach a new valid configuration or an invalid configuration which kills the run (none).
-  -/
-  configurationTr : FLTS (Option (State × Nat)) Label := 
+namespace OneCounterFLTS
+
+variable {State Label : Type*}
+
+/-- One counter configuration transition function.
+Implementation note: The motivation to use Option (State × Nat) is that we can safely represent a valid configuration as some (s,c) where c ≥ 0, so that after a step, we either reach a new valid configuration or an invalid configuration which kills the run (none).
+-/
+def configurationTr (ocflts : OneCounterFLTS State Label) : FLTS (Option (State × Nat)) Label := 
   {
     tr := 
     fun o μ =>
         match o with
         | none => none
         | some (q, c) =>
-          let (p, u) := tr q μ
+          let (p, u) := ocflts.tr q μ
           if u ≥ 0 then some (p, c + (u : ℤ).toNat)
           /- In case of decrease, we have to check c ≥ 1-/
           else if c ≥ 1 then some (p, c - 1)
           else none
   }
-
-namespace OneCounterFLTS
-
 
 end OneCounterFLTS
 end Cslib
