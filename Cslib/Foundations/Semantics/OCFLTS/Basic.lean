@@ -12,13 +12,21 @@ public import Cslib.Foundations.Semantics.FLTS.Basic
 
 /-! # One Counter Functional Labelled Transition System (OneCounterFLTS)
 
-A One Counter Functional Labelled Transition System is an extension of `FLTS` where the transition function also provides updates to a counter.
+A One Counter Functional Labelled Transition System is an extension of `FLTS` where
+the transition function also provides updates to a counter.
 
 This is a generalisation of Deterministic One Counter Nets (DOCN).
 
 ## Motivation
-One Counter Nets is a model extending upon finite automata where configurations are objects within State × Nat, where that natural number is the `counter` of the run.
-Along the run, the counter is updated according to the update value provided by the transition function. A run is killed when a counter becomes negative.
+One Counter Nets is a model extending upon finite automata where configurations are
+objects within State × Nat, where that natural number is the `counter` of the run.
+Along the run, the counter is updated according to the update value provided by
+the transition function. A run is killed when a counter becomes negative.
+
+## References
+
+* [Keya Prakash, K. S. Thejaswini
+  *On History-Deterministic One-Counter Nets*][Prakash2022]
 -/
 
 @[expose] public section
@@ -26,8 +34,9 @@ Along the run, the counter is updated according to the update value provided by 
 namespace Cslib
 
 /--
-A One Counter Functional Labelled Transition System (`OneCounterFLTS`) for a type of states (`State`) and a type of
-transition labels (`Label`) consists of a labelled transition function (`tr`). Update values can either increment (+1), decrement (-1) or leave the counter unchanged (0).
+A One Counter Functional Labelled Transition System (OneCounterFLTS) for a type of states (`State`)
+and a type of transition labels (`Label`) consists of a labelled transition function (`tr`).
+Update values can either increment (+1), decrement (-1) or leave the counter unchanged (0).
 -/
 structure OneCounterFLTS (State Label : Type*) where
   /-- The transition function. -/
@@ -38,7 +47,9 @@ namespace OneCounterFLTS
 variable {State Label : Type*}
 
 /-- One counter configuration transition function.
-Implementation note: The motivation to use Option (State × Nat) is that we can safely represent a valid configuration as some (s,c) where c ≥ 0, so that after a step, we either reach a new valid configuration or an invalid configuration which kills the run (none).
+Implementation note: The motivation to use Option (State × Nat) is that we can safely represent
+a valid configuration as some (s,c) where c ≥ 0, so that after a step,
+we either reach a new valid configuration or an invalid configuration which kills the run (none).
 -/
 def configurationTr (ocflts : OneCounterFLTS State Label) : FLTS (Option (State × Nat)) Label := 
   {
