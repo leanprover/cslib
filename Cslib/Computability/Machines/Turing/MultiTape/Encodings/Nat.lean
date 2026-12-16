@@ -6,6 +6,7 @@ Authors: Christian Reitwiessner
 
 module
 
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.HeadCases
@@ -38,6 +39,8 @@ or the end of the input.
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.nat_div_two`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.nat_bodd`: operations on a computable output.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.nat_decide_eq_zero`: the test for zero.
+* `Turing.MultiTapeTM.computableInTimeAndSpace_nat_decide_eq_zero`: the test of the input for zero,
+  in constant time.
 -/
 
 public section
@@ -202,5 +205,13 @@ theorem ComputableInTimeAndSpace.nat_decide_eq_zero
       · simp [hx]
       · obtain ⟨b, w, hbw⟩ := List.exists_cons_of_ne_nil (mt Nat.bits_eq_nil.mp hx)
         simp [hx, hbw])
+
+/-- The test for zero is computable in constant time and zero space, since it is constant except
+on zero. -/
+theorem computableInTimeAndSpace_nat_decide_eq_zero :
+    ComputableInTimeAndSpaceOfLength (fun n : ℕ => decide (n = 0)) encNat encBool
+      (fun _ => 4) 0 :=
+  (computableInTimeAndSpace_almostConstTime _ {0} [false] fun n hn => by simp_all).mono
+    (fun _ => by simp [almostConstTime]) fun _ => le_rfl
 
 end Turing.MultiTapeTM

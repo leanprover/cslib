@@ -6,6 +6,7 @@ Authors: Christian Reitwiessner
 
 module
 
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Concatenate
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Basic
@@ -29,6 +30,8 @@ their parts from the same input.
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_headD`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_flatten`: accessors of a computable list.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.list_isEmpty`: the emptiness test.
+* `Turing.MultiTapeTM.computableInTimeAndSpace_list_isEmpty`: the emptiness test of the input, in
+  constant time.
 -/
 
 public section
@@ -105,5 +108,13 @@ theorem ComputableInTimeAndSpace.list_isEmpty {f : γ → List α} {t s : γ →
       | cons a l =>
         obtain ⟨b, w, hbw⟩ := List.exists_cons_of_ne_nil (delimit_ne_nil (enc a))
         simp [hbw]
+
+/-- The emptiness test is computable in constant time and zero space, since it is constant except
+on the empty list. -/
+theorem computableInTimeAndSpace_list_isEmpty :
+    ComputableInTimeAndSpaceOfLength (List.isEmpty : List α → Bool) (encList enc) encBool
+      (fun _ => 4) 0 :=
+  (computableInTimeAndSpace_almostConstTime List.isEmpty {[]} [false]
+    fun l hl => by cases l <;> simp_all).mono (fun _ => by simp [almostConstTime]) fun _ => le_rfl
 
 end Turing.MultiTapeTM
