@@ -25,7 +25,7 @@ The conditions on `q` are classes, found by instance resolution: `IsCardThreeMod
 
 * `ringChar_ne_two`: a finite field of odd cardinality does not have characteristic `2`.
 * `NeZero (2 : F)` for odd `q`, so Mathlib's `two_ne_zero` applies.
-* `not_isSquare_neg_one`: `-1` is not a square when `q % 4 = 3`.
+* `not_isSquare_neg_one`: `-1` is not a square when `q ≡ 3 (mod 4)`.
 
 ## References
 

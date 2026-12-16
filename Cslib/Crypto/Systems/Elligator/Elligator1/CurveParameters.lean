@@ -48,9 +48,8 @@ lemma s_sq_ne_two [IsRegularParam D.s] :
 
 /-- `s ^ 2 ≠ -2` for a regular parameter `s`. -/
 lemma s_sq_ne_neg_two [IsRegularParam D.s] :
-    D.s ^ 2 ≠ -2 := by
-  have hright_ne_zero_of_mul : D.s ^ 2 + 2 ≠ 0 := right_ne_zero_of_mul s_sq_ne_pm_two
-  rwa [ne_eq, add_eq_zero_iff_eq_neg] at hright_ne_zero_of_mul
+    D.s ^ 2 ≠ -2 :=
+  fun h => right_ne_zero_of_mul s_sq_ne_pm_two (add_eq_zero_iff_eq_neg.mpr h)
 
 end s
 
@@ -75,7 +74,7 @@ lemma c_ne_one [IsRegularParam D.s] : D.c ≠ 1 := by
 
 /-- `c - 1 ≠ 0`, since `c ≠ 1`. -/
 lemma c_sub_one_ne_zero [IsRegularParam D.s] : D.c - 1 ≠ 0 :=
-  sub_ne_zero.2 (c_ne_one D)
+  sub_ne_zero.mpr (c_ne_one D)
 
 /-- `c ≠ -1`, since `s ^ 2 ≠ -2`. -/
 lemma c_ne_neg_one [IsRegularParam D.s] : D.c ≠ -1 := by
