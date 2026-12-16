@@ -98,30 +98,30 @@ protected lemma ind {motive : TermAlpha Var → Prop} (h : ∀ m, motive ⟦m⟧
     motive M := Quotient.ind h M
 
 /-- Substituting for a variable replaces it. -/
-lemma subst_self (x : Var) (M : TermAlpha Var) : (var x)[x := M] = M := by
+lemma var_subst_self (x : Var) (M : TermAlpha Var) : (var x)[x := M] = M := by
   cases M
   cbv
 
 /-- Substitution leaves every other variable unchanged. -/
-lemma subst_var_of_ne {x y : Var} (hyx : y ≠ x) (M : TermAlpha Var) :
+lemma var_subst_of_ne {x y : Var} (hyx : y ≠ x) (M : TermAlpha Var) :
     (var y)[x := M] = var y := by
   cases M
   simp [var, subst_mk, hyx]
 
 /-- Substitution distributes over application. -/
-lemma subst_app (M N P : TermAlpha Var) (x : Var) :
+lemma app_subst (M N P : TermAlpha Var) (x : Var) :
     (app M N)[x := P] = app (M[x := P]) (N[x := P]) := by
   cases M; cases N; cases P
   simp [app_mk, subst_mk]
 
 /-- Substitution stops at an abstraction that binds the substituted variable. -/
-lemma subst_abs_self (x : Var) (M N : TermAlpha Var) : (abs x M)[x := N] = abs x M := by
+lemma abs_subst_self (x : Var) (M N : TermAlpha Var) : (abs x M)[x := N] = abs x M := by
   cases M; cases N
   simp [abs_mk, subst_mk]
 
 /-- Substitution goes under an abstraction whose bound variable is neither the substituted
 variable nor free in the substituted term. -/
-lemma subst_abs_of_ne {x y : Var} (hyx : y ≠ x) (M N : TermAlpha Var) (hy : y ∉ N.fv) :
+lemma abs_subst_of_ne {x y : Var} (hyx : y ≠ x) (M N : TermAlpha Var) (hy : y ∉ N.fv) :
     (abs y M)[x := N] = abs y (M[x := N]) := by
   cases M; cases N
   simp_all [abs_mk, subst_mk, fv_mk]
