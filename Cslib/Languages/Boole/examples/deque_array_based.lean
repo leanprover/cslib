@@ -1,20 +1,29 @@
+/-
+Copyright (c) 2026 Robert Joseph George. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Robert Joseph George
+-/
+
 import StrataBoole.MetaVerifier
 import Smt
 
 ------------------------------------------------------------
 namespace Strata
 
--- Array-backed double-ended queue.
---
--- A deque supports insertion and removal at both ends.  This example uses a
--- bounded, non-circular array model: live elements occupy indices
--- `front .. back - 1`, with `front == back` meaning empty.  The front can move
--- left and the back can move right, so `PushFront` requires spare space before
--- `front` and `PushBack` requires spare space after `back`.
---
--- The circular-buffer queue example covers wraparound behavior separately.
--- Keeping this deque non-circular makes the specifications direct and lets the
--- example focus on four endpoint operations, `old(...)`, and frame properties.
+/-!
+# Array-backed double-ended queue
+
+A deque supports insertion and removal at both ends.  This example uses a
+bounded, non-circular array model: live elements occupy indices
+`front .. back - 1`, with `front == back` meaning empty.  The front can move
+left and the back can move right, so `PushFront` requires spare space before
+`front` and `PushBack` requires spare space after `back`.
+
+The circular-buffer queue example covers wraparound behavior separately.
+Keeping this deque non-circular makes the specifications direct and lets the
+example focus on four endpoint operations, `old(...)`, and frame properties.
+-/
+
 private def dequeArrayPgm :=
 #strata
 program Boole;

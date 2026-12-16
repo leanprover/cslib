@@ -1,17 +1,26 @@
+/-
+Copyright (c) 2026 Robert Joseph George. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Robert Joseph George
+-/
+
 import StrataBoole.MetaVerifier
 import Smt
 
 ------------------------------------------------------------
 namespace Strata
 
--- CLRS Chapter 10: Queues (array implementation).
---
--- This version models a bounded, non-circular FIFO queue.  The queue contents
--- occupy indices `head .. tail - 1`; `head == tail` means empty.  Unlike a
--- circular-buffer implementation, this example does not wrap `head` or `tail`
--- modulo the capacity.  That keeps the arithmetic simple and focuses the
--- verification on global variables, `modifies` clauses, and `old(...)`
--- postconditions.
+/-!
+# CLRS Chapter 10: Queues (array implementation)
+
+This version models a bounded, non-circular FIFO queue.  The queue contents
+occupy indices `head .. tail - 1`; `head == tail` means empty.  Unlike a
+circular-buffer implementation, this example does not wrap `head` or `tail`
+modulo the capacity.  That keeps the arithmetic simple and focuses the
+verification on global variables, `modifies` clauses, and `old(...)`
+postconditions.
+-/
+
 private def queueArrayPgm :=
 #strata
 program Boole;

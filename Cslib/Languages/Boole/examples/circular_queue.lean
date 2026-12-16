@@ -1,25 +1,33 @@
+/-
+Copyright (c) 2026 Robert Joseph George. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Robert Joseph George
+-/
+
 import StrataBoole.MetaVerifier
 import Smt
 
 ------------------------------------------------------------
 namespace Strata
 
--- Circular-buffer queue.
---
--- The queue is represented by an array `Q`, a capacity `n`, a head pointer, a
--- tail pointer, and a live element count.  Unlike `queue_array_based.lean`,
--- `head` and `tail` wrap back to zero when they reach the capacity.  We model
--- that wraparound with a small `NextIndex` function instead of `mod`, so the
--- verification conditions remain simple arithmetic plus map-update reasoning.
+/-!
+# Circular-buffer queue
+
+The queue is represented by an array `Q`, a capacity `n`, a head pointer, a
+tail pointer, and a live element count.  Unlike `queue_array_based.lean`,
+`head` and `tail` wrap back to zero when they reach the capacity.  The
+wraparound is the helper function `NextIndex`, an `if` instead of `mod`, so the
+verification conditions remain simple arithmetic plus map-update reasoning.
+-/
+
 private def circularQueuePgm :=
 #strata
 program Boole;
 
 type Array := Map int int;
 
-// `NextIndex(i, n)` is the usual circular-buffer successor:
-// `if i + 1 == n then 0 else i + 1`.
-//
+// `NextIndex(i, n)` is the usual circular-buffer successor. It is a named helper
+// because `CircularEnqueue` and `CircularDequeue` both advance a pointer with it.
 function NextIndex(i : int, n : int) : int {
   if i + 1 == n then 0 else i + 1
 }

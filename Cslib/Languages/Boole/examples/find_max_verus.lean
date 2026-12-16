@@ -50,6 +50,8 @@ fn find_max(nums: Vec<i32>) -> (ret:i32)
 
 -/
 
+/-- The Boole program of this example: `findMax`, the maximum of `nums[0..n)`, and the helper
+procedure `witnessOccurs`, with their specifications. -/
 def findMax : StrataDDM.Program :=
 #strata
 program Boole;
@@ -94,7 +96,7 @@ spec {
 #end
 
 /-- info:
-Obligation: witnessOccurs_ensures_2_1506
+Obligation: witnessOccurs_ensures_2_1657
 Property: assert
 Result: ✅ pass
 
@@ -130,23 +132,23 @@ Obligation: insertLoopInvAssert_measure_decrease_loop_7
 Property: assert
 Result: ✅ pass
 
-Obligation: assert_7_2227
+Obligation: assert_7_2378
 Property: assert
 Result: ✅ pass
 
-Obligation: callElimAssert_witnessOccurs_requires_0_1443_4
+Obligation: callElimAssert_witnessOccurs_requires_0_1594_4
 Property: assert
 Result: ✅ pass
 
-Obligation: callElimAssert_witnessOccurs_requires_1_1475_5
+Obligation: callElimAssert_witnessOccurs_requires_1_1626_5
 Property: assert
 Result: ✅ pass
 
-Obligation: findMax_ensures_5_1725
+Obligation: findMax_ensures_5_1876
 Property: assert
 Result: ✅ pass
 
-Obligation: findMax_ensures_6_1785
+Obligation: findMax_ensures_6_1936
 Property: assert
 Result: ✅ pass-/
 #guard_msgs in
