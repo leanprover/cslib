@@ -55,6 +55,11 @@ example : ComputableInTimeAndSpace (fun o : Option ℕ => (o.isSome, o.isNone)) 
   (computableInTimeAndSpace_id.option_isSome.prod_mk ComputableInTimeAndSpace.option_isNone).mono
     (fun _ => by lia) fun _ => by simp
 
+-- Applied to the input, the tests take constant time.
+example : ComputableInTimeAndSpace (fun o : Option ℕ => (o.isSome, o.isNone)) (encOption encNat)
+    (encProd encBool encBool) (fun _ => 29) (fun _ => 0) :=
+  computableInTimeAndSpace_option_isSome.prod_mk computableInTimeAndSpace_option_isNone
+
 -- The default of `getD` is part of the machine and contributes to the running time.
 example : ComputableInTimeAndSpace (Option.getD · 6 : Option ℕ → ℕ) (encOption encNat) encNat
     (fun o => (encOption encNat o).length + 4) (fun _ => 0) :=

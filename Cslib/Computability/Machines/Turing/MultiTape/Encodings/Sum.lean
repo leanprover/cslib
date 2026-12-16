@@ -6,6 +6,7 @@ Authors: Christian Reitwiessner
 
 module
 
+public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.HeadCases
@@ -29,6 +30,9 @@ computed outputs, so they can be chained.
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.sum_isRight`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.option_isSome`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.option_isNone`: the tests.
+* `Turing.MultiTapeTM.computableInTimeAndSpace_option_isSome`,
+  `Turing.MultiTapeTM.computableInTimeAndSpace_option_isNone`: the tests of the input, in constant
+  time.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.sum_swap`: swapping the components of a sum.
 * `Turing.MultiTapeTM.ComputableInTimeAndSpace.sum_getLeft?`,
   `Turing.MultiTapeTM.ComputableInTimeAndSpace.sum_getRight?`,
@@ -133,6 +137,22 @@ theorem ComputableInTimeAndSpace.option_isNone {f : γ → Option α}
     ComputableInTimeAndSpace (fun x => (f x).isNone) encIn encBool (fun x => t x + 1) s :=
   h.headCases_add [] (fun b => [!b]) (fun _ => false) (l := 1) (by simp) (by simp)
     fun x => by cases f x <;> simp
+
+/-- `Option.isSome` is computable in constant time and zero space, since it is constant except on
+`none`. -/
+theorem computableInTimeAndSpace_option_isSome :
+    ComputableInTimeAndSpaceOfLength (Option.isSome : Option α → Bool) (encOption enc₁) encBool
+      (fun _ => 5) 0 :=
+  (computableInTimeAndSpace_almostConstTime Option.isSome {none} [true]
+    fun o ho => by cases o <;> simp_all).mono (fun _ => by simp [almostConstTime]) fun _ => le_rfl
+
+/-- `Option.isNone` is computable in constant time and zero space, since it is constant except on
+`none`. -/
+theorem computableInTimeAndSpace_option_isNone :
+    ComputableInTimeAndSpaceOfLength (Option.isNone : Option α → Bool) (encOption enc₁) encBool
+      (fun _ => 5) 0 :=
+  (computableInTimeAndSpace_almostConstTime Option.isNone {none} [false]
+    fun o ho => by cases o <;> simp_all).mono (fun _ => by simp [almostConstTime]) fun _ => le_rfl
 
 /-- Applying `Option.getD` to a computable option adds at most the length of the code of the
 default `d` to the time bound and uses the same space. -/
