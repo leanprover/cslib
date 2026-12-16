@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Automata.DA.Transducer
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
-import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Set.Finite.List
 
 /-!
