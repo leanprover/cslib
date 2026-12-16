@@ -8,6 +8,7 @@ module
 public import Cslib.Init
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.FieldTheory.Finite.Basic
+public import Cslib.Crypto.Systems.Elligator.FiniteFieldBasic
 public import Cslib.Crypto.Systems.Elligator.Context
 
 /-!
