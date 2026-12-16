@@ -12,6 +12,7 @@ public import Mathlib.ModelTheory.Semantics
 import Cslib.Foundations.RelationAlgebra.Monk.Network
 import Cslib.Foundations.RelationAlgebra.Monk.Ultraproduct
 import Mathlib.Data.Nat.Pairing
+import Mathlib.Order.Filter.Ultrafilter.Basic
 
 /-!
 # Monk's theorem on representable relation algebras
@@ -20,16 +21,25 @@ We prove the ordinary representability case of [Monk1964], Theorem 2. The relati
 axioms are taken as given. The proposed additional axioms may be arbitrary first-order
 sentences.
 
-We use Monk's ultraproduct argument with a different family of algebras. Diversity atoms
-are binary sequences, coloured by progressively longer initial segments. Each factor has
-only finitely many colours, so no representation exists. In the ultraproduct, constant
-sequences of atoms already provide enough distinct colours to represent the whole complex
-algebra on the ultraproduct atoms. The ultraproduct of the algebras embeds in it.
-Łoś's theorem transfers any finite proposed axiomatization back to a factor.
+We combine Monk's ultraproduct argument with the splitting construction of
+[AndrekaMadduxNemeti1991], Example 6. In each factor the diversity atoms are binary
+sequences, coloured by their initial segments of a fixed length. Thus every colour
+splits into infinitely many atoms. A representation would give a finite cover of the
+off-diagonal pairs on an infinite base by triangle-free relations, contradicting Ramsey's
+theorem.
+
+As the lengths grow, any two distinct binary sequences eventually differ in colour.
+In the ultraproduct, constant sequences of atoms therefore supply enough distinct colours
+to represent the complex algebra on the ultraproduct atoms. The ultraproduct of the algebras
+embeds in it. Łoś's theorem transfers any finite proposed axiomatization back to a factor.
 
 ## References
 
 * [J. D. Monk, *On representable relation algebras*][Monk1964], Theorem 2, p. 208
+* [Andréka, Maddux and Németi, *Splitting in relation algebras*][AndrekaMadduxNemeti1991],
+  Example 6, pp. 1092–1093
+* [Maddux, *Nonfinite axiomatizability results for cylindric and relation algebras*][Maddux1989],
+  Theorem 12(vi), pp. 962–963
 -/
 
 public section

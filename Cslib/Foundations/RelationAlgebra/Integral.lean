@@ -6,6 +6,7 @@ Authors: Thomas Waring
 
 module
 
+public import Cslib.Foundations.RelationAlgebra.Hom
 public import Cslib.Foundations.RelationAlgebra.SpecialElements
 
 /-! # Integral relation algebras -/
@@ -70,5 +71,15 @@ theorem isIntegral_tfae (α : Type*) [RelationAlgebra α] [Nontrivial α] :
   tfae_have 3 ↔ 5 := by simp [relDom_eq_one_iff]
   tfae_have 4 ↔ 6 := by simp [relCod_eq_one_iff]
   tfae_finish
+
+/-- Every homomorphism from an integral relation algebra to a nontrivial one is injective. -/
+theorem IsIntegral.injective {β : Type*} [RelationAlgebra β] [Nontrivial β] (h : IsIntegral α)
+    (f : RelationAlgebraHom α β) : Function.Injective f := by
+  intro x y e
+  rw [← symmDiff_eq_bot]
+  by_contra ne
+  have he := congrArg f (relDom_eq_one_iff.mp (h.relDom_eq_one ne))
+  rw [map_mul, map_symmDiff', e, symmDiff_self, bot_mul, map_top] at he
+  exact bot_ne_top he
 
 end Cslib.RelationAlgebra

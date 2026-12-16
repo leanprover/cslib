@@ -65,25 +65,13 @@ def hom : RelationAlgebraHom (Algebra c) (SetRel V V) where
     · rintro ⟨z, hs, ht⟩
       exact ⟨_, hs, _, ht, N.triangle x z y⟩
 
-theorem hom_injective [Nonempty V] : Function.Injective N.hom := by
-  intro s t e
-  ext a
-  let x := Classical.arbitrary V
-  have h : Cycle c a a (N.edge x x) := by rw [(N.loop x x).mpr rfl]; simp
-  obtain ⟨y, hy, _⟩ := N.witness h
-  rw [← hy]
-  exact show (x, y) ∈ N.hom s ↔ (x, y) ∈ N.hom t by rw [e]
+theorem hom_injective [Nonempty V] : Function.Injective N.hom :=
+  (isIntegral c).injective N.hom
 
 theorem representable [Nonempty V] (N : Network c V) : Representable (Algebra c) :=
-  ⟨PUnit, fun _ => V, ⟨.pi fun _ => N.hom, Function.const_injective.comp N.hom_injective⟩⟩
+  (isIntegral c).representable_iff.mpr ⟨V, inferInstance, ⟨N.hom⟩⟩
 
 end Network
-
-private theorem cycle_swap {a b d} (h : Cycle c a b d) : Cycle c b a d := by
-  cases a <;> cases b <;> cases d <;> simp [Cycle] at * <;> grind
-
-private theorem cycle_flip {a b d} (h : Cycle c a b d) : Cycle c a d b := by
-  cases a <;> cases b <;> cases d <;> simp [Cycle] at * <;> grind
 
 section Rows
 
@@ -104,23 +92,22 @@ private def Good (z : V) : Prop :=
 private theorem consistent {x y z : V} (hx : Good c row x) (hy : Good c row y)
     (hz : Good c row z) :
     Cycle c (label row x y) (label row y z) (label row x z) := by
-  have apex {a b d : V} (hd : Good c row d) (ha : a < d) (hb : b < d) :
+  have apex {a b d : V} (hd : Good c row d) (ha : a ≤ d) (hb : b ≤ d) :
       Cycle c (label row a d) (label row b d) (label row a b) := by
+    rcases ha.eq_or_lt with rfl | ha
+    · rw [label_symm row b a]; simp [label, Cycle]
+    rcases hb.eq_or_lt with rfl | hb
+    · simp [label]
     rw [label_lt row ha, label_lt row hb]
     exact hd a b
-  rcases lt_trichotomy x y with h | rfl | h
-  · rcases lt_trichotomy y z with k | rfl | k
-    · rw [label_symm row x y]
-      exact cycle_swap c (cycle_flip c (apex hz k (h.trans k)))
-    · simp [label]
-    · rw [label_symm row y z]; exact apex hy h k
-  · simp [label, Cycle]
-  · rcases lt_trichotomy x z with k | rfl | k
-    · rw [label_symm row x y]
-      exact cycle_swap c (cycle_flip c (apex hz (h.trans k) k))
-    · rw [label_symm row y x]; simp [label]
-    · rw [label_symm row x y, label_symm row x z]
-      exact cycle_flip c (apex hx h k)
+  have : (x ≤ y ∧ z ≤ y) ∨ (y ≤ z ∧ x ≤ z) ∨ (y ≤ x ∧ z ≤ x) := by grind
+  rcases this with ⟨h, k⟩ | ⟨h, k⟩ | ⟨h, k⟩
+  · rw [label_symm row y z]
+    exact apex hy h k
+  · rw [label_symm row x y]
+    exact (apex hz h k).flip.swap
+  · rw [label_symm row x y, label_symm row x z]
+    exact (apex hx h k).flip
 
 /-- Each request has a later vertex whose row realizes it whenever it is consistent. -/
 private def Extends : Prop :=
@@ -157,7 +144,7 @@ private theorem good_of_request (x y z : V) (a b : A) (f : V → A)
   by_cases hyx : i = y ∧ j = x
   · obtain ⟨rfl, rfl⟩ := hyx
     rw [label_symm row]
-    simpa [hr, hij] using cycle_swap c h
+    simpa [hr, hij] using h.swap
   have ne : c (row z i) ≠ c (row z j) := by
     have hne : c (f i) ≠ c (f j) := fun e => hij (hf e)
     rw [hr, hr]

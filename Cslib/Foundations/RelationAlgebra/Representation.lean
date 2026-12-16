@@ -6,7 +6,9 @@ Authors: Chris Henson
 
 module
 
+public import Cslib.Foundations.RelationAlgebra.Integral
 public import Cslib.Foundations.RelationAlgebra.Pi
+import Mathlib.Order.Filter.Ultrafilter.Basic
 
 /-!
 # Representable relation algebras
@@ -43,6 +45,19 @@ variable (α) in
 /-- A relation algebra is representable if a `Representation` exists. -/
 def Representable : Prop := ∃ (ι : Type u₁) (β : ι → Type u₁), Nonempty (Representation α ι β)
 
+/-- An integral relation algebra is representable iff it admits a homomorphism into the
+relations on a single nonempty base. Any such homomorphism is automatically injective. -/
+theorem IsIntegral.representable_iff (h : IsIntegral α) :
+    Representable α ↔ ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) := by
+  constructor
+  · rintro ⟨ι, β, ⟨r⟩⟩
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp (r.injective.ne h.one_ne_bot)
+    refine ⟨β i, ?_, ⟨(RelationAlgebraHom.eval (fun j => SetRel (β j) (β j)) i).comp r.hom⟩⟩
+    by_contra! hX
+    exact hi (Subsingleton.elim _ _)
+  · rintro ⟨X, hX, ⟨f⟩⟩
+    exact ⟨PUnit, fun _ => X, ⟨.pi fun _ => f, Function.const_injective.comp (h.injective f)⟩⟩
+
 /-- Representations can be precomposed with injective homomorphisms. -/
 def Representation.compInjective (r : Representation α₂ ι β) (f : RelationAlgebraHom α₁ α₂)
     (hf : Function.Injective f) : Representation α₁ ι β where
@@ -67,6 +82,47 @@ theorem Representable.of_equiv (e : RelationAlgebraEquiv α α₁) (h : Represen
 theorem _root_.Cslib.RelationAlgebraEquiv.representable_iff (e : RelationAlgebraEquiv α α₁) :
     Representable α ↔ Representable α₁ :=
   ⟨fun h ↦ h.of_equiv e.symm, fun h ↦ h.of_equiv e⟩
+
+open Filter in
+/-- A finite cover of the off-diagonal pairs on an infinite set contains a triangle in
+one of its relations. The relations need not be symmetric or pairwise disjoint. -/
+theorem exists_triangle_of_finite_cover {X C : Type*} [Infinite X] [Finite C]
+    (R : C → X → X → Prop) (cover : ∀ x y, x ≠ y → ∃ b, R b x y) :
+    ∃ b x y z, x ≠ y ∧ y ≠ z ∧ x ≠ z ∧ R b x y ∧ R b y z ∧ R b x z := by
+  let u := hyperfilter X
+  -- One relation covers almost every outgoing edge at almost every vertex.
+  have row (x : X) : ∃ b, ∀ᶠ y in u, x ≠ y ∧ R b x y := by
+    apply Ultrafilter.eventually_exists_iff.mp
+    filter_upwards [(eventually_cofinite_ne x).filter_mono hyperfilter_le_cofinite] with y hy
+    obtain ⟨b, hb⟩ := cover x y hy.symm
+    exact ⟨b, hy.symm, hb⟩
+  obtain ⟨b, hb⟩ : ∃ b, ∀ᶠ x in u, ∀ᶠ y in u, x ≠ y ∧ R b x y :=
+    Ultrafilter.eventually_exists_iff.mp (Eventually.of_forall row)
+  obtain ⟨x, hx⟩ := hb.exists
+  obtain ⟨y, ⟨xy, hxy⟩, hy⟩ := (hx.and hb).exists
+  obtain ⟨z, ⟨xz, hxz⟩, yz, hyz⟩ := (hx.and hy).exists
+  exact ⟨b, x, y, z, xy, yz, xz, hxy, hyz, hxz⟩
+
+/-- If finitely many triangle-free elements cover diversity in an integral representable
+relation algebra, then the algebra is finite. This adapts the Ramsey argument in
+[Maddux1989], Theorem 12(vi), to an infinite base. -/
+theorem Representable.finite_of_finite_cover {C : Type*} [Fintype C] (hr : Representable α)
+    (hi : IsIntegral α) (B : C → α) (cover : 1 ⊔ Finset.univ.sup B = ⊤)
+    (avoid : ∀ b, Disjoint (B b * B b) (B b)) : Finite α := by
+  obtain ⟨X, hX, ⟨f⟩⟩ := hi.representable_iff.mp hr
+  suffices Finite X from Finite.of_injective f (hi.injective f)
+  by_contra! h
+  have edge (x y : X) (hne : x ≠ y) : ∃ b, (x, y) ∈ f (B b) := by
+    have e : (x, y) ∈ f ⊤ := by rw [map_top]; trivial
+    rw [← cover, map_sup, map_one, map_finset_sup, Finset.sup_eq_iSup] at e
+    simpa [Set.iSup_eq_iUnion] using Or.resolve_left e hne
+  obtain ⟨b, x, y, z, _, _, _, xy, yz, xz⟩ :=
+    exists_triangle_of_finite_cover (fun b x y => (x, y) ∈ f (B b)) edge
+  have e : (x, z) ∈ f (B b * B b ⊓ B b) := by
+    rw [map_inf, map_mul]
+    exact ⟨SetRel.mem_mul.mpr ⟨y, xy, yz⟩, xz⟩
+  rw [disjoint_iff.mp (avoid b), map_bot] at e
+  exact e
 
 /-- A `Representation α ι β` in arbitrary universes can be contracted to the universe of `α`. -/
 proof_wanted representable_univ (r : Representation α ι β) : Representable α
