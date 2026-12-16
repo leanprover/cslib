@@ -51,6 +51,9 @@ public import Cslib.Computability.Automata.NA.ToDA
 public import Cslib.Computability.Automata.NA.ToEpsilonNA
 public import Cslib.Computability.Automata.NA.Total
 public import Cslib.Computability.Automata.Transducers.Transducer
+public import Cslib.Computability.Automata.TwoWayDA.Basic
+public import Cslib.Computability.Automata.TwoWayDA.OfDA
+public import Cslib.Computability.Automata.TwoWayDA.ToTwoWayNA
 public import Cslib.Computability.Automata.TwoWayNA.Basic
 public import Cslib.Computability.Automata.TwoWayNA.ComplToNA
 public import Cslib.Computability.Automata.TwoWayNA.OfNA
