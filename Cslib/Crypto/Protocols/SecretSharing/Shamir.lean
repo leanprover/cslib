@@ -44,6 +44,8 @@ canonical finite-field instance is obtained by taking the sampler to be uniform.
   any authorized coalition reconstructs the secret
 - `Cslib.Crypto.Protocols.SecretSharing.Shamir.authorized_univ`:
   the full party set is always authorized
+- `Cslib.Crypto.Protocols.SecretSharing.Shamir.share_add`:
+  sharing is linear: the sum of two sharings is a sharing of the sum
 
 ## Notes
 
@@ -102,6 +104,16 @@ noncomputable def share (params : Params F Party)
     (coeffs : Randomness params) (secretValue : F) (i : Party) : F :=
   (Polynomial.sharingPolynomial secretValue
     (Polynomial.tailPolynomial params.threshold coeffs)).eval (params.point i)
+
+/-- Shamir sharing is linear: adding two sharings, secrets and tail coefficients
+alike, gives a sharing of the sum of the secrets. -/
+theorem share_add (params : Params F Party) (coeffs₁ coeffs₂ : Randomness params)
+    (secret₁ secret₂ : F) (i : Party) :
+    share params (coeffs₁ + coeffs₂) (secret₁ + secret₂) i =
+      share params coeffs₁ secret₁ i + share params coeffs₂ secret₂ i := by
+  simp only [share, Polynomial.tailPolynomial_add, Polynomial.sharingPolynomial_eval,
+    _root_.Polynomial.eval_add]
+  ring
 
 /-- Reconstruct the secret from one coalition's Shamir shares. -/
 noncomputable def reconstruct (params : Params F Party)

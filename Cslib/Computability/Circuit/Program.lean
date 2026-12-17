@@ -20,7 +20,8 @@ This file defines
 
 * lines, their evaluation and depth, and `Line.mapWires` together with the
   transport lemmas `Line.eval_mapWires` and `Line.eval_mapRenaming`;
-* programs, their evaluation `Program.eval`, the input-and-gate valuation
+* programs, their table of gate values `Program.evalVector`, the gate valuation
+  `Program.eval`, the input-and-gate valuation
   `Program.trace`, gate depths, and the bounded-fan-in predicate
   `Program.FanInAtMost`;
 * folds over program lines in execution order (`Program.foldl`) and reverse
@@ -308,16 +309,27 @@ theorem Line.map_eval
   simp only [Function.comp_apply]
   cases line.wires k <;> rfl
 
-/-- Evaluate every gate in a program, in program order. -/
-def Program.eval {gateCount : Nat}
+/-- Evaluate every gate in a program into a vector in a single pass. -/
+def Program.evalVector {gateCount : Nat}
+    (p : Program σ inputCount gateCount)
+    (i : Interpretation σ U)
+    (x : Fin inputCount → U) : Vector U gateCount :=
+  match p with
+  | .empty => #v[]
+  | .gate p line =>
+      let prior := p.evalVector i x
+      prior.push (line.eval i x fun k => prior[k])
+
+/-- The value of each gate. Bind `p.eval i x` once when reading several gates.
+The first lookup computes the table, and later lookups through that valuation reuse it.
+`macro_inline` lets a partially applied call allocate the shared thunk before receiving
+the gate index. -/
+@[macro_inline] def Program.eval {gateCount : Nat}
     (p : Program σ inputCount gateCount)
     (i : Interpretation σ U)
     (x : Fin inputCount → U) : Fin gateCount → U :=
-  match p with
-  | .empty => Fin.elim0
-  | .gate p line =>
-      let prior := p.eval i x
-      Fin.lastCases (line.eval i x prior) prior
+  let values := Thunk.mk fun _ => p.evalVector i x
+  fun j => values.get[j]
 
 @[simp] theorem Program.eval_gate_last
     (program : Program σ inputCount gateCount)
@@ -326,7 +338,7 @@ def Program.eval {gateCount : Nat}
     (input : Fin inputCount → U) :
     (program.gate line).eval interpretation input (Fin.last gateCount) =
       line.eval interpretation input (program.eval interpretation input) := by
-  simp [Program.eval]
+  simp [Program.eval, Thunk.get, Program.evalVector]
 
 @[simp] theorem Program.eval_gate_castSucc
     (program : Program σ inputCount gateCount)
@@ -336,7 +348,7 @@ def Program.eval {gateCount : Nat}
     (gate : Fin gateCount) :
     (program.gate line).eval interpretation input gate.castSucc =
       program.eval interpretation input gate := by
-  simp [Program.eval]
+  simp [Program.eval, Thunk.get, Program.evalVector]
 
 /-- Evaluating a program with relabeled inputs precomposes its input valuation. -/
 @[simp] theorem Program.eval_mapInputs {inputCount' : ℕ}
@@ -346,24 +358,32 @@ def Program.eval {gateCount : Nat}
   induction program with
   | empty => rfl
   | gate p line ih =>
-    simp only [Program.mapInputs_gate, Program.eval, ih, Line.eval_mapInputs]
+    funext k
+    cases k using Fin.lastCases <;> simp [ih]
+
+/-- Looking up a gate in the table gives its value under `Program.eval`. -/
+@[simp] theorem Program.evalVector_getElem
+    (p : Program σ inputCount gateCount) (i : Interpretation σ U) (x : Fin inputCount → U)
+    (j : Fin gateCount) : (p.evalVector i x)[j.val] = p.eval i x j := rfl
+
+/-- Add each operation's cost to the greatest depth of its arguments.
+A nullary gate has depth equal to its own cost. -/
+def depthInterpretation (cost : σ.Op → Nat) : Interpretation σ Nat :=
+  fun op depths => Fin.foldl (σ.Arity op) (fun depth k => max depth (depths k)) 0 + cost op
 
 /-- The depth of every gate in a program. Inputs have implicit depth zero. -/
-def Program.depths {gateCount : Nat} (p : Program σ inputCount gateCount) : Fin gateCount → Nat :=
-  match p with
-  | .empty => Fin.elim0
-  | .gate p line =>
-      let prior := p.depths
-      let wireDepths := Wire.elim (fun _ => 0) prior
-      Fin.lastCases (line.depth wireDepths) prior
+@[macro_inline] def Program.depths (p : Program σ inputCount gateCount) : Fin gateCount → Nat :=
+  p.eval (depthInterpretation fun _ => 1) (fun _ => 0)
 
 /-- The depth of every input or gate wire in a program. -/
-def Program.wireDepths (p : Program σ inputCount gateCount) : Wire inputCount gateCount → Nat :=
+@[macro_inline] def Program.wireDepths (p : Program σ inputCount gateCount) :
+    Wire inputCount gateCount → Nat :=
   Wire.elim (fun _ => 0) p.depths
 
 /-- The maximum depth of any gate in a program. -/
 def Program.depth (p : Program σ inputCount gateCount) : Nat :=
-  Fin.foldl gateCount (fun depth k => max depth (p.depths k)) 0
+  let depths := p.depths
+  Fin.foldl gateCount (fun depth k => max depth (depths k)) 0
 
 /-- Evaluating a program commutes with a homomorphism. -/
 theorem Program.map_eval
@@ -377,10 +397,10 @@ theorem Program.map_eval
   | empty => exact Subsingleton.elim _ _
   | gate q line ih =>
     funext k
-    cases k using Fin.lastCases <;> simp [Program.eval, ← ih, Line.map_eval]
+    cases k using Fin.lastCases <;> simp [← ih, Line.map_eval]
 
 /-- The value of every input and gate wire. -/
-def Program.trace
+@[macro_inline] def Program.trace
     (p : Program σ inputCount gateCount)
     (i : Interpretation σ U)
     (x : Fin inputCount → U) : Wire inputCount gateCount → U :=

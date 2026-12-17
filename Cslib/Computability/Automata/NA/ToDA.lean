@@ -26,7 +26,7 @@ section SubsetConstruction
 /-- Converts an `NA` into a `DA` using the subset construction. -/
 @[scoped grind =]
 def toDA (a : NA State Symbol) : DA (Set State) Symbol :=
-  { a.toFLTS with start := a.start }
+  { a.toSubsetFLTS with start := a.start }
 
 namespace FinAcc
 

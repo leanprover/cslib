@@ -41,6 +41,8 @@ import CslibTests.PRG
 import CslibTests.Query
 import CslibTests.QueryComplexity
 import CslibTests.Reduction
+import CslibTests.Shamir
 import CslibTests.StatefulProcesses
 import CslibTests.SyncTrace
 import CslibTests.Synthesis
+import CslibTests.TwoWayDA

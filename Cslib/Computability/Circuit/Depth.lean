@@ -50,8 +50,8 @@ theorem Line.depth_pos (line : Line σ n g) (depths : Wire n g → Nat) :
     0 < line.depth depths := Nat.zero_lt_succ _
 
 @[simp] theorem Program.depths_gate_last (p : Program σ n g) (line : Line σ n g) :
-    (p.gate line).depths (Fin.last g) = line.depth p.wireDepths := by
-  simp [Program.depths, Program.wireDepths]
+    (p.gate line).depths (Fin.last g) = line.depth p.wireDepths :=
+  p.eval_gate_last line (depthInterpretation fun _ => 1) (fun _ => 0)
 
 @[simp] theorem Program.depths_gate_castSucc (p : Program σ n g) (line : Line σ n g)
     (j : Fin g) : (p.gate line).depths j.castSucc = p.depths j := by

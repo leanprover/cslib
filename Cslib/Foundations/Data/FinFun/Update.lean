@@ -6,9 +6,8 @@ Authors: Fabrizio Montesi
 
 module
 
-public import Cslib.Foundations.Data.FinFun.Basic
 public import Cslib.Foundations.Data.DecidableEqZero
-public import Mathlib.Data.Finset.SDiff
+public import Cslib.Foundations.Data.FinFun.Basic
 
 /-! # Update for finite functions
 
