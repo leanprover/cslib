@@ -128,30 +128,10 @@ theorem reconstruct_share_eq_secret (params : Params F Party)
     (coeffs : Randomness params) (secretValue : F) {s : Finset Party}
     (hs : authorized params s) :
     reconstruct params s (fun i => share params coeffs secretValue i) = secretValue := by
-  have hdeg₀ :
-      (Polynomial.sharingPolynomial secretValue
-          (Polynomial.tailPolynomial params.threshold coeffs)).degree <
-        (params.threshold + 1 : WithBot ℕ) :=
-    Polynomial.degree_sharingPolynomial_tailPolynomial_lt_succ
-      secretValue params.threshold coeffs
-  have hdeg :
-      (Polynomial.sharingPolynomial secretValue
-          (Polynomial.tailPolynomial params.threshold coeffs)).degree <
-        Fintype.card s := by
-    simp [(lt_of_lt_of_le hdeg₀ (by exact_mod_cast hs) :
-      (Polynomial.sharingPolynomial secretValue
-        (Polynomial.tailPolynomial params.threshold coeffs)).degree <
-          s.card)]
-  have hx : Function.Injective (fun i : s => params.point i) := by
-    intro i j hij
-    exact Subtype.ext (params.point_injective hij)
-  simpa [share, reconstruct] using
-    Polynomial.reconstruct_sharingPolynomial_eq_secret
-      (x := fun i : s => params.point i)
-      (secretValue := secretValue)
-      (tail := Polynomial.tailPolynomial params.threshold coeffs)
-      hx
-      hdeg
+  apply Polynomial.reconstruct_sharingPolynomial_eq_secret
+    (params.point_injective.comp Subtype.val_injective)
+  refine (Polynomial.degree_sharingPolynomial_tailPolynomial_lt_succ _ _ coeffs).trans_le ?_
+  simpa using (Nat.cast_le (α := WithBot ℕ)).2 hs
 
 /-- A sampler on Shamir tail coefficients is privacy-compatible when its
 distribution is invariant under translation by any coefficient vector. This is
