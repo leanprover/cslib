@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.Transducers.Transducer
-import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fintype.Order
 
 /-!

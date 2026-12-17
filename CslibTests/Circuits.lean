@@ -174,4 +174,60 @@ example {σ : Signature} {n g : Nat} (line : Line σ n g) (h : σ.Arity line.op 
     exact (Fin.cast h j).elim0
   · exact line.depth_pos depths
 
+/-! ### Compiled evaluation of shared gates -/
+
+private inductive AddOp where
+  | add
+
+private abbrev addSignature : Signature where
+  Op := AddOp
+  Arity := fun _ => 2
+
+private def addInterpretation : Interpretation addSignature Nat
+  | .add, input => input 0 + input 1
+
+/-- Fibonacci DAG program: gate `0` adds inputs `0` and `1`, gate `1` adds input `1` and gate `0`,
+and gate `k + 2` adds gates `k` and `k + 1`. Every earlier gate is shared by two later gates. -/
+private def fibProgram : (n : Nat) → Program addSignature 2 (n + 2)
+  | 0 =>
+      let l0 : Line addSignature 2 0 :=
+        ⟨.add, Fin.cases (.input 0) fun _ => .input 1⟩
+      let l1 : Line addSignature 2 1 :=
+        ⟨.add, Fin.cases (.input 1) fun _ => .gate 0⟩
+      .gate (.gate .empty l0) l1
+  | n + 1 =>
+      let prev := fibProgram n
+      let lk : Line addSignature 2 (n + 2) :=
+        ⟨.add, Fin.cases (.gate ⟨n, by omega⟩) fun _ => .gate ⟨n + 1, by omega⟩⟩
+      .gate prev lk
+
+/-- info: (165580141, 40, 40) -/
+#guard_msgs in
+#eval
+  let p := fibProgram 38
+  let last : Fin 40 := ⟨39, by omega⟩
+  (p.eval addInterpretation (Fin.cases 0 fun _ => 1) last, p.depths last, p.depth)
+
+private def readTracedOutputs (c : Circuit addSignature 2 4) : List Nat :=
+  let tracedAdd : Interpretation addSignature Nat := fun op args =>
+    dbgTrace "add" fun _ => addInterpretation op args
+  List.ofFn (c.eval tracedAdd (Fin.cases 0 fun _ => 1))
+
+-- Four outputs read the same gate. Each gate is evaluated once.
+/--
+info: add
+add
+add
+add
+---
+info: [5, 5, 5, 5]
+-/
+#guard_msgs in
+#eval readTracedOutputs ⟨fibProgram 2, fun _ => .gate 3⟩
+
+-- Direct inputs can be read without forcing any gates.
+/-- info: [1, 1, 1, 1] -/
+#guard_msgs in
+#eval readTracedOutputs ⟨fibProgram 2, fun _ => .input 1⟩
+
 end CslibTests.Circuits
