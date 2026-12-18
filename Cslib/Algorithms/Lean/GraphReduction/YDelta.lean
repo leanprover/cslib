@@ -192,8 +192,8 @@ theorem single_reducible (a : V) :
   let G1 := completeGraph [a] (by simp)
   have hN : G1.HasExactNeighbors a [] := by
     intro u
-    simp [G1, completeGraph]
-    intro hne heq
+    simp only [G1, completeGraph, List.mem_singleton, List.not_mem_nil, iff_false, not_and]
+    intro hne _ heq
     exact hne heq.symm
   have hstep : YDeltaStep G1 (G1.deleteVertex a) :=
     YDeltaStep.isolated G1 a (by simp [G1, completeGraph]) hN
@@ -202,12 +202,13 @@ theorem single_reducible (a : V) :
     have hverts : (G1.deleteVertex a).verts = [] := by simp [G1, deleteVertex, completeGraph]
     have hadj : (G1.deleteVertex a).adj = empty.adj := by
       funext x y
-      simp [G1, deleteVertex, completeGraph, empty]
+      apply propext
+      simp only [G1, deleteVertex, completeGraph, empty, List.mem_singleton, iff_false, not_and]
       intro hxa _ _ hx _
       exact hxa hx
     rw [h] at hverts hadj
     cases hverts
-    simp [empty] at hadj ⊢
+    dsimp only [empty] at hadj ⊢
     cases hadj
     rfl
   rw [heq] at hstep
