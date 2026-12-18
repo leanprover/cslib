@@ -52,4 +52,15 @@ example :
   -- tails 5 + 4 = 2 and secrets 3 + 2 = 5 modulo 7: both sides agree by computation
   congr 1
 
+-- Parties 0 and 1 together reconstruct the secret 3.
+example :
+    Shamir.reconstruct fourParties {0, 1}
+        (fun i => Shamir.share fourParties (fun _ => 5) (3 : ZMod 7) i) = 3 :=
+  Shamir.reconstruct_share_eq_secret _ _ _ (by unfold Shamir.authorized; decide)
+
+-- Party 0 alone is not authorized: with threshold 1 it takes two parties.
+example : ¬ Shamir.authorized fourParties {0} := by
+  unfold Shamir.authorized
+  decide
+
 end CslibTests.Shamir

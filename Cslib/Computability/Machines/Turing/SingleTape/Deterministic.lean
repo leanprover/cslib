@@ -187,7 +187,8 @@ lemma Cfg.spaceUsed_step {tm : SingleTapeTM Symbol} (cfg cfg' : tm.Cfg)
       simp [Cfg.spaceUsed, BiTape.optionMove];
       split
       · simp
-      · lia
+      · #adaptation_note /-- See lean4#16668 -/
+        lia -filterFacts
     | some d => simpa [Cfg.spaceUsed, BiTape.optionMove, BiTape.spaceUsed_write, hM] using
         BiTape.spaceUsed_move (tape.write wr) d
 
