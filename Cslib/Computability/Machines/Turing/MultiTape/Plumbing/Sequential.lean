@@ -46,6 +46,35 @@ noncomputable abbrev seq (tm₀ : MultiTapeTM k Symbol State₀) (tm₁ : MultiT
 
 variable {tm₀ : MultiTapeTM k Symbol State₀} {tm₁ : MultiTapeTM k Symbol State₁}
 
+/-- Join two runs in a common machine. The first simulation hands control to the second
+at its first halt. Both simulations preserve work head positions. -/
+theorem exists_runPath_map_smash {State : Type*} {tm : MultiTapeTM k Symbol State}
+    (f : (tm₀.runningStepRel input).Hom (tm.stepRel input))
+    (g : (tm₁.stepRel input).Hom (tm.stepRel input))
+    (hf : ∀ c, (f c).workTapePos = c.workTapePos)
+    (hg : ∀ c, (g c).workTapePos = c.workTapePos)
+    {p₀ : tm₀.RunPath input} {p₁ : tm₁.RunPath input}
+    (h₀ : p₀.last.Halted) (hjoin : f p₀.last = g p₁.head) :
+    ∃ p : tm.RunPath input, p.head = f p₀.head ∧ p.last = g p₁.last ∧
+      p.length ≤ p₀.length + p₁.length ∧ p.space ≤ p₀.space + p₁.space ∧
+      ∀ i, p.visitedByTapeHead i ⊆ p₀.visitedByTapeHead i ∪ p₁.visitedByTapeHead i := by
+  obtain ⟨q₀, hh₀, hl₀, hlen₀, hmem₀⟩ := p₀.exists_running h₀
+  have join : (q₀.map f).last = (p₁.map g).head := by simp [hl₀, hjoin]
+  let p : tm.RunPath input := (q₀.map f).smash (p₁.map g) join
+  have hv : ∀ i, p.visitedByTapeHead i ⊆ p₀.visitedByTapeHead i ∪ p₁.visitedByTapeHead i := by
+    intro i z hz
+    obtain ⟨c, hc, rfl⟩ := p.mem_visitedByTapeHead.mp hz
+    rcases RelSeries.mem_or_mem_of_mem_smash hc with hc | hc <;>
+      obtain ⟨c', hc', rfl⟩ := RelSeries.exists_of_mem_map hc
+    · exact Finset.mem_union_left _
+        (p₀.mem_visitedByTapeHead.mpr ⟨c', hmem₀ c' hc', congrFun (hf c').symm i⟩)
+    · exact Finset.mem_union_right _
+        (p₁.mem_visitedByTapeHead.mpr ⟨c', hc', congrFun (hg c').symm i⟩)
+  exact ⟨p, (RelSeries.head_smash join).trans (congrArg f hh₀),
+    RelSeries.last_smash join, Nat.add_le_add_right hlen₀ _,
+    (Finset.sum_le_sum fun i _ => (Finset.card_le_card (hv i)).trans
+      (Finset.card_union_le _ _)).trans_eq Finset.sum_add_distrib, hv⟩
+
 /-- **Sequential composition of runs.** A run path of `tm₀` to a halted configuration and a run path
 of `tm₁` started where `tm₀` halted combine into a run path of `seq`: the first path up to its first
 halted configuration, followed by the second. Time and space are bounded by the sums of the
@@ -56,21 +85,9 @@ theorem exists_runPath_seq {p₀ : tm₀.RunPath input} (h₀ : p₀.last.Halted
       p.last = p₁.last.mapState (Option.map .inr) ∧ p.length ≤ p₀.length + p₁.length ∧
       p.space ≤ p₀.space + p₁.space ∧
       ∀ i, p.visitedByTapeHead i ⊆ p₀.visitedByTapeHead i ∪ p₁.visitedByTapeHead i := by
-  -- `seq` takes the running steps of `tm₀`, then the steps of `tm₁`
-  obtain ⟨q₀, hh₀, hl₀, hlen₀, hmem₀⟩ := p₀.exists_running h₀
-  let p : (tm₀.seq tm₁).RunPath input :=
-    (q₀.map (combineLeftHom (handOver_some _))).smash (p₁.map combineRightHom)
-    (by simp [hl₀, h₁, Cfg.mapState, Cfg.withState, show p₀.last.state = none from h₀])
-  have hv : ∀ i, p.visitedByTapeHead i ⊆ p₀.visitedByTapeHead i ∪ p₁.visitedByTapeHead i := by
-    intro i z hz
-    obtain ⟨c, hc, rfl⟩ := p.mem_visitedByTapeHead.mp hz
-    rcases RelSeries.mem_or_mem_of_mem_smash hc with hc | hc <;>
-      obtain ⟨c', hc', rfl⟩ := RelSeries.exists_of_mem_map hc
-    · exact Finset.mem_union_left _ (p₀.mem_visitedByTapeHead.mpr ⟨c', hmem₀ c' hc', rfl⟩)
-    · exact Finset.mem_union_right _ (p₁.mem_visitedByTapeHead.mpr ⟨c', hc', rfl⟩)
-  exact ⟨p, by simp [p, hh₀], by simp [p], by simp [p]; lia,
-    (Finset.sum_le_sum fun i _ => (Finset.card_le_card (hv i)).trans
-      (Finset.card_union_le _ _)).trans_eq Finset.sum_add_distrib, hv⟩
+  refine exists_runPath_map_smash (combineLeftHom (handOver_some _)) combineRightHom
+    (fun _ => rfl) (fun _ => rfl) h₀ (p₁ := p₁) ?_
+  simp [h₁, Cfg.mapState, Cfg.withState, show p₀.last.state = none from h₀]
 
 /-- **Sequential composition of transformations.** If the postcondition of the first
 transformation implies the precondition of the second, the composed machine performs the two

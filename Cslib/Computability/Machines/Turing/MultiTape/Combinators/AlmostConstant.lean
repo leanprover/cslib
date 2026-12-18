@@ -52,16 +52,16 @@ variable {α β : Type*} {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} 
 The empty list has to be added explicitly for the case where `S` is empty: `almostConstTM` uses
 the elements of this set as its states while reading the input, so the set has to contain the
 starting state `[]` even if there is nothing to distinguish. -/
-def encPrefixes (encIn : α ↪ List Bool) (S : Finset α) : Finset (List Bool) :=
+public def encPrefixes (encIn : α ↪ List Bool) (S : Finset α) : Finset (List Bool) :=
   insert [] (S.biUnion fun a => (encIn a).inits.toFinset)
 
-lemma mem_encPrefixes {p : List Bool} {a : α} (ha : a ∈ S) (h : p <+: encIn a) :
+public lemma mem_encPrefixes {p : List Bool} {a : α} (ha : a ∈ S) (h : p <+: encIn a) :
     p ∈ encPrefixes encIn S := by
   simp only [encPrefixes, Finset.mem_insert, Finset.mem_biUnion, List.mem_toFinset, List.mem_inits]
   exact Or.inr ⟨a, ha, h⟩
 
 /-- The set of prefixes is closed under taking prefixes. -/
-lemma prefix_mem_encPrefixes {p q : List Bool} (h : p ∈ encPrefixes encIn S) (hq : q <+: p) :
+public lemma prefix_mem_encPrefixes {p q : List Bool} (h : p ∈ encPrefixes encIn S) (hq : q <+: p) :
     q ∈ encPrefixes encIn S := by
   simp only [encPrefixes, Finset.mem_insert, Finset.mem_biUnion, List.mem_toFinset,
     List.mem_inits] at h ⊢
