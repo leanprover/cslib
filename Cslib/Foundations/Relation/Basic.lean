@@ -34,19 +34,16 @@ namespace Relation
 open Function
 
 /-- A pair of subrelations lifts to transitivity on the relation. -/
-@[implicit_reducible]
-def transLeftRight (s s' r : α → α → Prop) [IsTrans α r] (h : s ≤ r) (h' : s' ≤ r) :
+theorem transLeftRight (s s' r : α → α → Prop) [IsTrans α r] (h : s ≤ r) (h' : s' ≤ r) :
     Trans s s' r where
   trans hab hbc := _root_.trans (h _ _ hab) (h' _ _ hbc)
 
 /-- A subrelation lifts to transitivity on the left of the relation. -/
-@[implicit_reducible]
-def transLeft (s r : α → α → Prop) [IsTrans α r] (h : s ≤ r) : Trans s r r where
+theorem transLeft (s r : α → α → Prop) [IsTrans α r] (h : s ≤ r) : Trans s r r where
   trans hab hbc := _root_.trans (h _ _ hab) hbc
 
 /-- A subrelation lifts to transitivity on the right of the relation. -/
-@[implicit_reducible]
-def transRight (s r : α → α → Prop) [IsTrans α r] (h : s ≤ r) : Trans r s r where
+theorem transRight (s r : α → α → Prop) [IsTrans α r] (h : s ≤ r) : Trans r s r where
   trans hab hbc := _root_.trans hab (h _ _ hbc)
 
 @[scoped grind .]
