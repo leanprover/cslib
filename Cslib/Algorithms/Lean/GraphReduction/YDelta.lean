@@ -186,7 +186,7 @@ def completeGraph (vs : List V) (hnd : vs.Nodup) : ActiveGraph V where
   loopless _ := fun ⟨hne, _, _⟩ => hne rfl
   supported := fun ⟨_, hx, hy⟩ => ⟨hx, hy⟩
 
-/-- Every single-vertex graph ($K_1$) is Y-Δ-Y-reducible in 1 step. -/
+/-- Every single-vertex graph (K₁) is Y-Δ-Y-reducible in 1 step. -/
 theorem single_reducible (a : V) :
     IsYDeltaReducible (completeGraph [a] (by simp)) := by
   let G1 := completeGraph [a] (by simp)
