@@ -8,7 +8,7 @@ module
 
 public import Cslib.Computability.Automata.DA.Basic
 public import Cslib.Computability.Automata.NA.Basic
-public import Cslib.Computability.Automata.NA.SafraConstruction.LowerBoundedTree
+public import Cslib.Computability.Automata.NA.SafraConstruction.Tree
 public import Cslib.Foundations.Semantics.LTS.SetImage
 
 /-! # Specification of the Safra construction

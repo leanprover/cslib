@@ -8,15 +8,20 @@ module
 
 public import Cslib.Computability.Automata.NA.SafraConstruction.DeepLeft
 public import Mathlib.Data.Nat.Nth
+public import Mathlib.Data.Set.Card
 public import Mathlib.SetTheory.Descriptive.Tree
+
+import Mathlib.Data.Set.Finite.List
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-! # Additional results about trees in the sense of descriptive set theory
 
 A key insight of [Schewe2009] is that representing trees as prefix-closed sets of lists
 is a good way to reason about Safra trees, which are the key data structure in the Safra
 construction [Safra1988]. This file makes some definitions and proves some theorems about
-trees in this representation.  In particular, it develops an extensive theory of packing
-trees over `ℕ` to make the kids of each node an initial segment of `ℕ`.
+trees in this representation.  In particular, it develops (1) an extensive theory of packing
+trees over `ℕ` to make the kids of each node an initial segment of `ℕ` and (2) prove that
+there are only finitely many lower trees over `ℕ` whose sizes are bounded.
 -/
 
 @[expose] public section
@@ -26,6 +31,8 @@ namespace Descriptive.Tree
 open List
 
 variable {α : Type*}
+
+/-! ## Tree in general. -/
 
 /-- A tree is finite iff it contains finitely many paths. -/
 abbrev Finite (T : tree α) : Prop :=
@@ -279,5 +286,76 @@ theorem packPath_leaves (T : tree ℕ) (h : x ∈ leaves T) :
   exact Set.notMem_empty b <| h.right ▸ hz
 
 end PackPath
+
+end Descriptive.Tree
+
+namespace List
+
+/-! ## Bounded lists over `ℕ`. -/
+
+/-- `boundedLists n b` is the set of lists of length `< n` whose entries are `< b`. -/
+def boundedLists (n b : ℕ) : Set (List ℕ) :=
+  {x | x.length < n ∧ ∀ i ∈ x, i < b}
+
+/-- `boundedLists n b` is finite. -/
+theorem boundedLists_finite (n b : ℕ) : (boundedLists n b).Finite := by
+  refine ((List.finite_length_lt (Fin b) n).image (List.map Fin.val)).subset ?_
+  rintro x ⟨hlen, hlt⟩
+  exact ⟨x.pmap Fin.mk hlt, by simpa using hlen, by simp [map_pmap]⟩
+
+/-- A finite set of naturals cannot contain all numbers up to its cardinality. -/
+lemma not_forall_le_ncard_mem (s : Set ℕ) (hf : s.Finite) :
+    ¬ ∀ j ≤ s.ncard, j ∈ s := by
+  intro h
+  have := Set.ncard_le_ncard (s := ↑(Finset.range (s.ncard + 1)))
+    (fun j hj ↦ h j (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))) hf
+  rw [Set.ncard_coe_finset, Finset.card_range] at this
+  lia
+
+end List
+
+namespace Descriptive.Tree
+
+/-! ## Lower bounded trees over `ℕ`. -/
+
+open List
+
+/-- `IsLowerBounded T b` means that `T` is a finite lower tree whose size is `< b`. -/
+structure IsLowerBounded (T : tree ℕ) (b : ℕ) where
+  isLower : IsLower T
+  finite : Finite T
+  bounded : T.val.ncard < b
+
+variable {T : tree ℕ} {b : ℕ}
+
+/-- If `IsLowerBounded T b`, then the length of every path in `T` is `< b` and
+every element in that path is `< b`. -/
+theorem IsLowerBounded.mem_boundedLists (hb : IsLowerBounded T b)
+    {x : List ℕ} (hx : x ∈ T) : x ∈ boundedLists b b := by
+  refine ⟨?_, fun i hi ↦ ?_⟩
+  · have hL : ((range (x.length + 1)).map (x.take ·)).Nodup := by
+      refine Nodup.map_on (fun i hi j hj hij ↦ ?_) nodup_range
+      lia [length_take, List.mem_range]
+    have := Nodup.length_le_ncard hL hb.finite (by
+      simp only [mem_map]
+      rintro _ ⟨i, -, rfl⟩
+      exact mem_of_prefix (take_prefix i x) hx)
+    simp only [length_map, length_range] at this
+    exact (Nat.lt_of_succ_le this).trans hb.bounded
+  · obtain ⟨y, z, rfl⟩ := append_of_mem hi
+    have hyi : y ++ [i] ∈ T := mem_of_prefix ⟨z, by simp⟩ hx
+    have hL : ((range (i + 1)).map (y ++ [·])).Nodup :=
+      nodup_range.map fun j k hjk ↦ by simpa using hjk
+    have := Nodup.length_le_ncard hL hb.finite (by
+      simp only [mem_map, List.mem_range]
+      rintro _ ⟨j, hj, rfl⟩
+      exact hb.isLower.concat_mem_of_le hyi (by lia))
+    simp only [length_map, length_range] at this
+    exact (Nat.lt_of_succ_le this).trans hb.bounded
+
+/-- If `IsLowerBounded T b`, then every path in `T` is in `boundedLists b b`. -/
+theorem IsLowerBounded.subset_boundedLists (hb : IsLowerBounded T b) :
+    (T : Set (List ℕ)) ⊆ boundedLists b b :=
+  fun _ hx ↦ hb.mem_boundedLists hx
 
 end Descriptive.Tree
