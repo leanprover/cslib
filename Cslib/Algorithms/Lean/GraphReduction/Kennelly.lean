@@ -35,7 +35,7 @@ set_option autoImplicit false
 
 namespace Cslib.Algorithms.Lean.GraphReduction.Kennelly
 
-variable {K : Type u} [Lean.Grind.Field K]
+variable {K : Type*} [Lean.Grind.Field K]
 
 /-- Parallel reduction preserves Dirichlet energy identically. -/
 theorem parallel_energy_eq (g₁ g₂ x y : K) :

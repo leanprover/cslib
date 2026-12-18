@@ -43,11 +43,12 @@ example (G : DecActiveGraph ℕ) :
     ∀ v ∈ ⟪G.spReduce⟫.verts, 3 ≤ (⟪G.spReduce⟫.neighbors v).length :=
   G.spReduce_irreducible
 
--- Compile-time check exercising Kennelly's Y → Δ theorem over `ℚ`.
-example (x y z : ℚ) :
-    let u := Kennelly.wyeEquilibrium (1 : ℚ) 2 3 x y z
-    1 * (x - u) * (x - u) + 2 * (y - u) * (y - u) + 3 * (z - u) * (z - u) =
-      (1 * 2 / (1 + 2 + 3)) * (x - y) * (x - y) +
-      (2 * 3 / (1 + 2 + 3)) * (y - z) * (y - z) +
-      (3 * 1 / (1 + 2 + 3)) * (z - x) * (z - x) :=
-  Kennelly.kennelly_y_delta_energy_eq (by decide) x y z
+-- Compile-time check exercising Kennelly's Y → Δ theorem over any field.
+example {K : Type*} [Lean.Grind.Field K] {gₐ g_b g_c : K} (hS : gₐ + g_b + g_c ≠ 0) (x y z : K) :
+    let u := Kennelly.wyeEquilibrium gₐ g_b g_c x y z
+    let S := gₐ + g_b + g_c
+    gₐ * (x - u) * (x - u) + g_b * (y - u) * (y - u) + g_c * (z - u) * (z - u) =
+      (gₐ * g_b / S) * (x - y) * (x - y) +
+      (g_b * g_c / S) * (y - z) * (y - z) +
+      (g_c * gₐ / S) * (z - x) * (z - x) :=
+  Kennelly.kennelly_y_delta_energy_eq hS x y z

@@ -40,7 +40,7 @@ open Cslib.Algorithms.Lean.TimeM
 open Cslib.Algorithms.Lean.GraphReduction.ActiveGraph
 
 /-- Decidable finite active graph representation for executable reduction algorithms. -/
-structure DecActiveGraph (V : Type u) [DecidableEq V] extends ActiveGraph V where
+structure DecActiveGraph (V : Type*) [DecidableEq V] extends ActiveGraph V where
   /-- Decidable adjacency relation. -/
   decAdj : ∀ u v, Decidable (adj u v)
 
@@ -48,7 +48,7 @@ attribute [instance] DecActiveGraph.decAdj
 
 namespace DecActiveGraph
 
-variable {V : Type u} [DecidableEq V]
+variable {V : Type*} [DecidableEq V]
 
 /-- The duplicate-free list of active neighbors of `v` in `G`. -/
 def neighbors (G : DecActiveGraph V) (v : V) : List V :=

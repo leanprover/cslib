@@ -30,7 +30,7 @@ set_option autoImplicit false
 namespace Cslib.Algorithms.Lean.GraphReduction
 
 /-- Reflexive-transitive closure of a binary relation. -/
-inductive ReflTransGen {α : Type u} (R : α → α → Prop) : α → α → Prop where
+inductive ReflTransGen {α : Type*} (R : α → α → Prop) : α → α → Prop where
   /-- Reflexivity: every element reaches itself in zero steps. -/
   | refl {a : α} : ReflTransGen R a a
   /-- Step: prepend a single `R`-step to a path. -/
@@ -39,12 +39,12 @@ inductive ReflTransGen {α : Type u} (R : α → α → Prop) : α → α → Pr
 namespace ReflTransGen
 
 /-- A single `R`-step induces a 1-step path in `ReflTransGen R`. -/
-theorem single {α : Type u} {R : α → α → Prop} {a b : α} (h : R a b) :
+theorem single {α : Type*} {R : α → α → Prop} {a b : α} (h : R a b) :
     ReflTransGen R a b :=
   .head h .refl
 
 /-- Transitivity of `ReflTransGen`. -/
-theorem trans {α : Type u} {R : α → α → Prop} {a b c : α}
+theorem trans {α : Type*} {R : α → α → Prop} {a b c : α}
     (h1 : ReflTransGen R a b) (h2 : ReflTransGen R b c) : ReflTransGen R a c := by
   induction h1 with
   | refl => exact h2
@@ -53,7 +53,7 @@ theorem trans {α : Type u} {R : α → α → Prop} {a b c : α}
 end ReflTransGen
 
 /-- A finite simple graph supported on a duplicate-free list of active vertices `verts`. -/
-structure ActiveGraph (V : Type u) where
+structure ActiveGraph (V : Type*) where
   /-- Active vertices currently in the graph. -/
   verts : List V
   /-- Active vertex list has no duplicates. -/
@@ -69,7 +69,7 @@ structure ActiveGraph (V : Type u) where
 
 namespace ActiveGraph
 
-variable {V : Type u} [DecidableEq V]
+variable {V : Type*} [DecidableEq V]
 
 /-- The empty active graph with zero vertices and no edges. -/
 def empty : ActiveGraph V where
