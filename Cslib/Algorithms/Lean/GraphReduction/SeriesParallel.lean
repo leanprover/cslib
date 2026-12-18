@@ -49,7 +49,7 @@ attribute [instance] DecActiveGraph.decAdj
 
 namespace DecActiveGraph
 
-variable {V : Type*} [DecidableEq V]
+variable {V : Type*}
 
 /-- The duplicate-free list of active neighbors of `v` in `G`. -/
 def neighbors (G : DecActiveGraph V) (v : V) : List V :=
@@ -72,6 +72,8 @@ theorem nodup_neighbors (G : DecActiveGraph V) (v : V) :
 theorem hasExactNeighbors_neighbors (G : DecActiveGraph V) (v : V) :
     G.toActiveGraph.HasExactNeighbors v (G.neighbors v) :=
   fun u => (G.mem_neighbors_iff v u).symm
+
+variable [DecidableEq V]
 
 /-- Decidable wrapper for `ActiveGraph.deleteVertex`. -/
 def delVertex (G : DecActiveGraph V) (v : V) : DecActiveGraph V where
