@@ -9,6 +9,7 @@ module
 public import Cslib.Init
 public import Cslib.Algorithms.Lean.GraphReduction.YDelta
 public import Cslib.Algorithms.Lean.TimeM
+public import Mathlib.Algebra.Group.Nat.Defs
 
 /-!
 # Verified Executable Series-Parallel Reducer using `TimeM`
@@ -40,7 +41,7 @@ open Cslib.Algorithms.Lean.TimeM
 open Cslib.Algorithms.Lean.GraphReduction.ActiveGraph
 
 /-- Decidable finite active graph representation for executable reduction algorithms. -/
-structure DecActiveGraph (V : Type*) [DecidableEq V] extends ActiveGraph V where
+structure DecActiveGraph (V : Type*) extends ActiveGraph V where
   /-- Decidable adjacency relation. -/
   decAdj : ∀ u v, Decidable (adj u v)
 
@@ -76,7 +77,7 @@ theorem hasExactNeighbors_neighbors (G : DecActiveGraph V) (v : V) :
 def delVertex (G : DecActiveGraph V) (v : V) : DecActiveGraph V where
   toActiveGraph := G.toActiveGraph.deleteVertex v
   decAdj _ _ := by
-    dsimp [ActiveGraph.deleteVertex]
+    dsimp only [ActiveGraph.deleteVertex]
     infer_instance
 
 /-- Decidable wrapper for `ActiveGraph.deleteVertexAndConnect`. -/
@@ -84,7 +85,7 @@ def delVertexConnect (G : DecActiveGraph V) (v : V) (S : List V)
     (hS : ∀ u ∈ S, u ∈ G.verts.erase v) : DecActiveGraph V where
   toActiveGraph := G.toActiveGraph.deleteVertexAndConnect v S hS
   decAdj _ _ := by
-    dsimp [ActiveGraph.deleteVertexAndConnect]
+    dsimp only [ActiveGraph.deleteVertexAndConnect]
     infer_instance
 
 /-- Attempt to reduce a specific vertex `v ∈ G.verts` if its degree is `≤ 2`. -/
@@ -138,7 +139,7 @@ def spStepAux (G : DecActiveGraph V) :
       YDeltaStep G.toActiveGraph G'.toActiveGraph ∧ G'.verts.length < G.verts.length }
   | [], _ => none
   | v :: rest, hsub =>
-    match G.tryReduceVertex v (hsub v (List.mem_cons_self ..)) with
+    match G.tryReduceVertex v (hsub v (by simp)) with
     | some res => some res
     | none => G.spStepAux rest (fun u hu => hsub u (List.mem_cons_of_mem v hu))
 
@@ -150,7 +151,7 @@ theorem spStepAux_none_imp (G : DecActiveGraph V) (vs : List V) (hsub : ∀ v �
   | nil => intro _ h; cases h
   | cons v rest ih =>
     unfold spStepAux at hnone
-    cases htry : G.tryReduceVertex v (hsub v (List.mem_cons_self ..)) with
+    cases htry : G.tryReduceVertex v (hsub v (by simp)) with
     | some _ =>
       rw [htry] at hnone
       cases hnone
