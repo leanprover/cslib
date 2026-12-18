@@ -73,7 +73,9 @@ Proof golfing and automation are welcome, provided that proofs remain reasonably
 In particular:
 
 - Keep the logical progression of a proof visible. For example, prefer explicit rewrites and applications when they make the argument easier to understand.
-- Avoid using `simp` in the middle of proofs, unless it is in the `simp only` form.
+- Follow the non-terminal `simp` [guidelines](https://mathlib.org/contribute/style.html#squeezing-simp-calls) from Mathlib. `simp` calls that close a
+  proof or are part of a series of flexible tactics (`grind`, `ring`, etc.) closing a proof do not need to be squeezed, while other usages in the middle of proofs
+  should be `simp only`.
 - Avoid large terminal `simpa` calls that hide substantial reasoning. A sequence of rewrites and applications is often preferable.
 
 Use automation where it eliminates routine reasoning without obscuring the essential argument.

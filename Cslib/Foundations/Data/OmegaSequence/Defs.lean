@@ -7,8 +7,6 @@ Authors: Ching-Tsun Chou, Fabrizio Montesi
 module
 
 public import Cslib.Init
-public import Mathlib.Basic.FunLike.Basic
-public import Mathlib.Logic.Function.Iterate
 
 /-!
 # Definition of `ωSequence` and functions on infinite sequences
@@ -34,6 +32,8 @@ variable {α : Type u} {β : Type v} {δ : Type w}
 structure ωSequence (α : Type u) where
   /-- The function that defines this infinite sequence. -/
   get : ℕ → α
+
+attribute [scoped grind =] ωSequence.get
 
 set_option linter.tacticAnalysis.verifyGrindOnly false in
 instance : FunLike (ωSequence α) ℕ α where

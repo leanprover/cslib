@@ -6,7 +6,8 @@ Authors: Fabrizio Montesi, Chris Henson
 
 module
 
-public import Cslib.Foundations.Semantics.LTS.Relation
+public import Cslib.Foundations.Semantics.LTS.Relation -- shake: keep
+public import Lean.Exception
 
 /-!
 # Notations about LTS
@@ -60,18 +61,27 @@ elab "create_lts" lt:ident name:ident : command => do
   in the above example.
 -/
 syntax attrKind "lts_transition_notation" ident (str)? : command
+
+#adaptation_note
+/-- Since mathlib4#47252 enabled `doc.verso` in `Mathlib.Util.Notation3`, the delaborator docstring
+quoted by `notation3` is parsed as Verso and triggers `doc.verso.suggestions` warnings in
+non-`module` files. -/
 macro_rules
   | `($kind:attrKind lts_transition_notation $lts $sym) =>
     `(
+      set_option doc.verso.suggestions false in
       @[nolint docBlame]
       $kind:attrKind notation3 t:39 "["μ"]⭢" $sym:str t':39 => (Tr.toRelation $lts μ) t t'
+      set_option doc.verso.suggestions false in
       @[nolint docBlame]
       $kind:attrKind notation3 t:39 "["μs"]↠" $sym:str t':39 => (MTr.toRelation $lts μs) t t'
      )
   | `($kind:attrKind lts_transition_notation $lts) =>
     `(
+      set_option doc.verso.suggestions false in
       @[nolint docBlame]
       $kind:attrKind notation3 t:39 "["μ"]⭢" t':39 => (Tr.toRelation $lts μ) t t'
+      set_option doc.verso.suggestions false in
       @[nolint docBlame]
       $kind:attrKind notation3 t:39 "["μs"]↠" t':39 => (MTr.toRelation $lts μs) t t'
      )
