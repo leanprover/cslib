@@ -109,7 +109,6 @@ theorem kennelly_delta_y_left_inv {gₐ g_b g_c : K}
     let gca := g_c * gₐ / S
     let P := gab * gbc + gbc * gca + gca * gab
     P / gbc = gₐ ∧ P / gca = g_b ∧ P / gab = g_c := by
-  dsimp only
   grind
 
 /-- Kennelly Inversion Theorem (right inverse): Y → Δ after Δ → Y recovers `(gab, gbc, gca)`. -/
@@ -122,7 +121,6 @@ theorem kennelly_y_delta_right_inv {gab gbc gca : K}
     let g_c := P / gab
     let S := gₐ + g_b + g_c
     gₐ * g_b / S = gab ∧ g_b * g_c / S = gbc ∧ g_c * gₐ / S = gca := by
-  dsimp only
   grind
 
 end Cslib.Algorithms.Lean.GraphReduction.Kennelly
