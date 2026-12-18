@@ -20,6 +20,8 @@ signatures and gate arities may differ. A budget may be zero when wiring suffice
 `Program.simulate` constructs the replacement program and wire map from supplied circuits.
 `Program.simulateProgram` and `Program.simulateRenaming` name these two components.
 `Program.trace_simulate` proves that this construction preserves every wire value.
+`Circuit.simulate` lifts this construction to circuits, with size `Circuit.size_simulate` and
+evaluation equality `Circuit.eval_simulate`.
 
 Gate replacement yields equivalent circuits and preserves computation on any support.
 Simulations compose, multiplying uniform gate budgets, and transfer functional completeness
@@ -160,12 +162,32 @@ theorem Program.exists_simulation (p : Program σ n g) (h : J.Simulates I) :
   obtain ⟨k, q, ρ, _, hρ⟩ := p.exists_simulationWithCost cost hcost
   exact ⟨k, q, ρ, hρ⟩
 
+/-- Replace each operation of a circuit by its supplied circuit, preserving the input and output
+interface. The resulting size is `c.program.cost fun op => (impl op).size`. -/
+def Circuit.simulate (c : Circuit σ n m) (impl : ∀ op : σ.Op, Circuit τ (σ.Arity op) 1) :
+    Circuit τ n m :=
+  let sim := c.program.simulate impl
+  ⟨sim.1, sim.2 ∘ c.outputs⟩
+
+/-- The size of `c.simulate impl` is the sum of the sizes of the replacement circuits along
+`c.program`. -/
+@[simp] theorem Circuit.size_simulate (c : Circuit σ n m)
+    (impl : ∀ op : σ.Op, Circuit τ (σ.Arity op) 1) :
+    (c.simulate impl).size = c.program.cost fun op => (impl op).size := rfl
+
+/-- Replacing each operation of a circuit by a circuit computing it preserves evaluation. -/
+theorem Circuit.eval_simulate (c : Circuit σ n m)
+    (impl : ∀ op : σ.Op, Circuit τ (σ.Arity op) 1)
+    (h : ∀ op, (impl op).Computes J (single (I op))) (x : Fin n → U) :
+    (c.simulate impl).eval J x = c.eval I x :=
+  congrArg (· ∘ c.outputs) (c.program.trace_simulate impl h x)
+
 /-- The total replacement cost bounds the size of an equivalent circuit. -/
 theorem Circuit.exists_simulationWithCost (c : Circuit σ n m) (cost : σ.Op → ℕ)
     (h : J.SimulatesWithCost I cost) :
     ∃ d : Circuit τ n m, d.eval J = c.eval I ∧ d.size ≤ c.program.cost cost := by
-  obtain ⟨k, q, ρ, hcost, hρ⟩ := c.program.exists_simulationWithCost cost h
-  exact ⟨⟨q, ρ ∘ c.outputs⟩, funext fun x => congrArg (· ∘ c.outputs) (hρ x), hcost⟩
+  choose impl himpl hsize using h
+  exact ⟨c.simulate impl, funext (c.eval_simulate impl himpl), c.program.cost_mono hsize⟩
 
 /-- A uniform per-gate simulation budget gives a multiplicative circuit-size bound. -/
 theorem Circuit.exists_simulation_le (c : Circuit σ n m) {b : ℕ}
@@ -190,9 +212,10 @@ theorem Interpretation.SimulatesWithCost.trans {b c : ℕ}
 
 /-- Gate replacement gives an equivalent circuit over the simulating basis. -/
 theorem Circuit.exists_simulation (c : Circuit σ n m) (h : J.Simulates I) :
-    ∃ d : Circuit τ n m, d.eval J = c.eval I := by
-  obtain ⟨k, q, ρ, hρ⟩ := c.program.exists_simulation h
-  exact ⟨⟨q, ρ ∘ c.outputs⟩, funext fun x => congrArg (· ∘ c.outputs) (hρ x)⟩
+    ∃ d : Circuit τ n m, d.eval J = c.eval I :=
+  let ⟨cost, hcost⟩ := h
+  let ⟨d, hd, _⟩ := c.exists_simulationWithCost cost hcost
+  ⟨d, hd⟩
 
 /-- Simulation preserves computation on any support. -/
 theorem Circuit.ComputesOn.simulation {c : Circuit σ n m} {S : Set (Fin n → U)}
