@@ -258,6 +258,7 @@ public import Cslib.Foundations.Semantics.LTS.Notation
 public import Cslib.Foundations.Semantics.LTS.OmegaExecution
 public import Cslib.Foundations.Semantics.LTS.Relation
 public import Cslib.Foundations.Semantics.LTS.Reverse
+public import Cslib.Foundations.Semantics.LTS.RootedWeakBisimulation
 public import Cslib.Foundations.Semantics.LTS.SetImage
 public import Cslib.Foundations.Semantics.LTS.Simulation
 public import Cslib.Foundations.Semantics.LTS.Termination
@@ -272,6 +273,7 @@ public import Cslib.Foundations.Syntax.HasWellFormed
 public import Cslib.Init
 public import Cslib.Languages.CCS.Basic
 public import Cslib.Languages.CCS.BehaviouralTheory
+public import Cslib.Languages.CCS.ObservationalCongruence
 public import Cslib.Languages.CCS.Semantics
 public import Cslib.Languages.CombinatoryLogic.Basic
 public import Cslib.Languages.CombinatoryLogic.Computable
