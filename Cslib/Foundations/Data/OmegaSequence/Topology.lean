@@ -6,7 +6,7 @@ Authors: Ching-Tsun Chou
 
 module
 
-public import Cslib.Foundations.Data.OmegaSequence.Init
+public import Cslib.Foundations.Data.OmegaSequence.Init -- shake: keep
 public import Mathlib.Topology.Homeomorph.TransferInstance
 public import Mathlib.Topology.MetricSpace.PiNat
 

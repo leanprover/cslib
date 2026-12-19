@@ -27,9 +27,13 @@ halting transition moves right, onto position `1`.
 
 From position `p` the run halts after `p + 1` steps, or after `2` steps if `p = 0`.
 
+## Main definitions
+
+* `Turing.MultiTapeTM.rewindInputTransition`: the explicit transition function of the rewinder.
+* `Turing.MultiTapeTM.rewindInput`: the machine that rewinds the input head.
+
 ## Main results
 
-* `Turing.MultiTapeTM.rewindInput`: the machine that rewinds the input head.
 * `Turing.MultiTapeTM.transformsWithin_rewindInput`: its run inside a machine with `k` work
   tapes, started on any tapes.
 -/
@@ -52,15 +56,19 @@ public instance : Fintype RewindState := ⟨{.start, .walk}, fun q => by cases q
 abbrev inputAction (m : SignType) (state : Option RewindState) : Action 0 Symbol RewindState :=
   ⟨m, nofun, none, state⟩
 
+/-- The executable transition function for rewinding the input head with no work tapes. -/
+public def rewindInputTransition (q : RewindState) (inp : Option Symbol)
+    (_work : Fin 0 → Option Symbol) : Action 0 Symbol RewindState :=
+  match q, inp with
+  | .start, _ => inputAction (-1) (some .walk)
+  | .walk, some _ => inputAction (-1) (some .walk)
+  | .walk, none => inputAction 1 none
+
 /-- The rewinding machine. In state `start` it moves the input head left, unconditionally, and
 enters `walk`. In state `walk` it moves left over a symbol; on the first blank it moves right and
 halts. The machine has no work tapes and nothing is output. -/
-public def rewindInput (Symbol : Type*) : MultiTapeTM 0 Symbol RewindState :=
-  ofTr .start fun q inp _ =>
-    match q, inp with
-    | .start, _ => inputAction (-1) (some .walk)
-    | .walk, some _ => inputAction (-1) (some .walk)
-    | .walk, none => inputAction 1 none
+@[expose] public def rewindInput (Symbol : Type*) : MultiTapeTM 0 Symbol RewindState :=
+  ofTr .start rewindInputTransition
 
 namespace Rewind
 
@@ -73,7 +81,7 @@ lemma step_eq {c : Cfg 0 Symbol RewindState input} {q : RewindState} (hc : c.sta
       ⟨a.state, moveInputPos c.inputPos a.inputTape, c.workTapes, c.workTapePos, c.output⟩ := by
   rw [step_of_state hc]
   refine Cfg.ext rfl rfl (Subsingleton.elim _ _) (Subsingleton.elim _ _) ?_
-  simp only [rewindInput, tr_ofTr, Action.apply_output]
+  simp only [rewindInput, tr_ofTr, rewindInputTransition, Action.apply_output]
   split <;> simp
 
 /-- From `walk` at position `j ≤ input.length` the machine halts with the input head at position `1`
@@ -87,13 +95,13 @@ lemma runsWithin_walk {S : Fin 0 → Finset ℤ} {j : ℕ} (p : Fin (input.lengt
     obtain rfl : p = 0 := Fin.ext hj
     refine .single (mem_stepRel_iff.mpr ?_) nofun nofun
     rw [step_eq rfl, inputSymbol_eq_none_of_boundary (.inl rfl)]
-    simp only [rewindInput, tr_ofTr]
+    simp only [rewindInput, tr_ofTr, rewindInputTransition]
     rfl
   | succ j ih =>
     refine .head (mem_stepRel_iff.mpr ?_) nofun <|
       ih (moveInputPos p .neg) (by grind [SignType.cast]) (by omega)
     rw [step_eq rfl, inputSymbolInner j (by grind) (by omega)]
-    simp only [rewindInput, tr_ofTr]
+    simp only [rewindInput, tr_ofTr, rewindInputTransition]
     rfl
 
 end Rewind
@@ -109,7 +117,7 @@ public theorem transformsWithin_rewindInput {k : ℕ} (d : Tapes k Symbol input)
     Rewind.runsWithin_walk (moveInputPos d.inputPos .neg) (by grind [SignType.cast]) (by omega))
     (fun _ _ => ⟨rfl, rfl⟩) fun l _ => hS l
   rw [Rewind.step_eq rfl]
-  simp only [rewindInput, tr_ofTr]
+  simp only [rewindInput, tr_ofTr, rewindInputTransition]
   rfl
 
 end Turing.MultiTapeTM
