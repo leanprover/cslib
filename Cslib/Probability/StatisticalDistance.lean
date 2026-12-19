@@ -169,6 +169,16 @@ theorem dist_map_le (p q : PMF α) (f : α → β) :
     dist (p.map f) (q.map f) ≤ dist p q := by
   simpa [PMF.bind_pure_comp] using dist_bind_le p q (PMF.pure ∘ f)
 
+/-- The nonnegative form of `dist_bind_le`. -/
+theorem nnDist_bind_le (p q : PMF α) (kernel : α → PMF β) :
+    nnDist (p.bind kernel) (q.bind kernel) ≤ nnDist p q :=
+  NNReal.coe_le_coe.mp (by simpa only [coe_nnDist] using dist_bind_le p q kernel)
+
+/-- The nonnegative form of `dist_map_le`. -/
+theorem nnDist_map_le (p q : PMF α) (f : α → β) :
+    nnDist (p.map f) (q.map f) ≤ nnDist p q :=
+  NNReal.coe_le_coe.mp (by simpa only [coe_nnDist] using dist_map_le p q f)
+
 /-- Two PMFs are `ε`-statistically close when their statistical distance is at
 most `ε`. The `ℝ≥0` parameter rules out meaningless negative bounds. -/
 def StatisticallyClose (p q : PMF α) (ε : ℝ≥0) : Prop :=
