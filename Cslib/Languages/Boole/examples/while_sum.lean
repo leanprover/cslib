@@ -10,6 +10,8 @@ postcondition is established via body-level named `assert`s after the loop
 rather than a spec-level `ensures` clause.
 -/
 
+/-- The Boole program `while_sum`: a `while` loop summing `0 .. n - 1`, checked by named `assert`s
+after the loop. -/
 def whileSumSeed : StrataDDM.Program :=
 #strata
 program Boole;
