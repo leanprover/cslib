@@ -5,10 +5,15 @@ Authors: Samuel Schlesinger
 -/
 
 import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
+import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.RewindInput
 
 namespace CslibTests.MultiTapeComplexity
 
 open Turing.MultiTapeTM
+
+-- Clients that build a machine from the executable controller can use the rewind theorems
+-- by definitional equality through an ordinary import.
+example (Symbol : Type*) : ofTr .start rewindInputTransition = rewindInput Symbol := rfl
 
 private def finish (move : SignType) (symbol : Bool) : Turing.MultiTapeTM 0 Bool Unit :=
   ofTr () fun _ _ _ => ⟨move, Fin.elim0, some symbol, none⟩

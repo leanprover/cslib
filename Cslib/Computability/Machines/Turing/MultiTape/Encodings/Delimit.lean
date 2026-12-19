@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Encoding.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Transducer
-import Mathlib.Tactic.DeriveFintype
 
 /-!
 # Complexity of operations on delimited Boolean words

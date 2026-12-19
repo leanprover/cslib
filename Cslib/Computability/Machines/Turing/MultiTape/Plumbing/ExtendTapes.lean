@@ -6,8 +6,8 @@ Authors: Christian Reitwiessner, Aviv Bar Natan
 
 module
 
-public import Mathlib.Data.Fintype.Inv
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.TransformsTapes
+public import Mathlib.Data.Fintype.Inv
 
 /-!
 # Extending a machine with additional work tapes
