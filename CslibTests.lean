@@ -46,3 +46,4 @@ import CslibTests.SyncTrace
 import CslibTests.Synthesis
 import CslibTests.TwoWayDA
 import CslibTests.WordRAM
+import CslibTests.WordRAM.ListOutput
