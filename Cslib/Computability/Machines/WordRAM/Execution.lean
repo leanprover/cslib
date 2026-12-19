@@ -9,6 +9,8 @@ module
 public import Cslib.Computability.Machines.WordRAM.Defs
 public import Mathlib.Order.RelSeries
 
+import Cslib.Foundations.Order.RelSeries
+
 /-!
 # Operational semantics of word RAMs
 
@@ -176,35 +178,6 @@ end Next
 abbrev RunPath (S : Semantics σ) (w : ℕ) (p : Program σ r) :=
   RelSeries (α := State w r) {(s, t) | Next S w p s t}
 
-namespace RunPath
-
-variable {S : Semantics σ} {p : Program σ r}
-
-/-- Two continuing paths from the same starting state agree at every shared step index. -/
-theorem apply_eq_of_head_eq {q₁ q₂ : RunPath S w p} (hhead : q₁.head = q₂.head)
-    (i : ℕ) (h₁ : i ≤ q₁.length) (h₂ : i ≤ q₂.length) :
-    q₁ ⟨i, Nat.lt_succ_of_le h₁⟩ = q₂ ⟨i, Nat.lt_succ_of_le h₂⟩ := by
-  induction i with
-  | zero => exact hhead
-  | succ i ih =>
-    exact Next.deterministic (q₁.step ⟨i, h₁⟩)
-      (ih (Nat.le_of_succ_le h₁) (Nat.le_of_succ_le h₂) ▸ q₂.step ⟨i, h₂⟩)
-
-/-- Two continuing paths from the same starting state that end at states with no outgoing
-transition are equal. -/
-theorem eq_of_terminal {q₁ q₂ : RunPath S w p} (hhead : q₁.head = q₂.head)
-    (h₁ : ∀ v, ¬Next S w p q₁.last v) (h₂ : ∀ v, ¬Next S w p q₂.last v) :
-    q₁ = q₂ := by
-  have hle : ∀ {a b : RunPath S w p}, a.head = b.head → (∀ v, ¬Next S w p a.last v) →
-      b.length ≤ a.length := fun {a b} hab ha => by
-    by_contra! hlt
-    exact ha _ (apply_eq_of_head_eq hab a.length le_rfl hlt.le ▸ b.step ⟨a.length, hlt⟩)
-  have hlen : q₁.length = q₂.length := le_antisymm (hle hhead.symm h₂) (hle hhead h₁)
-  exact RelSeries.ext hlen (funext fun i =>
-    apply_eq_of_head_eq hhead i (Nat.le_of_lt_succ i.isLt) (hlen ▸ Nat.le_of_lt_succ i.isLt))
-
-end RunPath
-
 /-- `Terminates S w p s out n`: running `p` under `S` at word width `w` from `s` terminates with
 `out` (either `.halt d val` or `.fault`) after `n` steps, including the final stopping step (halt,
 faulting instruction, or out-of-bounds fetch). -/
@@ -240,8 +213,8 @@ theorem unique (h : Terminates S w p s out n) (h' : Terminates S w p s out' n') 
     out = out' ∧ n = n' := by
   obtain ⟨q, rfl, hstop, rfl⟩ := h
   obtain ⟨q', hhead, hstop', rfl⟩ := h'
-  obtain rfl : q = q' := RunPath.eq_of_terminal hhead.symm
-    (fun _ hv => by cases hstop.symm.trans hv) (fun _ hv => by cases hstop'.symm.trans hv)
+  obtain rfl : q = q' := RelSeries.eq_of_head_eq_of_last_notMem_dom Next.deterministic hhead.symm
+    (fun ⟨_, hv⟩ => by cases hstop.symm.trans hv) (fun ⟨_, hv⟩ => by cases hstop'.symm.trans hv)
   exact ⟨Outcome.stop.inj (hstop.symm.trans hstop'), rfl⟩
 
 end Terminates
