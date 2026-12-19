@@ -6,9 +6,10 @@ Authors: Thomas Waring
 
 module
 
-public import Cslib.Foundations.Relation.Attr
-public import Cslib.Foundations.Relation.Defs
 public meta import Mathlib.Tactic.ToDual
+public import Cslib.Init
+
+import Cslib.Foundations.Relation.Attr
 
 /-!
 # SKI Combinatory Logic

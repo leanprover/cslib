@@ -6,7 +6,9 @@ Authors: Fabrizio Montesi, Thomas Waring, Chris Henson
 
 module
 
-public import Cslib.Foundations.Relation.Basic
+public import Cslib.Foundations.Relation.Basic -- shake: keep
+
+import Mathlib.Order.WellFounded
 
 /-! # Termination (well-foundedness) properties of relations -/
 
@@ -114,5 +116,11 @@ theorem Terminating.to_normalizing (hr : Terminating r) : Normalizing r :=
   fun x => (hr.apply x).normalizable
 
 @[deprecated (since := "2026-09-03")] alias Terminating.isNormalizing := Terminating.to_normalizing
+
+theorem Reducible.sup_iff (x : α) : Reducible (r₁ ⊔ r₂) x ↔ Reducible r₁ x ∨ Reducible r₂ x :=
+  exists_or
+
+theorem Normal.sup_iff (x : α) : Normal (r₁ ⊔ r₂) x ↔ Normal r₁ x ∧ Normal r₂ x :=
+  (not_iff_not.mpr <| Reducible.sup_iff x).trans not_or
 
 end Relation
