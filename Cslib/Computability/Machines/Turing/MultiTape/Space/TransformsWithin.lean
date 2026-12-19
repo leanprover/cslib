@@ -41,7 +41,7 @@ variable {tm : MultiTapeTM k Symbol State} {t t' : ℕ} {S : Fin k → Finset �
 halted configuration on `d'` in at most `t` steps, with its heads within `S`. -/
 def TransformsWithin (tm : MultiTapeTM k Symbol State) (d d' : Tapes k Symbol input) (t : ℕ)
     (S : Fin k → Finset ℤ) : Prop :=
-  tm.RunsWithin (d.cfg (some tm.q₀)) (d'.cfg none) t S
+  tm.RunsWithinCells (d.cfg (some tm.q₀)) (d'.cfg none) t S
 
 namespace TransformsWithin
 
