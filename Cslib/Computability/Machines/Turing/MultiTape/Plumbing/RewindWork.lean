@@ -8,7 +8,6 @@ module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.WordsCfg
 public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithin
-public import Cslib.Computability.Machines.Turing.MultiTape.TapeLemmas
 
 /-!
 # A machine that rewinds a work-tape head
