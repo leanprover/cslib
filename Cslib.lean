@@ -313,6 +313,12 @@ public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquiv
 public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquivVariants
 public import Cslib.Languages.LambdaCalculus.Named.Untyped.Basic
 public import Cslib.Languages.LambdaCalculus.Named.Untyped.Rename
+public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.Abstraction
+public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.BetaReduction
+public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.ChurchRosser
+public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.DeBruijnSyntax
+public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.FreeIndices
+public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.ParallelReduction
 public import Cslib.Languages.Mech.Choreography.Basic
 public import Cslib.Languages.Mech.Common.Basic
 public import Cslib.Languages.Mech.Common.Expr.Basic
