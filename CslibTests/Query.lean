@@ -54,6 +54,14 @@ example (oracle : {ι : Type} → LEQuery ℕ ι → ι) (xs : List ℕ) :
 example (n : ℕ) : Nat.clog 2 (Nat.factorial n) ≤ n * Nat.clog 2 n :=
   (mergeSort_lowerBound (α := ℕ)).le_upperBound mergeSort_upperBound n
 
+-- A budget on just the selected oracles bounds the number of distinct results,
+-- even when some of those oracles return the same answer.
+example (p : FreeM (LEQuery ℕ) ℕ) (S : Finset ℕ)
+    (oracles : ℕ → ({ι : Type} → LEQuery ℕ ι → ι))
+    (h : ∀ i ∈ S, p.countQueries (oracles i) ≤ 3) :
+    (S.image fun i => p.eval (oracles i)).card ≤ 8 :=
+  p.card_image_eval_le_pow (r := 2) (by decide) LEQuery.cardResponse_le_two S oracles h
+
 -- `UpperBound` is universe polymorphic in the query family.
 example (Q : Type 1 → Type 2) (prog : Bool → FreeM Q PUnit.{2}) : Prop :=
   UpperBound prog (fun _ => 0) id

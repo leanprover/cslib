@@ -10,7 +10,8 @@ public import Cslib.Foundations.Control.Monad.Free
 public import Mathlib.Data.Nat.Log
 public import Mathlib.SetTheory.Cardinal.Order
 
-import Mathlib.Combinatorics.Pigeonhole
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Finset.Max
 import Mathlib.SetTheory.Cardinal.Basic
 
 /-! # FreeM: query/cost interpreters and lower-bound lemma
@@ -32,11 +33,10 @@ This provides an alternative to the `TimeM`-based cost analysis in
 `Cslib.Algorithms.Lean.MergeSort.MergeSort`: here query counting is structural (derived from
 the `FreeM` tree) rather than annotation-based.
 
-The combinatorial lower-bound lemma `FreeM.exists_countQueries_ge_clog` says: if `n` distinct
-oracles produce `n` distinct evaluation results from a program whose every response type has
-cardinality at most `r`, then some oracle makes at least `⌈log_r n⌉` queries. The proof uses
-the adversarial/partition argument: at each query node, the oracles split by their answer,
-and the largest fiber still produces distinct results in the corresponding subtree.
+The counting bound `FreeM.card_image_eval_le_pow` says that a program asking at most `k`
+queries with at most `r` possible answers each produces at most `r ^ k` distinct results.
+Different oracles may give the same result. For `n` distinct results,
+`FreeM.exists_countQueries_ge_clog` gives a path with at least `⌈log_r n⌉` queries.
 
 ## Setting up your own query type
 
@@ -204,90 +204,58 @@ theorem countQueries_dite (oracle : {ι : Type u} → F ι → ι) (P : Prop) [D
 
 section LowerBound
 
-/-- Finset-based version: if the oracles indexed by `S` produce `|S|`-many distinct
-    evaluation results, then some oracle in `S` makes at least `⌈log_r |S|⌉` queries. -/
-private theorem exists_mem_countQueries_ge_clog (r : Nat)
+/-- A program making at most `k` queries on a finite family of oracles has at most
+`r ^ k` distinct outputs if each query has at most `r` possible answers. The depth bound
+only needs to hold on the given family, and different oracles may share an output. -/
+theorem card_image_eval_le_pow [DecidableEq α] {r : ℕ} (hr : 0 < r)
     (h_card : ∀ {ρ : Type u}, F ρ → #ρ ≤ r)
-    {ix : Type w} (p : FreeM F α) (S : Finset ix) (hS : S.Nonempty)
-    (oracles : ix → ({ρ : Type u} → F ρ → ρ))
-    (h_inj : Set.InjOn (fun i => p.eval (oracles i)) ↑S) :
-    ∃ i ∈ S, p.countQueries (oracles i) ≥ Nat.clog r S.card := by
+    {ix : Type w} (p : FreeM F α) (S : Finset ix)
+    (oracles : ix → ({ρ : Type u} → F ρ → ρ)) {k : ℕ}
+    (hk : ∀ i ∈ S, p.countQueries (oracles i) ≤ k) :
+    (S.image fun i => p.eval (oracles i)).card ≤ r ^ k := by
   classical
-  induction p generalizing ix S with
+  induction p generalizing S k with
   | pure a =>
-    obtain ⟨i, hi⟩ := hS
-    refine ⟨i, hi, ?_⟩
-    have hS1 : S.card ≤ 1 :=
-      Finset.card_le_one.mpr fun _ ha _ hb => h_inj ha hb rfl
-    simp [countQueries, Nat.clog_of_right_le_one hS1]
+    refine le_trans (Finset.card_le_one.mpr ?_) (Nat.one_le_pow _ _ hr)
+    simp
   | @lift_bind ρ op cont ih =>
-    by_cases hle : S.card ≤ 1
-    · obtain ⟨i, hi⟩ := hS
-      exact ⟨i, hi, by simp [Nat.clog_of_right_le_one hle]⟩
-    push Not at hle
-    by_cases hr : r ≤ 1
-    · obtain ⟨i, hi⟩ := hS
-      exact ⟨i, hi, by simp [Nat.clog_of_left_le_one hr]⟩
-    push Not at hr
-    -- 2 ≤ r, 2 ≤ S.card
-    have : Finite ρ :=
-      Cardinal.mk_lt_aleph0_iff.mp ((h_card op).trans_lt Cardinal.natCast_lt_aleph0)
-    let _ : Fintype ρ := Fintype.ofFinite ρ
-    have hk : Fintype.card ρ ≤ r := by
-      have h := h_card op
-      rwa [Cardinal.mk_fintype, Nat.cast_le] at h
-    -- Fintype.card ρ ≥ 1: any oracle produces an answer
-    obtain ⟨i₀, _hi₀⟩ := hS
-    have : Nonempty ρ := ⟨oracles i₀ op⟩
-    have hk1 : 1 ≤ Fintype.card ρ := Fintype.card_pos
-    -- Pigeonhole: pick fiber of maximum size
-    have ⟨b, _, hb⟩ : ∃ b ∈ (Finset.univ : Finset ρ),
-        (S.card - 1) / Fintype.card ρ <
-          (S.filter (fun i => oracles i op = b)).card := by
-      apply Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to
-        (fun a _ => Finset.mem_univ (oracles a op))
-      simp only [Finset.card_univ]
-      calc Fintype.card ρ * ((S.card - 1) / Fintype.card ρ)
-          = (S.card - 1) / Fintype.card ρ * Fintype.card ρ := Nat.mul_comm ..
-        _ ≤ S.card - 1 := Nat.div_mul_le_self _ _
-        _ < S.card := by omega
-    set S' := S.filter (fun i => oracles i op = b)
-    have hS' : S'.Nonempty :=
-      Finset.card_pos.mp (Nat.lt_of_le_of_lt (Nat.zero_le _) hb)
-    have h_inj' : Set.InjOn (fun i => (cont b).eval (oracles i)) ↑S' := by
-      intro i hi j hj heq
-      have him := Finset.mem_coe.mp hi |> Finset.mem_filter.mp
-      have hjm := Finset.mem_coe.mp hj |> Finset.mem_filter.mp
-      exact h_inj (Finset.mem_coe.mpr him.1) (Finset.mem_coe.mpr hjm.1)
-        (by simpa [FreeM.liftBind_eq, him.2, hjm.2] using heq)
-    obtain ⟨i, hi, hiq⟩ := ih b S' hS' oracles h_inj'
-    have him := Finset.mem_filter.mp hi
-    refine ⟨i, him.1, ?_⟩
-    change countQueries (oracles i) (FreeM.lift op >>= cont) ≥ Nat.clog r S.card
-    rw [countQueries_liftBind, him.2]
-    -- Need: Nat.clog r S.card ≤ 1 + (cont b).countQueries (oracles i)
-    have hS'_lb : (S.card + r - 1) / r ≤ S'.card := by
-      have h1 : (S.card - 1) / r ≤ (S.card - 1) / Fintype.card ρ :=
-        Nat.div_le_div_left hk (by omega)
-      have h2 : (S.card + r - 1) / r = (S.card - 1) / r + 1 := by
-        rw [show S.card + r - 1 = S.card - 1 + r from by omega]
-        exact Nat.add_div_right (S.card - 1) (by omega)
-      omega
-    calc Nat.clog r S.card
-        = 1 + Nat.clog r ((S.card + r - 1) / r) := by
-          rw [Nat.clog_of_two_le hr (by omega)]; omega
-      _ ≤ 1 + Nat.clog r S'.card :=
-          Nat.add_le_add_left (Nat.clog_mono_right r hS'_lb) 1
-      _ ≤ 1 + (cont b).countQueries (oracles i) := Nat.add_le_add_left hiq 1
+    cases k with
+    | zero =>
+      have : S = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun i hi => by
+        simpa using hk i hi
+      simp [this]
+    | succ k =>
+      have : Finite ρ :=
+        Cardinal.mk_lt_aleph0_iff.mp ((h_card op).trans_lt Cardinal.natCast_lt_aleph0)
+      let _ : Fintype ρ := Fintype.ofFinite ρ
+      have hρ : Fintype.card ρ ≤ r := by
+        simpa only [Cardinal.mk_fintype, Nat.cast_le] using h_card op
+      -- Only oracles that answer `b` follow the continuation `cont b`.
+      let fiber (b : ρ) := S.filter fun i => oracles i op = b
+      let outputs (b : ρ) := (fiber b).image fun i => (cont b).eval (oracles i)
+      have hsub : (S.image fun i => (FreeM.lift op >>= cont).eval (oracles i)) ⊆
+          Finset.univ.biUnion outputs := by
+        intro y hy
+        obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hy
+        exact Finset.mem_biUnion.mpr ⟨oracles i op, Finset.mem_univ _,
+          Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr ⟨hi, rfl⟩, rfl⟩⟩
+      have hb (b : ρ) (_ : b ∈ Finset.univ) : (outputs b).card ≤ r ^ k := by
+        apply ih b (S := fiber b)
+        intro i hi
+        obtain ⟨his, heq⟩ := Finset.mem_filter.mp hi
+        have h : 1 + (cont (oracles i op)).countQueries (oracles i) ≤ k + 1 := hk i his
+        rw [heq, Nat.add_comm 1] at h
+        exact Nat.le_of_succ_le_succ h
+      rw [pow_succ']
+      exact (Finset.card_le_card hsub).trans
+        ((Finset.card_biUnion_le_card_mul _ outputs _ hb).trans
+          (Nat.mul_le_mul_right _ (by simpa using hρ)))
 
 /-- If `n` oracles produce `n` distinct evaluation results from a `FreeM F α` program
 whose every response type has cardinality at most `r` (and hence is finite), then some
 oracle makes at least `⌈log_r n⌉` queries.
 
-This is the core combinatorial lemma for query complexity lower bounds. The proof uses
-the adversarial/partition argument: at each query node, the `n` oracles split by their
-answer; the largest group (size ≥ ⌈n/r⌉) still produces distinct results in the
-corresponding subtree, and the induction proceeds there. -/
+Apply the output bound at the largest query count in the family. -/
 theorem exists_countQueries_ge_clog (r : Nat)
     (h_card : ∀ {ρ : Type u}, F ρ → #ρ ≤ r)
     (p : FreeM F α) {n : Nat}
@@ -295,10 +263,15 @@ theorem exists_countQueries_ge_clog (r : Nat)
     (hn : 0 < n)
     (h_inj : Function.Injective (fun i => p.eval (oracles i))) :
     ∃ i : Fin n, p.countQueries (oracles i) ≥ Nat.clog r n := by
-  have ⟨i, _, hi⟩ := exists_mem_countQueries_ge_clog r h_card p Finset.univ
-    (Finset.univ_nonempty_iff.mpr ⟨⟨0, hn⟩⟩) oracles h_inj.injOn
-  rw [Finset.card_univ, Fintype.card_fin] at hi
-  exact ⟨i, hi⟩
+  classical
+  obtain ⟨i, _, hi⟩ := Finset.exists_max_image Finset.univ
+    (fun i => p.countQueries (oracles i)) (Finset.univ_nonempty_iff.mpr ⟨⟨0, hn⟩⟩)
+  refine ⟨i, ?_⟩
+  by_cases hr : r = 0
+  · simp [hr]
+  have h := card_image_eval_le_pow (Nat.pos_of_ne_zero hr) h_card p Finset.univ oracles hi
+  rw [Finset.card_image_of_injective _ h_inj, Finset.card_univ, Fintype.card_fin] at h
+  exact Nat.clog_le_of_le_pow h
 
 end LowerBound
 
