@@ -8,6 +8,7 @@ module
 
 public import Cslib.Init
 public import Mathlib.Data.PFunctor.Univariate.Basic
+public import Aesop
 
 /-!
 # Polynomial Functors
