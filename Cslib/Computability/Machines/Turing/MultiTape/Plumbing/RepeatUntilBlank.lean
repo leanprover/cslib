@@ -64,7 +64,7 @@ lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Pr
       List Symbol → Prop} {t : ℕ} {S : Fin k → Finset ℤ}
     (h : TransformsTapes tm P Q t S) {w : Fin k → List Symbol} (out : List Symbol)
     (hP : P input w) :
-    ∃ w' e, Q input w w' e ∧ (repeatUntilBlank i tm).RunsWithin
+    ∃ w' e, Q input w w' e ∧ (repeatUntilBlank i tm).RunsWithinCells
       ((Tapes.words input w out).cfg (some (.inl tm.q₀)))
       ((Tapes.words input w' (out ++ e)).cfg (if w' i = [] then none else some (.inl tm.q₀)))
       (t + 1) S := by
@@ -97,7 +97,7 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
   intro input ws out hP0
   -- from `P n`, the remaining rounds end the loop
   suffices h : ∀ m n, n + m = rounds → ∀ wsn acc, P n input wsn acc → ∃ ws' e,
-      R input ws' (acc ++ e) ∧ (repeatUntilBlank i tm).RunsWithin
+      R input ws' (acc ++ e) ∧ (repeatUntilBlank i tm).RunsWithinCells
         ((Tapes.words input wsn (out ++ acc)).cfg (some (.inl tm.q₀)))
         ((Tapes.words input ws' (out ++ acc ++ e)).cfg none) ((m + 1) * (t + 1)) S by
     obtain ⟨ws', e, hR, h⟩ := h rounds 0 (by lia) ws [] hP0

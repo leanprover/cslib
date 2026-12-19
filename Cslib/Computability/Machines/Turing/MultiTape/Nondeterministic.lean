@@ -38,7 +38,7 @@ requires every path of at least `t` steps to end in a halted configuration.
 * `MultiTapeNTM`: the machine, an initial state and a transition relation
 * `Step`: the one-step relation on configurations
 * `RunPath`: finite relation series of steps
-* `RunsWithin`: a run between two configurations with the work heads within given cells, as
+* `RunsWithinCells`: a run between two configurations with the work heads within given cells, as
   `SetRel.ReachesWithin` of the step relation
 * `ComputationPath`: a run path starting at the initial configuration
 * `Adapter`, `Follows`: a machine follows another when it performs each of its transitions,
@@ -144,8 +144,8 @@ end RunPath
 
 /-- `ntm` runs from `c` to `c'` in at most `t` steps, with the head of each work tape `i` within
 the cells `S i`. -/
-abbrev RunsWithin (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State input) (t : ℕ)
-    (S : Fin k → Finset ℤ) : Prop :=
+abbrev RunsWithinCells (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State input)
+    (t : ℕ) (S : Fin k → Finset ℤ) : Prop :=
   (ntm.stepRel input).ReachesWithin c c' t {c | ∀ i, c.workTapePos i ∈ S i}
 
 /-- A run path starting at the initial configuration for `input`. -/
