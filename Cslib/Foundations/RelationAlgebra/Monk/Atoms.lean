@@ -83,13 +83,6 @@ theorem lawful_atoms (hc : ∀ a b, ∃ d, c d ≠ c a ∧ c d ≠ c b) :
 /-- The complex algebra on the coloured atoms. -/
 abbrev Algebra := ComplexAlgebra (atoms c)
 
-/-- A finite colouring of the ordered pairs of an infinite set has a monochromatic triangle. -/
-theorem exists_triangle {X : Type*} [Infinite X] [Finite C] (f : X → X → C) :
-    ∃ x y z, x ≠ y ∧ y ≠ z ∧ x ≠ z ∧ f x y = f y z ∧ f y z = f x z := by
-  obtain ⟨_, x, y, z, xy, yz, xz, h, k, l⟩ :=
-    exists_triangle_of_finite_cover (fun b x y => f x y = b) fun _ _ _ => ⟨_, rfl⟩
-  exact ⟨x, y, z, xy, yz, xz, h.trans k.symm, k.trans l.symm⟩
-
 variable [LawfulAtomStructure (atoms c)]
 
 theorem isIntegral : IsIntegral (Algebra c) :=

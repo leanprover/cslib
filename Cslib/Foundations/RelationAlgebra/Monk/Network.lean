@@ -157,8 +157,12 @@ open Cardinal
 
 /-- Removing the two requested colours still leaves enough colours for every other edge. -/
 private theorem exists_filler [Infinite A] {V : Type u} (hv : #V = #A)
-    (g : A → A) (hg : Function.Injective (c ∘ g)) (a b : A) :
+    (colours : A ↪ Set.range c) (a b : A) :
     ∃ f : V → A, Function.Injective (c ∘ f) ∧ (∀ i, c (f i) ≠ c a) ∧ (∀ i, c (f i) ≠ c b) := by
+  let g := Set.rangeSplitting c ∘ colours
+  have hg : Function.Injective (c ∘ g) := by
+    rw [← Function.comp_assoc, Set.comp_rangeSplitting]
+    exact Subtype.val_injective.comp colours.injective
   let bad := (c ∘ g) ⁻¹' {c a, c b}
   have hb : bad.Finite := ((Set.finite_singleton _).insert _).preimage hg.injOn
   obtain ⟨e⟩ : Nonempty (V ≃ ↥(badᶜ)) := Cardinal.eq.mp <| hv.trans
@@ -169,8 +173,7 @@ private theorem exists_filler [Infinite A] {V : Type u} (hv : #V = #A)
 
 /-- The second coordinate encodes a request. The first lets us place its witness strictly
 after both specified vertices, so its row determines both new edges. -/
-private theorem exists_rows [Infinite A] [LinearOrder A]
-    (g : A → A) (hg : Function.Injective (c ∘ g)) :
+private theorem exists_rows [Infinite A] [LinearOrder A] (colours : A ↪ Set.range c) :
     ∃ row : (ℕ ×ₗ A) → (ℕ ×ₗ A) → A, Extends c row := by
   let V := ℕ ×ₗ A
   have hv : #V = #A := by
@@ -178,7 +181,7 @@ private theorem exists_rows [Infinite A] [LinearOrder A]
     simp [mk_prod]
   have mul := Cardinal.mul_eq_self (aleph0_le_mk A)
   obtain ⟨code⟩ : Nonempty (V × V × A × A ≃ A) := Cardinal.eq.mp (by simp [mk_prod, hv, mul])
-  choose f hf ha hb using exists_filler c hv g hg
+  choose f hf ha hb using exists_filler c hv colours
   let row (z i : V) :=
     let (x, y, a, b) := code.symm (ofLex z).2
     if i = x then a else if i = y then b else f a b i
@@ -197,23 +200,24 @@ private theorem exists_rows [Infinite A] [LinearOrder A]
     simp [hr, h]
   · simp [hr, he]
 
-/-- If we can assign a distinct colour to each diversity atom, there is a nonempty
+/-- If we can assign a distinct realized colour to each diversity atom, there is a nonempty
 network realizing all allowed factorizations. -/
-theorem exists_network [Infinite A] (g : A → A) (hg : Function.Injective (c ∘ g)) :
+theorem exists_network [Infinite A] (hc : Nonempty (A ↪ Set.range c)) :
     ∃ V : Type u, Nonempty V ∧ Nonempty (Network c V) := by
   classical
   let _ : LinearOrder A := linearOrderOfSTO WellOrderingRel
-  obtain ⟨row, hr⟩ := exists_rows c g hg
+  obtain ⟨colours⟩ := hc
+  obtain ⟨row, hr⟩ := exists_rows c colours
   let a := Classical.arbitrary A
   let x := toLex (0, a)
   obtain ⟨z, hz, _⟩ := hr x x a a (by simp [label, Cycle])
   exact ⟨{z // Good c row z}, ⟨⟨z, hz⟩⟩, ⟨network c row hr⟩⟩
 
-/-- An infinite algebra has a representation if there are as many distinct colours
+/-- An infinite algebra has a representation if there are as many realized colours
 as diversity atoms. -/
 theorem representable [Infinite A] [LawfulAtomStructure (atoms c)]
-    (g : A → A) (hg : Function.Injective (c ∘ g)) : Representable (Algebra c) := by
-  obtain ⟨V, _, ⟨N⟩⟩ := exists_network c g hg
+    (hc : Nonempty (A ↪ Set.range c)) : Representable (Algebra c) := by
+  obtain ⟨V, _, ⟨N⟩⟩ := exists_network c hc
   exact N.representable
 
 end Cslib.RelationAlgebra.Monk

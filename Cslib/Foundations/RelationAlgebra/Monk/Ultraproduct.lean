@@ -48,13 +48,13 @@ private theorem eventually_out {B : I → Type*} (x : ∀ i, B i) :
 abbrev Diversity (u : Ultrafilter I) (A : Type*) := (u : Filter I).Product fun _ => A
 
 /-- The colour of an ultraproduct atom is the class of its sequence of colours. -/
-noncomputable def colour (x : Diversity u A) : (u : Filter I).Product C :=
-  ↑(fun i => c i (Quotient.out x i))
+def colour : Diversity u A → (u : Filter I).Product C :=
+  Quotient.map (fun x i => c i (x i)) fun _ _ h =>
+    Eventually.mono h fun i e => congrArg (c i) e
 
+@[simp]
 theorem colour_mk (x : I → A) :
-    colour u c (↑x) = ↑(fun i => c i (x i)) := by
-  apply Quotient.sound
-  exact (eventually_out u x).mono fun i e => congrArg (c i) e
+    colour u c (↑x) = ↑(fun i => c i (x i)) := rfl
 
 /-- A representative sequence of atoms, taking the identity to the constant identity. -/
 noncomputable def coord (a : Option (Diversity u A)) (i : I) : Option A :=
@@ -67,7 +67,9 @@ private theorem cycle_iff (a b d : Option (Diversity u A)) :
       x = y ↔ ∀ᶠ i in u, Quotient.out x i = Quotient.out y i := Quotient.out_equiv_out.symm
   have col (x y : Diversity u A) :
       colour u c x = colour u c y ↔
-        ∀ᶠ i in u, c i (Quotient.out x i) = c i (Quotient.out y i) := Quotient.eq
+        ∀ᶠ i in u, c i (Quotient.out x i) = c i (Quotient.out y i) := by
+    conv_lhs => rw [← Quotient.out_eq x, ← Quotient.out_eq y]
+    exact Quotient.eq
   cases a <;> cases b <;> cases d <;>
     simp only [coord, Option.map_none, Option.map_some, Cycle, Option.some.injEq, eq, col,
       Ultrafilter.eventually_not, eventually_and] <;> simp [NeBot.ne]
@@ -167,10 +169,8 @@ theorem representable_of_separating [Infinite A]
     ∃ _ : LawfulAtomStructure (atoms (colour u c)), Representable (Algebra (colour u c)) := by
   classical
   let diagonal (x : A) : Diversity u A := ↑(fun _ : I => x)
-  have hd : Function.Injective (colour u c ∘ diagonal) := by
-    intro x y h
-    simp only [Function.comp, diagonal, colour_mk] at h
-    exact sep x y (Quotient.exact h)
+  have hd : Function.Injective (colour u c ∘ diagonal) :=
+    fun x y h => sep x y (Quotient.exact h)
   have : Infinite (Diversity u A) := Infinite.of_injective diagonal hd.of_comp
   have lawful : LawfulAtomStructure (atoms (colour u c)) := by
     apply lawful_atoms
@@ -182,6 +182,8 @@ theorem representable_of_separating [Infinite A]
   obtain ⟨e⟩ : Nonempty (Diversity u A ↪ A) := lift_mk_le'.mp (by
     rw [lift_id', lift_umax]
     exact mk_quotient_le.trans size)
-  exact ⟨lawful, representable _ (diagonal ∘ e) (hd.comp e.injective)⟩
+  let colours : A ↪ Set.range (colour u c) :=
+    ⟨Set.rangeFactorization _ ∘ diagonal, fun _ _ h => hd (congrArg Subtype.val h)⟩
+  exact ⟨lawful, representable _ ⟨e.trans colours⟩⟩
 
 end Cslib.RelationAlgebra.Monk
