@@ -23,6 +23,11 @@ isomorphism desired being into a relation algebra of concrete relations. This tu
 with the classification and conditions for the representation of a relation algebra thus being a
 matter of much interest.
 
+## References
+
+* [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Theorem 18.15 and
+  Corollary 18.31
+* [R. Maddux, *Nonfinite axiomatizability results for cylindric and relation algebras*][Maddux1989]
 -/
 
 @[expose] public section
@@ -45,18 +50,42 @@ variable (α) in
 /-- A relation algebra is representable if a `Representation` exists. -/
 def Representable : Prop := ∃ (ι : Type u₁) (β : ι → Type u₁), Nonempty (Representation α ι β)
 
-/-- An integral relation algebra is representable iff it admits a homomorphism into the
-relations on a single nonempty base. Any such homomorphism is automatically injective. -/
-theorem IsIntegral.representable_iff (h : IsIntegral α) :
-    Representable α ↔ ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) := by
+/-- A relation algebra is representable iff homomorphisms into full set relation algebras
+separate distinct elements. See the product construction in [Givant2017b], Theorem 18.15. -/
+theorem representable_iff_separates :
+    Representable α ↔ ∀ x y : α, x ≠ y →
+      ∃ (X : Type u₁) (f : RelationAlgebraHom α (SetRel X X)), f x ≠ f y := by
   constructor
-  · rintro ⟨ι, β, ⟨r⟩⟩
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp (r.injective.ne h.one_ne_bot)
-    refine ⟨β i, ?_, ⟨(RelationAlgebraHom.eval (fun j => SetRel (β j) (β j)) i).comp r.hom⟩⟩
+  · rintro ⟨ι, β, ⟨r⟩⟩ x y hxy
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp (r.injective.ne hxy)
+    exact ⟨β i, (RelationAlgebraHom.eval (fun j => SetRel (β j) (β j)) i).comp r.hom, hi⟩
+  · intro h
+    let I := {p : α × α // p.1 ≠ p.2}
+    choose X f hf using fun p : I => h p.val.1 p.val.2 p.property
+    refine ⟨I, X, ⟨.pi f, fun {x y} e => ?_⟩⟩
+    by_contra hxy
+    exact hf ⟨(x, y), hxy⟩ (congrFun e _)
+
+/-- A simple relation algebra is representable iff it admits a homomorphism into the
+relations on a single nonempty base. Any such homomorphism is automatically injective.
+See [Givant2017b], Corollary 18.31. -/
+theorem IsSimple.representable_iff [IsSimple α] :
+    Representable α ↔ ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) := by
+  rw [representable_iff_separates]
+  constructor
+  · intro sep
+    obtain ⟨X, f, hf⟩ := sep ⊥ ⊤ bot_ne_top
+    refine ⟨X, ?_, ⟨f⟩⟩
     by_contra! hX
-    exact hi (Subsingleton.elim _ _)
-  · rintro ⟨X, hX, ⟨f⟩⟩
-    exact ⟨PUnit, fun _ => X, ⟨.pi fun _ => f, Function.const_injective.comp (h.injective f)⟩⟩
+    exact hf (Subsingleton.elim _ _)
+  · rintro ⟨X, hX, ⟨f⟩⟩ x y hxy
+    exact ⟨X, f, (IsSimple.injective f).ne hxy⟩
+
+/-- An integral relation algebra is representable iff it admits a homomorphism into the
+relations on a single nonempty base. -/
+theorem IsIntegral.representable_iff [IsIntegral α] :
+    Representable α ↔ ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) :=
+  IsSimple.representable_iff
 
 /-- Representations can be precomposed with injective homomorphisms. -/
 def Representation.compInjective (r : Representation α₂ ι β) (f : RelationAlgebraHom α₁ α₂)
@@ -103,14 +132,14 @@ theorem exists_triangle_of_finite_cover {X C : Type*} [Infinite X] [Finite C]
   obtain ⟨z, ⟨xz, hxz⟩, yz, hyz⟩ := (hx.and hy).exists
   exact ⟨b, x, y, z, xy, yz, xz, hxy, hyz, hxz⟩
 
-/-- If finitely many triangle-free elements cover diversity in an integral representable
+/-- If finitely many triangle-free elements cover diversity in a simple representable
 relation algebra, then the algebra is finite. This adapts the Ramsey argument in
 [Maddux1989], Theorem 12(vi), to an infinite base. -/
-theorem Representable.finite_of_finite_cover {C : Type*} [Fintype C] (hr : Representable α)
-    (hi : IsIntegral α) (B : C → α) (cover : 1 ⊔ Finset.univ.sup B = ⊤)
+theorem Representable.finite_of_finite_cover [IsSimple α] {C : Type*} [Fintype C]
+    (hr : Representable α) (B : C → α) (cover : 1 ⊔ Finset.univ.sup B = ⊤)
     (avoid : ∀ b, Disjoint (B b * B b) (B b)) : Finite α := by
-  obtain ⟨X, hX, ⟨f⟩⟩ := hi.representable_iff.mp hr
-  suffices Finite X from Finite.of_injective f (hi.injective f)
+  obtain ⟨X, hX, ⟨f⟩⟩ := IsSimple.representable_iff.mp hr
+  suffices Finite X from Finite.of_injective f (IsSimple.injective f)
   by_contra! h
   have edge (x y : X) (hne : x ≠ y) : ∃ b, (x, y) ∈ f (B b) := by
     have e : (x, y) ∈ f ⊤ := by rw [map_top]; trivial

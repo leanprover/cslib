@@ -102,13 +102,26 @@ theorem id_apply (a : α) : RelationAlgebraHom.id α a = a := rfl
 theorem comp_apply (f : RelationAlgebraHom β γ) (g : RelationAlgebraHom α β) (a : α) :
     f.comp g a = f (g a) := rfl
 
-theorem isIntegral_of_injective (f : RelationAlgebraHom α β) (hf : Function.Injective f)
-    (h : RelationAlgebra.IsIntegral β) : RelationAlgebra.IsIntegral α := by
-  refine ⟨fun h1 => IsAtom.ne_bot h ?_, fun b hb => hf ?_⟩
-  · rw [← map_one f, h1, map_bot]
-  · have hlt : f b < 1 := map_one f ▸ (OrderHomClass.mono f).strictMono_of_injective hf hb
-    rw [map_bot]
-    exact h.2 _ hlt
+/-- An embedding reflects integrality since it preserves the identity. -/
+theorem isIntegral_of_injective [RelationAlgebra.IsIntegral β] (f : RelationAlgebraHom α β)
+    (hf : Function.Injective f) : RelationAlgebra.IsIntegral α where
+  isAtom_one := (orderEmbeddingOfInjective f hf).isAtom_of_map_bot_of_image (map_bot f)
+    (show IsAtom (f 1) by rw [map_one]; exact RelationAlgebra.IsIntegral.isAtom_one)
+
+/-- A subalgebra of an atomic relation algebra is atomic if it contains every atom. -/
+theorem isAtomic_of_atoms_in_range [IsAtomic β] (f : RelationAlgebraHom α β)
+    (hf : Function.Injective f) (h : ∀ b, IsAtom b → b ∈ Set.range f) : IsAtomic α where
+  eq_bot_or_exists_atom_le x := by
+    rcases eq_bot_or_exists_atom_le (f x) with hx | ⟨b, hb, hbx⟩
+    · exact Or.inl (hf (hx.trans (map_bot f).symm))
+    obtain ⟨a, rfl⟩ := h b hb
+    let e := orderEmbeddingOfInjective f hf
+    exact Or.inr ⟨a, e.isAtom_of_map_bot_of_image (map_bot f) hb, e.le_iff_le.mp hbx⟩
+
+/-- Symmetry is inherited by subalgebras. -/
+theorem trivialStar_of_injective [TrivialStar β] (f : RelationAlgebraHom α β)
+    (hf : Function.Injective f) : TrivialStar α where
+  star_trivial a := hf (by rw [map_star, star_trivial])
 
 end RelationAlgebraHom
 

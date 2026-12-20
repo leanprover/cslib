@@ -194,7 +194,7 @@ theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
 
 /-- The complex algebra constructed from diversity cycles is integral. -/
 @[simp]
-theorem isIntegral_ofCycles (g : Set (Cycle α β)) [LawfulAtomStructure (ofCycles g)] :
+instance isIntegral_ofCycles (g : Set (Cycle α β)) [LawfulAtomStructure (ofCycles g)] :
     IsIntegral (ComplexAlgebra (ofCycles g)) :=
   (ComplexAlgebra.isIntegral_iff _).mpr ⟨one, rfl⟩
 
@@ -235,8 +235,8 @@ instance setoid (α β : Type*) :
     (ComplexAlgebra (ofCycles g₂.val)))
   iseqv := ⟨fun _ => ⟨.refl _⟩, fun ⟨e⟩ => ⟨e.symm⟩, fun ⟨e⟩ ⟨f⟩ => ⟨e.trans f⟩⟩
 
-theorem_wanted exists_ofCycles_of_isIntegral {A : Type*} [RelationAlgebra A] [Finite A] {s n : ℕ}
-    (hA : IsIntegral A) (hs : (symmetricDiversityAtoms A).ncard = s)
+theorem_wanted exists_ofCycles_of_isIntegral {A : Type*} [RelationAlgebra A] [Finite A]
+    [IsIntegral A] {s n : ℕ} (hs : (symmetricDiversityAtoms A).ncard = s)
     (hn : (nonsymmetricDiversityAtoms A).ncard = 2 * n) :
     ∃ (g : Set (Cycle (Fin s) (Fin n))) (_ : LawfulAtomStructure (ofCycles g)),
       Nonempty (RelationAlgebraEquiv A (ComplexAlgebra (ofCycles g)))

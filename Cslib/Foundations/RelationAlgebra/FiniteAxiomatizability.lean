@@ -22,10 +22,14 @@ Even among models of the finite relation algebra theory `theory`, no finite set 
 additional first-order sentences characterizes representability. By `model_theory_iff`
 we can state this directly for types with a `RelationAlgebra` instance.
 
-For each finite subset of `representableTheory`, `PrefixAlgebra.eventually_model` shows
-that all sufficiently late members of a fixed family of algebras satisfy it.
+We prove this even for atomic, symmetric, integral relation algebras. Symmetry means
+that converse fixes every element (`TrivialStar`). By `PrefixAlgebra.eventually_model_of_atomic`,
+any finite theory true in every representable algebra of this kind holds in all sufficiently
+late members of a fixed family of algebras. In particular this applies to every finite
+subset of `representableTheory`.
 
-We combine Monk's ultraproduct argument with the splitting construction of
+We follow the ultraproduct argument in [Givant2017b], Theorem 18.33. Givant uses
+projective lines. Here the factors come from the splitting construction of
 [AndrekaMadduxNemeti1991], Example 6. In `PrefixAlgebra B n` the diversity atoms are
 sequences over an alphabet `B` with at least two letters. We colour them by their first
 `n + 2` letters, so every colour splits into infinitely many atoms. When `B` is finite,
@@ -37,13 +41,16 @@ Since the set of sequences has the same cardinality as its countable power,
 `Coloured.representable_of_separating` gives a representation of the complex algebra on the
 ultraproduct atoms for every ultrafilter refining `atTop`. The ultraproduct of the
 algebras embeds in it. Since `theory` is universal, the domain of this embedding is
-itself a relation algebra. Restricting the representation along the embedding shows that
-the ultraproduct models `representableTheory`. By Łoś's theorem, each finite subset holds
-on a set in every such ultrafilter, hence eventually at `atTop`.
+itself a relation algebra. It inherits integrality, symmetry and representability.
+The image contains every singleton by `Coloured.image_singleton`, so the domain is
+also atomic. Łoś's theorem now gives eventual satisfaction of each finite theory as above.
 
 ## References
 
 * [J. D. Monk, *On representable relation algebras*][Monk1964], Theorem 2, p. 208
+* [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b],
+  Lemma 18.32 and Theorem 18.33, pp. 357–364, historical remarks, pp. 440–441,
+  and Theorem 19.40, pp. 512–515
 * [Andréka, Maddux and Németi, *Splitting in relation algebras*][AndrekaMadduxNemeti1991],
   Example 6, pp. 1092–1093
 * [Maddux, *Nonfinite axiomatizability results for cylindric and relation algebras*][Maddux1989],
@@ -64,15 +71,30 @@ theorem FirstOrder.Language.Ultraproduct.model_iff_of_finite
     (u : Filter I).Product M ⊨ T ↔ ∀ᶠ i in u, M i ⊨ T := by
   simp only [Theory.model_iff, hT.eventually_all, Ultraproduct.sentence_realize]
 
+/-- A finite theory holds eventually along a filter iff it holds in the ultraproduct
+for every ultrafilter refining that filter. -/
+theorem FirstOrder.Language.Ultraproduct.eventually_model_iff_of_finite
+    {L : Language} {I : Type*} {l : Filter I} {M : I → Type*}
+    [∀ i, L.Structure (M i)] [∀ i, Nonempty (M i)] {T : L.Theory} (hT : T.Finite) :
+    (∀ᶠ i in l, M i ⊨ T) ↔
+      ∀ U : Ultrafilter I, (U : Filter I) ≤ l → (U : Filter I).Product M ⊨ T := by
+  simp only [Ultraproduct.model_iff_of_finite hT]
+  exact Filter.mem_iff_ultrafilter
+
 namespace Cslib.RelationAlgebra
 
 /-!
 ## Ultraproducts of coloured atom structures
 
-The ultraproduct of the complex algebras embeds into the complex algebra of the
-ultraproduct of the atoms. An atom belongs to the image of an element exactly when
-membership holds on a set in the ultrafilter. For composition we choose a pair of
-witnesses in each factor where a factorization exists.
+Theorem 19.40 of [Givant2017b] identifies the completion of an ultraproduct of complex
+algebras with the complex algebra of the ultraproduct of the structures. Lemma 18.32
+gives the corresponding result for projective lines. As in Monk's original argument
+([Givant2017b], pp. 440–441), an embedding suffices. We construct it directly for
+coloured atom structures.
+
+An atom belongs to the image of an element exactly when membership holds on a set in
+the ultrafilter. For composition we choose a pair of witnesses in each factor where a
+factorization exists.
 -/
 
 namespace Coloured
@@ -143,6 +165,14 @@ private theorem mem_image (x : ∀ i, Algebra (c i)) (a : Option (Diversity u A)
     a ∈ image u c (↑x) ↔ ∀ᶠ i in u, coord u a i ∈ x i :=
   eventually_congr ((eventually_out u x).mono fun i e => by rw [e])
 
+/-- A singleton in the target is the image of the sequence of singleton coordinates. -/
+theorem image_singleton (a : Option (Diversity u A)) :
+    image u c (↑(fun i => ({coord u a i} : Algebra (c i)))) = {a} := by
+  ext b
+  rw [mem_image]
+  -- A cycle with the identity as its first edge expresses equality of the other two.
+  exact (cycle_iff u c none b a).symm
+
 theorem image_injective [Nonempty A] : Function.Injective (image u c) := by
   intro x y h
   apply Quotient.out_equiv_out.mp
@@ -177,9 +207,7 @@ noncomputable def ultraproductEmbedding [Nonempty A] [∀ i, LawfulAtomStructure
       exact eventually_and.trans
         (and_congr (mem_image u c (w 0) a).symm (mem_image u c (w 1) a).symm)
     case compl => simp only [ComplexAlgebra.mem_compl, mem_image, Ultrafilter.eventually_not]
-    case star =>
-      simp only [mem_image, ComplexAlgebra.mem_star]
-      rfl
+    case star => simp only [star_trivial, mem_image]
     case one =>
       change (∀ᶠ i in u, coord u a i = none) ↔ a = none
       cases a <;> simp [coord, NeBot.ne]
@@ -193,17 +221,12 @@ theorem representable_of_separating [Infinite A]
     (size : #(I → A) ≤ lift #A)
     (sep : ∀ x y, (∀ᶠ i in u, c i x = c i y) → x = y) :
     ∃ _ : LawfulAtomStructure (atoms (colour u c)), Representable (Algebra (colour u c)) := by
-  classical
   let diagonal (x : A) : Diversity u A := ↑(fun _ : I => x)
   have hd : Function.Injective (colour u c ∘ diagonal) :=
     fun x y h => sep x y (Quotient.exact h)
   have : Infinite (Diversity u A) := Infinite.of_injective diagonal hd.of_comp
-  have lawful : LawfulAtomStructure (atoms (colour u c)) := by
-    apply lawful_atoms
-    intro a b
-    obtain ⟨_, ⟨x, rfl⟩, hx⟩ :=
-      (Set.infinite_range_of_injective hd).exists_notMem_finset {colour u c a, colour u c b}
-    exact ⟨diagonal x, by simpa using hx⟩
+  have lawful := lawful_of_infinite_range (colour u c)
+    ((Set.infinite_range_of_injective hd).mono (Set.range_comp_subset_range _ _))
   -- The ultraproduct is a quotient of the type of sequences.
   obtain ⟨e⟩ : Nonempty (Diversity u A ↪ A) := lift_mk_le'.mp (by
     rw [lift_id', lift_umax]
@@ -238,8 +261,7 @@ namespace PrefixAlgebra
 variable (B : Type u) [Nontrivial B]
 
 /-- The identity is a single atom in every prefix algebra. -/
-theorem isIntegral (n : ℕ) : IsIntegral (PrefixAlgebra B n) :=
-  Coloured.isIntegral _
+theorem isIntegral (n : ℕ) : IsIntegral (PrefixAlgebra B n) := inferInstance
 
 /-- A finite alphabet gives finitely many colours but infinitely many diversity atoms. -/
 theorem not_representable [Finite B] (n : ℕ) : ¬ Representable (PrefixAlgebra B n) :=
@@ -253,22 +275,61 @@ private theorem prefixColour_separates {α : Type u} {U : Ultrafilter ℕ}
   obtain ⟨n, hn, hi⟩ := (h.and ((eventually_ge_atTop i).filter_mono hU)).exists
   exact congrFun hn ⟨i, Nat.le_succ_of_le hi⟩
 
+variable {T : language.Theory}
+
+/-- An embedding into a representable coloured algebra reflects integrality and symmetry.
+Hitting every singleton ensures that the domain is also atomic. -/
+private theorem model_of_embedding {M A : Type u} {C : Type*} {c : A → C}
+    [language.Structure M] [LawfulAtomStructure (Coloured.atoms c)]
+    (hT : ∀ (α : Type u) [RelationAlgebra α] [IsAtomic α] [TrivialStar α] [IsIntegral α],
+      Representable α → α ⊨ T)
+    (f : M ↪[language] Coloured.Algebra c) (h : ∀ a, ({a} : Coloured.Algebra c) ∈ Set.range f)
+    (hr : Representable (Coloured.Algebra c)) : M ⊨ T := by
+  obtain ⟨r, rfl⟩ := model_theory_iff.mp (Theory.IsUniversal.models_of_embedding f)
+  let g := RelationAlgebraHom.ofFirstOrderHom f.toHom
+  have := g.trivialStar_of_injective f.injective
+  have := g.isIntegral_of_injective f.injective
+  have : IsAtomic M := g.isAtomic_of_atoms_in_range f.injective fun b hb => by
+    obtain ⟨a, rfl⟩ := ComplexAlgebra.isAtom_iff.mp hb
+    exact h a
+  exact hT M (hr.of_injective g f.injective)
+
 open Cardinal in
-/-- Every finite fragment of the theory of representable relation algebras holds in
-`PrefixAlgebra B n` for all sufficiently large `n`. -/
-theorem eventually_model {T : language.Theory} (hfin : T.Finite)
-    (hT : T ⊆ representableTheory.{u}) : ∀ᶠ n in atTop, PrefixAlgebra B n ⊨ T := by
-  apply Filter.mem_iff_ultrafilter.mpr
+/-- A finite theory valid on all atomic, symmetric, integral representable relation algebras
+holds in all sufficiently late prefix algebras. -/
+theorem eventually_model_of_atomic (hfin : T.Finite)
+    (hT : ∀ (α : Type u) [RelationAlgebra α] [IsAtomic α] [TrivialStar α] [IsIntegral α],
+      Representable α → α ⊨ T) :
+    ∀ᶠ n in atTop, PrefixAlgebra B n ⊨ T := by
+  apply (Ultraproduct.eventually_model_iff_of_finite hfin).mpr
   intro U hU
   obtain ⟨_, hr⟩ := Coloured.representable_of_separating U (prefixColour B)
     (by simp [← power_mul, mul_eq_self]) (prefixColour_separates hU)
-  have h := representableTheory.model_of_embedding
-    (Coloured.ultraproductEmbedding U (prefixColour B)) hr
-  exact (Ultraproduct.model_iff_of_finite hfin).mp (h.mono hT)
+  exact model_of_embedding hT (Coloured.ultraproductEmbedding U (prefixColour B))
+    (fun a => ⟨_, Coloured.image_singleton U (prefixColour B) a⟩) hr
+
+/-- Every finite fragment of the theory of representable relation algebras holds in
+`PrefixAlgebra B n` for all sufficiently large `n`. -/
+theorem eventually_model (hfin : T.Finite)
+    (hT : T ⊆ representableTheory.{u}) : ∀ᶠ n in atTop, PrefixAlgebra B n ⊨ T :=
+  eventually_model_of_atomic B hfin fun α _ _ _ _ => subset_representableTheory_iff.mp hT α
 
 end PrefixAlgebra
 
 /-! ## Monk's theorem -/
+
+/-- No finite first-order theory characterizes representability even among atomic,
+symmetric, integral relation algebras. -/
+theorem representable_not_finitely_axiomatizable_of_atomic_symmetric_integral :
+    ¬ ∃ T : language.Theory, T.Finite ∧
+      ∀ (α : Type u) [RelationAlgebra α] [IsAtomic α] [TrivialStar α] [IsIntegral α],
+        α ⊨ T ↔ Representable α := by
+  rintro ⟨T, hfin, hT⟩
+  let B := ULift.{u} Bool
+  have : Nontrivial B := Equiv.ulift.nontrivial
+  obtain ⟨n, hn⟩ := (PrefixAlgebra.eventually_model_of_atomic B hfin
+    fun α _ _ _ _ => (hT α).mpr).exists
+  exact PrefixAlgebra.not_representable B n ((hT _).mp hn)
 
 /-- Monk's theorem. No finite first-order theory characterizes representability among
 relation algebras. -/
@@ -276,11 +337,7 @@ theorem representable_not_finitely_axiomatizable :
     ¬ ∃ T : language.Theory, T.Finite ∧
       ∀ (α : Type u) [RelationAlgebra α], α ⊨ T ↔ Representable α := by
   rintro ⟨T, hfin, hT⟩
-  have valid : T ⊆ representableTheory.{u} :=
-    subset_representableTheory_iff.mpr fun α _ => (hT α).mpr
-  let B := ULift.{u} Bool
-  have : Nontrivial B := Equiv.ulift.nontrivial
-  obtain ⟨n, hn⟩ := (PrefixAlgebra.eventually_model B hfin valid).exists
-  exact PrefixAlgebra.not_representable B n ((hT _).mp hn)
+  exact representable_not_finitely_axiomatizable_of_atomic_symmetric_integral.{u}
+    ⟨T, hfin, fun α _ _ _ _ => hT α⟩
 
 end Cslib.RelationAlgebra

@@ -19,9 +19,10 @@ A colouring `c : A → C` of the diversity atoms determines a symmetric atom str
 the monochromatic triangles. Three distinct realized colours suffice for the complex
 algebra `Coloured.Algebra c` to be a relation algebra.
 
-When `A` is infinite, the number of colours controls representability.
+When `A` is infinite, the number of realized colours controls representability.
 
-* `Coloured.not_representable` rules out a representation when `C` is finite, by Ramsey's theorem.
+* `Coloured.not_representable` rules out a representation when the range of `c` is finite,
+  by Ramsey's theorem.
 * `Coloured.representable` constructs a representation via a saturated atomic network when
   there are as many realized colours as diversity atoms.
 
@@ -89,10 +90,21 @@ theorem lawful_atoms (hc : ∀ a b, ∃ d, c d ≠ c a ∧ c d ≠ c b) :
   exists_id_cycle_right r := ⟨none, rfl, (cycle_none_right c r r).mpr rfl⟩
   cycle_left h := Cycle.flip h
 
+/-- With infinitely many realized colours there is always a third colour. -/
+theorem lawful_of_infinite_range (h : (Set.range c).Infinite) : LawfulAtomStructure (atoms c) := by
+  classical
+  apply lawful_atoms
+  intro a b
+  obtain ⟨_, ⟨x, rfl⟩, hx⟩ := h.exists_notMem_finset {c a, c b}
+  exact ⟨x, by simpa using hx⟩
+
 /-- The complex algebra on the coloured atoms. -/
 abbrev Algebra := ComplexAlgebra (atoms c)
 
-theorem isIntegral [LawfulAtomStructure (atoms c)] : IsIntegral (Algebra c) :=
+instance : TrivialStar (Algebra c) where
+  star_trivial x := SetLike.coe_injective (Set.image_id x.carrier)
+
+instance isIntegral [LawfulAtomStructure (atoms c)] : IsIntegral (Algebra c) :=
   (ComplexAlgebra.isIntegral_iff _).mpr ⟨none, rfl⟩
 
 /-! ## Nonrepresentability with finitely many colours -/
@@ -112,20 +124,21 @@ theorem block_mul_disjoint (b : C) : Disjoint (block c b * block c b) (block c b
   exact (h ⟨ha.trans hd.symm, hd.trans he.symm⟩).elim
 
 /-- The colour blocks cover all diversity atoms. -/
-theorem block_cover [Fintype C] : 1 ⊔ Finset.univ.sup (block c) = ⊤ := by
+theorem block_cover [Fintype (Set.range c)] :
+    1 ⊔ Finset.univ.sup (fun b : Set.range c => block c b) = ⊤ := by
   apply top_unique
   rintro (_ | a) _
   · exact Or.inl rfl
-  · exact Or.inr (Finset.le_sup (f := block c) (Finset.mem_univ (c a)) ⟨a, rfl, rfl⟩)
+  · exact Or.inr (Finset.le_sup (f := fun b : Set.range c => block c b)
+      (Finset.mem_univ ⟨c a, a, rfl⟩) ⟨a, rfl, rfl⟩)
 
-/-- Finitely many colours cannot accommodate infinitely many diversity atoms. -/
-theorem not_representable [Infinite A] [Finite C] : ¬ Representable (Algebra c) := by
-  let _ := Fintype.ofFinite C
+/-- Finitely many realized colours cannot accommodate infinitely many diversity atoms. -/
+theorem not_representable [Infinite A] [Finite (Set.range c)] : ¬ Representable (Algebra c) := by
+  let _ := Fintype.ofFinite (Set.range c)
   intro h
   have : Infinite (Algebra c) :=
     Infinite.of_injective _ (ComplexAlgebra.singleton_injective (atoms c))
-  exact (h.finite_of_finite_cover (isIntegral c) (block c) (block_cover c)
-    (block_mul_disjoint c)).false
+  exact (h.finite_of_finite_cover _ (block_cover c) fun b => block_mul_disjoint c b).false
 
 end FiniteColours
 
@@ -287,6 +300,6 @@ as diversity atoms. -/
 theorem representable [Infinite A] [LawfulAtomStructure (atoms c)]
     (hc : Nonempty (A ↪ Set.range c)) : Representable (Algebra c) := by
   obtain ⟨V, N, hV, hN⟩ := exists_network c hc
-  exact (isIntegral c).representable_iff.mpr ⟨V, hV, ⟨hN.hom⟩⟩
+  exact IsSimple.representable_iff.mpr ⟨V, hV, ⟨hN.hom⟩⟩
 
 end Cslib.RelationAlgebra.Coloured

@@ -29,14 +29,19 @@ to view them as first-order homomorphisms and isomorphisms.
 `RelationAlgebraHom.ofFirstOrderHom` converts a first-order homomorphism back into
 a relation algebra homomorphism.
 
-`representableTheory` consists of the sentences true in all representable relation
-algebras in a fixed universe. A structure embedding into a representable relation
-algebra satisfies `theory` by universality. Its relation algebra is representable
-by restriction along the embedding, so it also satisfies `representableTheory`.
+`Language.Theory` in Mathlib is any set of sentences. In the terminology of
+[Givant2017b], Section 18.1, `theory` is a finite set of axioms generating the theory
+of relation algebras, while `representableTheory` is `Th(RRA)`, the set of all sentences
+true in every representable relation algebra in a fixed universe.
+
+A structure embedding into a representable relation algebra satisfies `theory` by
+universality. Its relation algebra is representable by restriction along the embedding,
+so it also satisfies `representableTheory`.
 
 ## References
 
 * [J. D. Monk, *On representable relation algebras*][Monk1964]
+* [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Section 18.1, pp. 317–319
 -/
 
 @[expose] public section
