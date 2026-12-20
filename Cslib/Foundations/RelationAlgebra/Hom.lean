@@ -8,6 +8,7 @@ module
 
 public import Cslib.Foundations.Data.SetRel
 public import Cslib.Foundations.RelationAlgebra.Basic
+public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.Algebra.Star.MonoidHom
 
 /-!
@@ -97,11 +98,10 @@ namespace RelationAlgebra
 variable {α β : Type*} [RelationAlgebra α] [RelationAlgebra β] [Nontrivial β]
 
 theorem IsSimple.injective [IsSimple α] (f : RelationAlgebraHom α β) : Function.Injective f := by
-  intro x y hxy
-  rw [← symmDiff_eq_bot]
+  apply (injective_iff_map_eq_zero f.toBoundedLatticeHom.asBoolRing).mpr
+  intro (a : α) (ha : f a = ⊥)
   by_contra hne
-  have h := congrArg f (IsSimple.top_mul_mul_top hne)
-  simp [map_symmDiff', hxy] at h
+  simpa [ha] using congrArg f (top_mul_mul_top hne)
 
 theorem IsIntegral.injective [IsIntegral α] (f : RelationAlgebraHom α β) : Function.Injective f :=
   IsSimple.injective f
