@@ -113,6 +113,21 @@ theorem isIntegral_of_injective [RelationAlgebra.IsIntegral β] (f : RelationAlg
     rw [map_one]
     exact RelationAlgebra.IsIntegral.isAtom_one
 
+/-- TODO -/
+theorem isAtomic_of_atoms_in_range [IsAtomic β] (f : RelationAlgebraHom α β)
+    (hf : Function.Injective f) (h : ∀ b, IsAtom b → b ∈ Set.range f) : IsAtomic α where
+  eq_bot_or_exists_atom_le x := by
+    rcases eq_bot_or_exists_atom_le (f x) with hx | ⟨b, hb, hbx⟩
+    · exact Or.inl (hf (hx.trans (map_bot f).symm))
+    obtain ⟨a, rfl⟩ := h b hb
+    let e := orderEmbeddingOfInjective f hf
+    exact Or.inr ⟨a, e.isAtom_of_map_bot_of_image (map_bot f) hb, e.le_iff_le.mp hbx⟩
+
+/-- TODO -/
+theorem trivialStar_of_injective [TrivialStar β] (f : RelationAlgebraHom α β)
+    (hf : Function.Injective f) : TrivialStar α where
+  star_trivial a := hf (by rw [map_star, star_trivial])
+
 end RelationAlgebraHom
 
 namespace RelationAlgebra
