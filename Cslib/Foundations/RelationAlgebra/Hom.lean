@@ -20,6 +20,12 @@ public import Mathlib.Algebra.Star.MonoidHom
 
 namespace Cslib
 
+theorem injective_iff_map_ne_bot {α β F : Type*} [BooleanAlgebra α] [BooleanAlgebra β]
+    [FunLike F α β] [BoundedLatticeHomClass F α β] (f : F) :
+    Function.Injective f ↔ ∀ a : α, a ≠ ⊥ → f a ≠ ⊥ :=
+  (injective_iff_map_eq_zero (BoundedLatticeHom.ofClass f).asBoolRing).trans
+    (forall_congr' fun _ => not_imp_not.symm)
+
 /-- The type of relation algebra homomorphisms from `α` to `β`, preserving both the Boolean algebra
   and composition operations -/
 structure RelationAlgebraHom (α β : Type*) [RelationAlgebra α] [RelationAlgebra β]
@@ -98,10 +104,9 @@ namespace RelationAlgebra
 variable {α β : Type*} [RelationAlgebra α] [RelationAlgebra β] [Nontrivial β]
 
 theorem IsSimple.injective [IsSimple α] (f : RelationAlgebraHom α β) : Function.Injective f := by
-  apply (injective_iff_map_eq_zero f.toBoundedLatticeHom.asBoolRing).mpr
-  intro (a : α) (ha : f a = ⊥)
-  by_contra hne
-  simpa [ha] using congrArg f (top_mul_mul_top hne)
+  rw [injective_iff_map_ne_bot]
+  intro a hne ha
+  simpa [ha] using congr(f $(top_mul_mul_top hne))
 
 theorem IsIntegral.injective [IsIntegral α] (f : RelationAlgebraHom α β) : Function.Injective f :=
   IsSimple.injective f
