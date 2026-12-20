@@ -244,7 +244,8 @@ private theorem ComputesInTimeAndSpace.transduceOutput_min
     {out : List Symbol} {t s : ℕ} (h : tm.ComputesInTimeAndSpace input out t s) :
     (tm.transduceOutput tr (m + l)).ComputesInTimeAndSpace input (tr.eval out)
       (min (max 1 m * t + l) (t + (tr.eval out).length)) s := by
-  obtain ⟨d', S, ⟨p, hh, hl, ht, hp⟩, rfl, hs⟩ := computesInTimeAndSpace_iff_transformsWithin.mp h
+  obtain ⟨d', S, hd, rfl, hs⟩ := computesInTimeAndSpace_iff_transformsWithin.mp h
+  obtain ⟨p, hh, hl, ht, hp⟩ := SetRel.reachesWithin_iff.mp hd
   obtain ⟨u, hrun, hu, hout⟩ := exists_runsWithinCells tr hemit hfinal p hp
   rw [hh, hl] at hrun hout
   rw [hl] at hu

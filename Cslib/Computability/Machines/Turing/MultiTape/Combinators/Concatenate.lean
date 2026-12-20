@@ -65,7 +65,7 @@ theorem ComputesInTimeAndSpace.concatenate {tm₁ : MultiTapeTM k₁ Symbol Stat
     .extendTapes _ (by simpa [Tapes.restrict, Tapes.init, D₁] using r₂.prependOutput d₁.output)
       (fun l hl => by cases l using Fin.addCases <;> simp_all [D₁]) fun l _ => ha.last_mem l
   have hin : d₁.inputPos.val ≤ 1 + t₁ := by
-    obtain ⟨p, hh, hl, ht, -⟩ := r₁
+    obtain ⟨p, hh, hl, ht, -⟩ := SetRel.reachesWithin_iff.mp r₁
     simpa [hh, hl, Tapes.init] using (inputPos_last_runPath_le p).trans (Nat.add_le_add_left ht _)
   exact computesInTimeAndSpace_iff_transformsWithin.mpr ⟨_, _,
     ((ha.seq (transformsWithin_rewindInput D₁ ha.last_mem)).seq hb).mono (by grind)

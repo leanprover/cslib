@@ -69,9 +69,11 @@ theorem computesInTimeAndSpace_iff_transformsWithin {output : List Symbol} {t s 
   rw [computesInTimeAndSpace_iff_exists_runPath]
   constructor
   · rintro ⟨p, hh, hl, rfl, ht, hs⟩
-    exact ⟨p.last.tapes, p.visitedByTapeHead, ⟨p, hh, Cfg.ext hl rfl rfl rfl rfl, ht,
-      fun c hc i => p.mem_visitedByTapeHead.mpr ⟨c, hc, rfl⟩⟩, rfl, hs⟩
-  · rintro ⟨d', S, ⟨(p : tm.RunPath input), hh, hl, ht, hS⟩, rfl, hs⟩
+    exact ⟨p.last.tapes, p.visitedByTapeHead, SetRel.reachesWithin_iff.mpr ⟨p, hh,
+      Cfg.ext hl rfl rfl rfl rfl, ht, fun c hc i => p.mem_visitedByTapeHead.mpr ⟨c, hc, rfl⟩⟩,
+      rfl, hs⟩
+  · rintro ⟨d', S, h, rfl, hs⟩
+    obtain ⟨(p : tm.RunPath input), hh, hl, ht, hS⟩ := SetRel.reachesWithin_iff.mp h
     exact ⟨p, hh, by rw [hl]; rfl, by rw [hl]; rfl, ht, (p.space_le_sum_card hS).trans hs⟩
 
 end MultiTapeTM
