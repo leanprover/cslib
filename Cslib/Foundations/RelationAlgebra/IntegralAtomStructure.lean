@@ -193,7 +193,6 @@ theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
   cycle_left := .left
 
 /-- The complex algebra constructed from diversity cycles is integral. -/
-@[simp]
 instance isIntegral_ofCycles (g : Set (Cycle α β)) [LawfulAtomStructure (ofCycles g)] :
     IsIntegral (ComplexAlgebra (ofCycles g)) :=
   (ComplexAlgebra.isIntegral_iff _).mpr ⟨one, rfl⟩
