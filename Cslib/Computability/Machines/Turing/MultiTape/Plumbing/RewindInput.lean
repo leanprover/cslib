@@ -16,7 +16,7 @@ head to position 1 (the first input symbol when the input is nonempty, otherwise
 and halts there. It has no work tapes at all and never outputs, so running it in between two phases
 of a computation re-normalizes the input head without disturbing anything else: place it inside a
 machine with `k` work tapes with `Turing.MultiTapeTM.noTapes`, where it leaves every work tape and
-work head where it was (`Turing.MultiTapeTM.transformsWithin_rewindInput`).
+work head where it was (`Turing.MultiTapeTM.transformsWithinCells_rewindInput`).
 
 In its initial state `start` the machine moves the input head one cell left and enters state `walk`.
 The input head is clamped at the left boundary, so this has no effect if the head already is at
@@ -34,7 +34,7 @@ From position `p` the run halts after `p + 1` steps, or after `2` steps if `p = 
 
 ## Main results
 
-* `Turing.MultiTapeTM.transformsWithin_rewindInput`: its run inside a machine with `k` work
+* `Turing.MultiTapeTM.transformsWithinCells_rewindInput`: its run inside a machine with `k` work
   tapes, started on any tapes.
 -/
 
@@ -109,9 +109,9 @@ end Rewind
 /-- **Rewinding the input inside a machine with `k` work tapes.** Started on any tapes, the
 rewinding machine halts after `p - 1 + 2` steps, where `p` is the position of the input head. The
 input head ends at position `1`; the work tapes, their heads and the output are unchanged. -/
-public theorem transformsWithin_rewindInput {k : ℕ} (d : Tapes k Symbol input)
+public theorem transformsWithinCells_rewindInput {k : ℕ} (d : Tapes k Symbol input)
     {S : Fin k → Finset ℤ} (hS : ∀ i, d.workTapePos i ∈ S i) :
-    ((rewindInput Symbol).extendTapes (noTapes k)).TransformsWithin d
+    ((rewindInput Symbol).extendTapes (noTapes k)).TransformsWithinCells d
       { d with inputPos := 1 } (d.inputPos.val - 1 + 2) S := by
   refine .extendTapes (noTapes k) (.head (mem_stepRel_iff.mpr ?_) nofun <|
     Rewind.runsWithinCells_walk (moveInputPos d.inputPos .neg) (by grind [SignType.cast])
