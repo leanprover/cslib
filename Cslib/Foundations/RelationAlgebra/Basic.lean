@@ -231,7 +231,6 @@ theorem exists_atom_le_mul_left [IsAtomic α] {a b p : α} (hp : IsAtom p) (h : 
 /-- A relation algebra is *integral* when its identity is an atom. -/
 @[mk_iff isIntegral_iff_isAtom_one]
 class IsIntegral (α : Type*) [RelationAlgebra α] : Prop where
-  /-- TODO -/
   isAtom_one : IsAtom (1 : α)
 
 lemma IsIntegral.one_ne_bot [IsIntegral α] : (1 : α) ≠ ⊥ :=
