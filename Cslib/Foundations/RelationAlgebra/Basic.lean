@@ -84,6 +84,24 @@ def ofTarski {α : Type*} [Max α] [Compl α] [Mul α] [One α] [Star α]
   star_sup := star_sup
   tarski := tarski
 
+/-- Pull back a relation algebra along an injection preserving the five primitive
+operations of Tarski's presentation. Meet and the Boolean bounds are derived as in
+`RelationAlgebra.ofTarski`. -/
+@[instance_reducible]
+def _root_.Function.Injective.relationAlgebra {α β : Type*}
+    [Max α] [Compl α] [Mul α] [One α] [Star α] [RelationAlgebra β]
+    (f : α → β) (hf : Function.Injective f)
+    (map_sup : ∀ x y, f (x ⊔ y) = f x ⊔ f y) (map_compl : ∀ x, f xᶜ = (f x)ᶜ)
+    (map_mul : ∀ x y, f (x * y) = f x * f y) (map_one : f 1 = 1)
+    (map_star : ∀ x, f (star x) = star (f x)) : RelationAlgebra α := by
+  apply ofTarski
+  all_goals
+    intros
+    apply hf
+    simp only [map_sup, map_compl, map_mul, map_one, map_star]
+  case sup_comm => exact sup_comm ..
+  all_goals simp [sup_assoc, mul_assoc, sup_mul, ← inf_sup_left, tarski]
+
 variable {α : Type*} [RelationAlgebra α]
 
 @[gcongr]

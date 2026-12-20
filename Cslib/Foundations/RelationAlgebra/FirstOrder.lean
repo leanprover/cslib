@@ -14,8 +14,11 @@ public import Mathlib.ModelTheory.Semantics
 # The first-order language of relation algebras
 
 We use the signature from [Monk1964], p. 207. Equality belongs to the logic, and the
-Boolean bounds are definable using identity and complement. A first-order structure
-embedding into a relation algebra inherits a compatible relation algebra structure.
+Boolean bounds are definable using identity and complement.
+
+Relation algebra homomorphisms and equivalences preserve this signature. The
+`StrongHomClass` instances let us use `HomClass.toHom` and `StrongHomClass.toEquiv`
+to view them as first-order homomorphisms and isomorphisms.
 
 For an embedding `f : M ↪[language] B`, the type synonym `Induced f` equips `M` with
 the induced relation algebra. Its first-order structure agrees with the original one on
@@ -64,6 +67,18 @@ instance instStructureLanguage (α : Type*) [RelationAlgebra α] : language.Stru
 
 open FirstOrder FirstOrder.Language Structure
 
+instance {A B : Type*} [RelationAlgebra A] [RelationAlgebra B] :
+    StrongHomClass language (RelationAlgebraHom A B) A B where
+  map_fun _ _ a _ := by
+    cases a <;> simp only [funMap, Function.comp_apply, map_sup, map_inf, map_compl',
+      map_mul, map_star, map_one]
+  map_rel _ _ r := nomatch r
+
+instance {A B : Type*} [RelationAlgebra A] [RelationAlgebra B] :
+    StrongHomClass language (RelationAlgebraEquiv A B) A B where
+  map_fun e := StrongHomClass.map_fun e.toHom
+  map_rel _ _ r := nomatch r
+
 variable {M B : Type*} [s : language.Structure M] [RelationAlgebra B]
 
 /-- The domain of `f` with its induced relation algebra structure. -/
@@ -71,64 +86,37 @@ variable {M B : Type*} [s : language.Structure M] [RelationAlgebra B]
 def Induced (_f : M ↪[language] B) := M
 
 /-- Pull back a relation algebra along a first-order embedding. -/
-instance ofEmbedding (f : M ↪[language] B) : RelationAlgebra (Induced f) := by
-  change RelationAlgebra M
+instance ofEmbedding (f : M ↪[language] B) : RelationAlgebra (Induced f) :=
   let _ : Max M := ⟨fun x y => funMap (L := language) .sup ![x, y]⟩
   let _ : Compl M := ⟨fun x => funMap (L := language) .compl ![x]⟩
   let _ : Mul M := ⟨fun x y => funMap (L := language) .mul ![x, y]⟩
   let _ : One M := ⟨funMap (L := language) .one ![]⟩
   let _ : Star M := ⟨fun x => funMap (L := language) .star ![x]⟩
-  have map {n} (a : FunctionSymbol n) (v : Fin n → M) := f.map_fun a v
-  apply ofTarski
-  all_goals
-    intros
-    apply f.injective
-    -- Unfold the local operations so that every application is a `funMap`.
-    dsimp +instances +zetaDelta only [HMul.hMul, OfNat.ofNat]
-    simp only [map, funMap, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
-  · exact sup_comm ..
-  · exact sup_assoc ..
-  · simp [← inf_sup_left]
-  · exact mul_assoc ..
-  · exact mul_one _
-  · exact star_star _
-  · exact star_mul ..
-  · exact sup_mul ..
-  · exact star_sup ..
-  · exact sup_eq_right.mpr (tarski ..)
+  f.injective.relationAlgebra (α := M) f
+    (fun x y => f.map_fun .sup ![x, y])
+    (fun x => f.map_fun .compl ![x])
+    (fun x y => f.map_fun .mul ![x, y])
+    (f.map_fun .one ![])
+    (fun x => f.map_fun .star ![x])
 
 /-- A first-order embedding is a homomorphism for the induced relation algebra structure. -/
 @[simps!]
 def _root_.Cslib.RelationAlgebraHom.ofEmbedding (f : M ↪[language] B) :
     RelationAlgebraHom (Induced f) B :=
-  let g : Induced f → B := f
-  have hs (x y) : g (x ⊔ y) = g x ⊔ g y := f.map_fun .sup ![x, y]
-  have hc (x) : g xᶜ = (g x)ᶜ := f.map_fun .compl ![x]
-  have htop : g ⊤ = ⊤ := by
-    rw [← sup_compl_eq_top (x := (1 : Induced f)), hs, hc, sup_compl_eq_top]
-  { toFun := g
-    map_sup' := hs
-    -- The construction derives meet from join and complement.
-    map_inf' := fun x y => by
-      apply compl_injective
-      rw [← hc, compl_inf, hs, hc, hc, compl_inf]
-    map_top' := htop
-    map_bot' := by rw [← compl_top, hc, htop, compl_top]
-    map_mul' := fun x y => f.map_fun .mul ![x, y]
-    map_star' := fun x => f.map_fun .star ![x]
-    map_one' := f.map_fun .one ![] }
+  .ofTarski f
+    (fun x y => f.map_fun .sup ![x, y])
+    (fun x => f.map_fun .compl ![x])
+    (fun x y => f.map_fun .mul ![x, y])
+    (f.map_fun .one ![])
+    (fun x => f.map_fun .star ![x])
 
 /-- The induced relation algebra has the original first-order structure. -/
 theorem instStructureLanguage_induced (f : M ↪[language] B) :
     instStructureLanguage (Induced f) = s := by
-  let g := RelationAlgebraHom.ofEmbedding f
   apply Structure.ext
   · funext n a v
     apply f.injective
-    refine Eq.trans ?_ (f.map_fun a v).symm
-    change g _ = funMap a (g ∘ v)
-    cases a <;> simp only [funMap, Function.comp_apply, map_sup, map_inf, map_compl',
-      map_mul, map_star, map_one]
+    exact (HomClass.map_fun (RelationAlgebraHom.ofEmbedding f) a v).trans (f.map_fun a v).symm
   · funext n r
     cases r
 
