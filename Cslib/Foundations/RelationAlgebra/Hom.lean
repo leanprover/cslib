@@ -84,8 +84,11 @@ theorem comp_apply (f : RelationAlgebraHom β γ) (g : RelationAlgebraHom α β)
 
 theorem isIntegral_of_injective [RelationAlgebra.IsIntegral β] (f : RelationAlgebraHom α β)
     (hf : Function.Injective f) : RelationAlgebra.IsIntegral α where
-  isAtom_one := (orderEmbeddingOfInjective f hf).isAtom_of_map_bot_of_image (map_bot f)
-    (show IsAtom (f 1) by rw [map_one]; exact RelationAlgebra.IsIntegral.isAtom_one)
+  isAtom_one := by
+    apply (orderEmbeddingOfInjective f hf).isAtom_of_map_bot_of_image (map_bot f)
+    change IsAtom (f 1)
+    rw [map_one]
+    exact RelationAlgebra.IsIntegral.isAtom_one
 
 end RelationAlgebraHom
 
