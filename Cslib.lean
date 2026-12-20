@@ -230,6 +230,7 @@ public import Cslib.Foundations.Relation.Restriction
 public import Cslib.Foundations.Relation.Termination
 public import Cslib.Foundations.RelationAlgebra.AtomStructure
 public import Cslib.Foundations.RelationAlgebra.Basic
+public import Cslib.Foundations.RelationAlgebra.ColouredAtomStructure
 public import Cslib.Foundations.RelationAlgebra.Confluence
 public import Cslib.Foundations.RelationAlgebra.FirstOrder
 public import Cslib.Foundations.RelationAlgebra.Group
