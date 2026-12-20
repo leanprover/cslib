@@ -37,6 +37,7 @@ import CslibTests.PACLearning
 import CslibTests.PFunctor
 import CslibTests.PFunctorFree
 import CslibTests.PRG
+import CslibTests.PetriNet
 import CslibTests.Query
 import CslibTests.QueryComplexity
 import CslibTests.Reduction
