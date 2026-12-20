@@ -6,9 +6,9 @@ Authors: Chris Henson
 
 module
 
-public import Cslib.Foundations.RelationAlgebra.Hom
+public import Cslib.Foundations.RelationAlgebra.Representation
 public import Mathlib.Data.Fin.VecNotation
-public import Mathlib.ModelTheory.Basic
+public import Mathlib.ModelTheory.Semantics
 
 /-!
 # The first-order language of relation algebras
@@ -21,12 +21,18 @@ For an embedding `f : M ↪[language] B`, the type synonym `Induced f` equips `M
 the induced relation algebra. Its first-order structure agrees with the original one on
 `M`, and `RelationAlgebraHom.ofEmbedding f` is the same map viewed as a homomorphism.
 
+`representableTheory` consists of the sentences true in all representable relation
+algebras in a fixed universe. A structure embedding into a representable relation
+algebra models this theory because the induced algebra is itself representable.
+
 ## References
 
 * [J. D. Monk, *On representable relation algebras*][Monk1964]
 -/
 
 @[expose] public section
+
+universe u
 
 namespace Cslib.RelationAlgebra
 
@@ -125,5 +131,28 @@ theorem instStructureLanguage_induced (f : M ↪[language] B) :
       map_mul, map_star, map_one]
   · funext n r
     cases r
+
+/-- The first-order sentences true in every representable relation algebra in `Type u`. -/
+def representableTheory : language.Theory :=
+  {φ | ∀ (α : Type u) [RelationAlgebra α], Representable α → α ⊨ φ}
+
+/-- A theory is contained in `representableTheory` iff all representable algebras model it. -/
+theorem subset_representableTheory_iff {T : language.Theory} :
+    T ⊆ representableTheory.{u} ↔
+      ∀ (α : Type u) [RelationAlgebra α], Representable α → α ⊨ T :=
+  ⟨fun h α _ hr => (Theory.model_iff T).mpr fun _ hφ => h hφ α hr,
+    fun h _ hφ α _ hr => (Theory.model_iff T).mp (h α hr) _ hφ⟩
+
+/-- Every representable relation algebra models the common theory. -/
+theorem Representable.model_representableTheory {α : Type u} [RelationAlgebra α]
+    (h : Representable α) : α ⊨ representableTheory.{u} :=
+  (Theory.model_iff _).mpr fun _ hφ => hφ α h
+
+/-- A structure embedding into a representable relation algebra models the common theory. -/
+theorem representableTheory.model_of_embedding {M B : Type u} [language.Structure M]
+    [RelationAlgebra B] (f : M ↪[language] B) (h : Representable B) :
+    M ⊨ representableTheory.{u} := by
+  rw [← instStructureLanguage_induced f]
+  exact (h.of_injective (RelationAlgebraHom.ofEmbedding f) f.injective).model_representableTheory
 
 end Cslib.RelationAlgebra

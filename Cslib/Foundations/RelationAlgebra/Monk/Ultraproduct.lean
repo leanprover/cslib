@@ -28,6 +28,14 @@ to be representable in `representable_of_separating`.
 
 open Filter FirstOrder FirstOrder.Language
 
+/-- Łoś's theorem for a finite theory. Finiteness lets us require all the sentences
+to hold simultaneously on a single set in the ultrafilter. -/
+theorem FirstOrder.Language.Ultraproduct.model_iff_of_finite
+    {L : Language} {I : Type*} {u : Ultrafilter I} {M : I → Type*}
+    [∀ i, L.Structure (M i)] [∀ i, Nonempty (M i)] {T : L.Theory} (hT : T.Finite) :
+    (u : Filter I).Product M ⊨ T ↔ ∀ᶠ i in u, M i ⊨ T := by
+  simp only [Theory.model_iff, hT.eventually_all, Ultraproduct.sentence_realize]
+
 namespace Cslib.RelationAlgebra.Monk
 
 variable {I A : Type*} {C : I → Type*} (u : Ultrafilter I) (c : ∀ i, A → C i)

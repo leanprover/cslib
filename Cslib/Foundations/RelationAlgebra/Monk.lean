@@ -7,12 +7,11 @@ Authors: Chris Henson
 module
 
 public import Cslib.Foundations.RelationAlgebra.FirstOrder
-public import Cslib.Foundations.RelationAlgebra.Representation
-public import Mathlib.ModelTheory.Semantics
+public import Cslib.Foundations.RelationAlgebra.Monk.Atoms
+public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.Order.Restriction
 import Cslib.Foundations.RelationAlgebra.Monk.Ultraproduct
-import Mathlib.Order.Filter.Ultrafilter.Basic
 import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Order.Restriction
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
@@ -20,20 +19,22 @@ import Mathlib.SetTheory.Cardinal.Arithmetic
 
 We prove the ordinary representability case of [Monk1964], Theorem 2. The relation algebra
 axioms are taken as given. The proposed additional axioms may be arbitrary first-order
-sentences.
+sentences. For each finite subset of `representableTheory`, `Monk.PrefixAlgebra.eventually_model`
+shows that all sufficiently late members of a fixed family of algebras satisfy it.
 
 We combine Monk's ultraproduct argument with the splitting construction of
-[AndrekaMadduxNemeti1991], Example 6. The diversity atoms are sequences over a finite
-alphabet with at least two letters. In each factor we colour them by their prefixes of
-a fixed length. Thus every colour splits into infinitely many atoms. A representation
-would give a finite cover of the off-diagonal pairs on an infinite base by triangle-free
-relations, contradicting Ramsey's theorem.
+[AndrekaMadduxNemeti1991], Example 6. In `Monk.PrefixAlgebra B n` the diversity atoms are
+sequences over an alphabet `B` with at least two letters. We colour them by their first
+`n + 2` letters, so every colour splits into infinitely many atoms. When `B` is finite,
+a representation would give a finite cover of the off-diagonal pairs on an infinite base
+by triangle-free relations, contradicting Ramsey's theorem.
 
 As the lengths grow, any two distinct sequences eventually differ in colour.
 Since the set of sequences has the same cardinality as its countable power,
 `Monk.representable_of_separating` gives a representation of the complex algebra on the
-ultraproduct atoms. The ultraproduct of the algebras embeds in it. Łoś's theorem transfers
-any finite proposed axiomatization back to a factor.
+ultraproduct atoms for every ultrafilter refining `atTop`. The ultraproduct of the
+algebras embeds in it and hence models `representableTheory`. By Łoś's theorem, each
+finite subset holds on a set in every such ultrafilter, hence eventually at `atTop`.
 
 ## References
 
@@ -44,7 +45,7 @@ any finite proposed axiomatization back to a factor.
   Theorem 12(vi), pp. 962–963
 -/
 
-public section
+@[expose] public section
 
 universe u
 
@@ -55,10 +56,10 @@ open Filter FirstOrder.Language
 namespace Monk
 
 /-- Colour a sequence by its first `n + 2` letters, so every prefix includes positions 0 and 1. -/
-private abbrev prefixColour (α : Type u) (n : ℕ) : (ℕ → α) → Set.Iic (n + 1) → α :=
+abbrev prefixColour (α : Type u) (n : ℕ) : (ℕ → α) → Set.Iic (n + 1) → α :=
   Preorder.restrictLe (n + 1)
 
-private instance (α : Type u) [Nontrivial α] (n : ℕ) :
+instance (α : Type u) [Nontrivial α] (n : ℕ) :
     LawfulAtomStructure (atoms (prefixColour α n)) := by
   apply lawful_atoms
   intro a b
@@ -68,17 +69,44 @@ private instance (α : Type u) [Nontrivial α] (n : ℕ) :
   · exact fun h => hx (congrFun h ⟨0, Nat.zero_le _⟩)
   · exact fun h => hy (congrFun h ⟨1, Nat.succ_pos _⟩)
 
+/-- The complex algebra of sequences over `B` coloured by their first `n + 2` letters. -/
+abbrev PrefixAlgebra (B : Type u) (n : ℕ) := Algebra (prefixColour B n)
+
+namespace PrefixAlgebra
+
+variable (B : Type u) [Nontrivial B]
+
+/-- The identity is a single atom in every prefix algebra. -/
+theorem isIntegral (n : ℕ) : IsIntegral (PrefixAlgebra B n) :=
+  Monk.isIntegral _
+
+/-- A finite alphabet gives finitely many colours but infinitely many diversity atoms. -/
+theorem not_representable [Finite B] (n : ℕ) : ¬ Representable (PrefixAlgebra B n) :=
+  Monk.not_representable _
+
 /-- Two different sequences eventually have different prefixes. -/
-private theorem prefixColour_separates {α : Type u} (x y : ℕ → α)
-    (h : ∀ᶠ n in hyperfilter ℕ, prefixColour α n x = prefixColour α n y) : x = y := by
+private theorem prefixColour_separates {α : Type u} {U : Ultrafilter ℕ}
+    (hU : (U : Filter ℕ) ≤ atTop) (x y : ℕ → α)
+    (h : ∀ᶠ n in U, prefixColour α n x = prefixColour α n y) : x = y := by
   funext i
-  obtain ⟨n, hn, hi⟩ := (h.and ((eventually_ge_atTop i).filter_mono
-    Nat.hyperfilter_le_atTop)).exists
+  obtain ⟨n, hn, hi⟩ := (h.and ((eventually_ge_atTop i).filter_mono hU)).exists
   exact congrFun hn ⟨i, Nat.le_succ_of_le hi⟩
 
-end Monk
+open Cardinal in
+/-- Every finite fragment of the theory of representable relation algebras holds in
+`PrefixAlgebra B n` for all sufficiently large `n`. -/
+theorem eventually_model {T : language.Theory} (hfin : T.Finite)
+    (hT : T ⊆ representableTheory.{u}) : ∀ᶠ n in atTop, PrefixAlgebra B n ⊨ T := by
+  apply Filter.mem_iff_ultrafilter.mpr
+  intro U hU
+  obtain ⟨_, hr⟩ := representable_of_separating U (prefixColour B)
+    (by simp [← power_mul, mul_eq_self]) (prefixColour_separates hU)
+  have h := representableTheory.model_of_embedding (embedding U (prefixColour B)) hr
+  exact (Ultraproduct.model_iff_of_finite hfin).mp (h.mono hT)
 
-open Cardinal Monk
+end PrefixAlgebra
+
+end Monk
 
 /-- Monk's theorem. No finite first-order theory characterizes representability among
 relation algebras. -/
@@ -86,22 +114,11 @@ theorem representable_not_finitely_axiomatizable :
     ¬ ∃ T : language.Theory, T.Finite ∧
       ∀ (α : Type u) [RelationAlgebra α], α ⊨ T ↔ Representable α := by
   rintro ⟨T, hfin, hT⟩
+  have valid : T ⊆ representableTheory.{u} :=
+    subset_representableTheory_iff.mpr fun α _ => (hT α).mpr
   let B := ULift.{u} Bool
   have : Nontrivial B := Equiv.ulift.nontrivial
-  let M := ProductAlgebra (hyperfilter ℕ) (prefixColour B)
-  -- The first-order structure on the ultraproduct comes from a representable algebra.
-  have h : M ⊨ T := by
-    obtain ⟨_, hr⟩ := representable_of_separating (hyperfilter ℕ) (prefixColour B)
-      (by simp [← power_mul, mul_eq_self]) prefixColour_separates
-    let f := embedding (hyperfilter ℕ) (prefixColour B)
-    rw [← instStructureLanguage_induced f]
-    exact (hT (Induced f)).mpr
-      (hr.of_injective (RelationAlgebraHom.ofEmbedding f) f.injective)
-  -- Finiteness lets us choose a single factor satisfying every sentence of T.
-  have ev : ∀ᶠ n in hyperfilter ℕ, Algebra (prefixColour B n) ⊨ T := by
-    simpa only [M, ProductAlgebra, Theory.model_iff, hfin.eventually_all,
-      Ultraproduct.sentence_realize] using h
-  obtain ⟨n, hn⟩ := ev.exists
-  exact not_representable (prefixColour B n) ((hT _).mp hn)
+  obtain ⟨n, hn⟩ := (Monk.PrefixAlgebra.eventually_model B hfin valid).exists
+  exact Monk.PrefixAlgebra.not_representable B n ((hT _).mp hn)
 
 end Cslib.RelationAlgebra
