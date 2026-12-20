@@ -92,6 +92,22 @@ theorem isIntegral_of_injective [RelationAlgebra.IsIntegral β] (f : RelationAlg
 
 end RelationAlgebraHom
 
+namespace RelationAlgebra
+
+variable {α β : Type*} [RelationAlgebra α] [RelationAlgebra β] [Nontrivial β]
+
+theorem IsSimple.injective [IsSimple α] (f : RelationAlgebraHom α β) : Function.Injective f := by
+  intro x y hxy
+  rw [← symmDiff_eq_bot]
+  by_contra hne
+  have h := congrArg f (IsSimple.top_mul_mul_top hne)
+  simp [map_symmDiff', hxy] at h
+
+theorem IsIntegral.injective [IsIntegral α] (f : RelationAlgebraHom α β) : Function.Injective f :=
+  IsSimple.injective f
+
+end RelationAlgebra
+
 namespace RelationAlgebraEquiv
 
 variable {α β γ : Type*} [RelationAlgebra α] [RelationAlgebra β] [RelationAlgebra γ]

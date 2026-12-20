@@ -228,6 +228,12 @@ theorem exists_atom_le_mul_left [IsAtomic α] {a b p : α} (hp : IsAtom p) (h : 
     exists_atom_le_mul_right (isAtom_star_iff.mpr hp) (by simpa using star_mono h)
   exact ⟨star s, isAtom_star_iff.mpr hs, by simpa using star_mono hsa, by simpa using star_mono hps⟩
 
+/-- TODO -/
+class IsSimple (α : Type*) [RelationAlgebra α] : Prop extends Nontrivial α where
+  top_mul_mul_top {a : α} : a ≠ ⊥ → ⊤ * a * ⊤ = ⊤
+
+attribute [instance 100] IsSimple.toNontrivial
+
 /-- A relation algebra is *integral* when its identity is an atom. -/
 @[mk_iff isIntegral_iff_isAtom_one]
 class IsIntegral (α : Type*) [RelationAlgebra α] : Prop where
@@ -236,8 +242,15 @@ class IsIntegral (α : Type*) [RelationAlgebra α] : Prop where
 lemma IsIntegral.one_ne_bot [IsIntegral α] : (1 : α) ≠ ⊥ :=
   IsIntegral.isAtom_one.ne_bot
 
-instance (priority := 100) IsIntegral.nontrivial [IsIntegral α] : Nontrivial α where
+lemma IsIntegral.nontrivial [IsIntegral α] : Nontrivial α where
   exists_pair_ne := ⟨1, ⊥, IsIntegral.one_ne_bot⟩
+
+instance (priority := 100) IsIntegral.isSimple [IsIntegral α] : IsSimple α where
+  toNontrivial := IsIntegral.nontrivial
+  top_mul_mul_top {a} ha := by
+    have h : 1 ≤ star a * a := atom_cycle_left IsIntegral.isAtom_one ha (mul_one a).ge
+    have h' : 1 ≤ ⊤ * a := h.trans (mul_le_mul_left le_top a)
+    exact top_unique ((one_mul (⊤ : α)).ge.trans (mul_le_mul_left h' ⊤))
 
 lemma one_eq_bot_iff (α : Type*) [RelationAlgebra α] : (1 : α) = ⊥ ↔ Subsingleton α := by
   refine ⟨fun h ↦ ⟨?_⟩, fun h ↦ (h.eq_one ⊥).symm⟩

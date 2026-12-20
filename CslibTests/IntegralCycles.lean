@@ -86,13 +86,13 @@ instance : LawfulAtomStructure ra14 := by integral_cycles_lawful
 
 open SetRel in
 theorem not_representable_ra14 : ¬ Representable (ComplexAlgebra ra14) := by
-  rintro ⟨ι, β, ⟨f, hf⟩⟩
+  intro hr
+  obtain ⟨X, hX, ⟨g⟩⟩ := IsSimple.representable_iff.mp hr
   -- TODO: make atom names automatically from `integral_cycles%`?
   let a : ComplexAlgebra ra14 := {.symm 0}
   let r : ComplexAlgebra ra14 := {.nsymm 0 false}
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp (map_bot f ▸ hf.ne (by decide : r ≠ ⊥))
-  let g := (Cslib.RelationAlgebraHom.eval _ i).comp f
-  obtain ⟨⟨x, y⟩, hxy⟩ : (g r).Nonempty := Set.ne_empty_iff_nonempty.mp hi
+  have hne : g r ≠ ⊥ := map_bot g ▸ (IsSimple.injective g).ne (by decide : r ≠ ⊥)
+  obtain ⟨⟨x, y⟩, hxy⟩ : (g r).Nonempty := Set.ne_empty_iff_nonempty.mp hne
   have : IsRelSymm a := ⟨by decide⟩
   have : IsRelTrans r := ⟨by decide⟩
   have : (g a).IsSymm := (SetRel.isSymm_iff_isRelSymm _).mpr inferInstance

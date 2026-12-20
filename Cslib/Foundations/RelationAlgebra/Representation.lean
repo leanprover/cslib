@@ -43,6 +43,36 @@ variable (α) in
 /-- A relation algebra is representable if a `Representation` exists. -/
 def Representable : Prop := ∃ (ι : Type u₁) (β : ι → Type u₁), Nonempty (Representation α ι β)
 
+theorem representable_iff_separates :
+    Representable α ↔ ∀ x y : α, x ≠ y →
+      ∃ (X : Type u₁) (f : RelationAlgebraHom α (SetRel X X)), f x ≠ f y := by
+  constructor
+  · rintro ⟨ι, β, ⟨r⟩⟩ x y hxy
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp (r.injective.ne hxy)
+    exact ⟨β i, (RelationAlgebraHom.eval _ i).comp r.hom, hi⟩
+  · intro h
+    let I := {p : α × α // p.1 ≠ p.2}
+    choose X f hf using fun p : I => h p.val.1 p.val.2 p.property
+    refine ⟨I, X, ⟨.pi f, fun {x y} e => ?_⟩⟩
+    by_contra hxy
+    exact hf ⟨(x, y), hxy⟩ (congrFun e _)
+
+theorem IsSimple.representable_iff [IsSimple α] :
+    Representable α ↔ ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) := by
+  rw [representable_iff_separates]
+  constructor
+  · intro sep
+    obtain ⟨X, f, hf⟩ := sep ⊥ ⊤ bot_ne_top
+    refine ⟨X, ?_, ⟨f⟩⟩
+    by_contra! hX
+    exact hf (Subsingleton.elim _ _)
+  · rintro ⟨X, hX, ⟨f⟩⟩ x y hxy
+    exact ⟨X, f, (IsSimple.injective f).ne hxy⟩
+
+theorem IsIntegral.representable_iff [IsIntegral α] :
+    Representable α ↔ ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) :=
+  IsSimple.representable_iff
+
 /-- Representations can be precomposed with injective homomorphisms. -/
 def Representation.compInjective (r : Representation α₂ ι β) (f : RelationAlgebraHom α₁ α₂)
     (hf : Function.Injective f) : Representation α₁ ι β where
