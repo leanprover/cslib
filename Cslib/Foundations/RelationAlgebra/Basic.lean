@@ -230,7 +230,7 @@ theorem exists_atom_le_mul_left [IsAtomic α] {a b p : α} (hp : IsAtom p) (h : 
 
 /--
 Simple relation algebras are those that cannot be simplified any further by taking quotients. We
-give here an equivalent universal formaulation.
+give here an equivalent universal formulation.
 -/
 class IsSimple (α : Type*) [RelationAlgebra α] : Prop extends Nontrivial α where
   top_mul_mul_top {a : α} : a ≠ ⊥ → ⊤ * a * ⊤ = ⊤
