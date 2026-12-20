@@ -110,10 +110,8 @@ def cayley : RelationAlgebraHom (ComplexAlgebra (ofGroup G)) (SetRel G G) where
 theorem mem_cayley {x : ComplexAlgebra (ofGroup G)} {g h : G} :
     (g, h) ∈ cayley G x ↔ g⁻¹ * h ∈ x := .rfl
 
-theorem cayley_injective : Function.Injective (cayley G) := by
-  intro x y hxy
-  ext g
-  simpa using congr((1, g) ∈ $hxy)
+theorem cayley_injective : Function.Injective (cayley G) :=
+  IsSimple.injective _
 
 theorem mem_range_cayley {r : SetRel G G} :
     r ∈ Set.range (cayley G) ↔ ∀ g h k : G, (g, h) ∈ r → (k * g, k * h) ∈ r := by
@@ -140,7 +138,7 @@ theorem range_cayley : Set.range (cayley G) = MulAction.fixedPoints G (SetRel G 
   grind
 
 theorem representable_ofGroup (G : Type u) [Group G] : Representable (ComplexAlgebra (ofGroup G)) :=
-  ⟨PUnit, fun _ => G, ⟨.pi fun _ => cayley G, Function.const_injective.comp cayley_injective⟩⟩
+  IsSimple.representable_iff.mpr ⟨G, inferInstance, ⟨cayley G⟩⟩
 
 end ComplexAlgebra
 
