@@ -6,6 +6,7 @@ Authors: Chris Henson
 
 module
 
+public import Cslib.Foundations.RelationAlgebra.AtomicNetwork
 public import Cslib.Foundations.RelationAlgebra.Monk.Atoms
 import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.SetTheory.Cardinal.Arithmetic
@@ -13,7 +14,7 @@ import Mathlib.SetTheory.Cardinal.Arithmetic
 /-!
 # Representing coloured atom structures
 
-We build a complete labelled graph realizing every allowed factorization of each edge.
+We build a saturated atomic network realizing every allowed factorization of each edge.
 A potential vertex specifies two neighbours and the two labels it requests. Its other
 edges to earlier vertices receive pairwise distinct colours avoiding both requests.
 We keep only vertices whose requests are consistent with the edge between the neighbours.
@@ -27,51 +28,6 @@ universe u
 namespace Cslib.RelationAlgebra.Monk
 
 variable {A : Type u} {C : Type*} (c : A → C)
-
-/-- A complete labelled graph whose triangles are exactly the prescribed cycles locally
-at each edge. -/
-structure Network (V : Type*) where
-  /-- Diversity labels on edges and identity on loops. -/
-  edge : V → V → Option A
-  symm (x y) : edge x y = edge y x
-  loop (x y) : edge x y = none ↔ x = y
-  triangle (x y z) : Cycle c (edge x y) (edge y z) (edge x z)
-  witness {x y a b} : Cycle c a b (edge x y) → ∃ z, edge x z = a ∧ edge z y = b
-
-namespace Network
-
-variable {c} {V : Type u} [LawfulAtomStructure (atoms c)] (N : Network c V)
-
-/-- Interpret an element as the set of edges carrying one of its labels. -/
-def hom : RelationAlgebraHom (Algebra c) (SetRel V V) where
-  toFun s := {(x, y) | N.edge x y ∈ s}
-  map_sup' _ _ := rfl
-  map_inf' _ _ := rfl
-  map_top' := rfl
-  map_bot' := rfl
-  map_one' := by ext ⟨x, y⟩; exact N.loop x y
-  map_star' s := by
-    ext ⟨x, y⟩
-    change N.edge x y ∈ star s ↔ N.edge y x ∈ s
-    rw [ComplexAlgebra.mem_star, N.symm]
-    rfl
-  map_mul' s t := by
-    ext ⟨x, y⟩
-    change N.edge x y ∈ s * t ↔ ∃ z, N.edge x z ∈ s ∧ N.edge z y ∈ t
-    constructor
-    · rintro ⟨a, ha, b, hb, h⟩
-      obtain ⟨z, hz, hz'⟩ := N.witness (x := x) (y := y) (a := a) (b := b) h
-      exact ⟨z, hz.symm ▸ ha, hz'.symm ▸ hb⟩
-    · rintro ⟨z, hs, ht⟩
-      exact ⟨_, hs, _, ht, N.triangle x z y⟩
-
-theorem hom_injective [Nonempty V] : Function.Injective N.hom :=
-  (isIntegral c).injective N.hom
-
-theorem representable [Nonempty V] (N : Network c V) : Representable (Algebra c) :=
-  (isIntegral c).representable_iff.mpr ⟨V, inferInstance, ⟨N.hom⟩⟩
-
-end Network
 
 section Rows
 
@@ -114,22 +70,25 @@ private def Extends : Prop :=
   ∀ (x y : V) (a b : A), Cycle c (some a) (some b) (label row x y) →
     ∃ z, Good c row z ∧ x < z ∧ y < z ∧ row z x = a ∧ row z y = b
 
-private def network (h : Extends c row) : Network c {z // Good c row z} where
-  edge x y := label row x y
-  symm x y := label_symm row x y
-  loop x y := by simp [label, Subtype.ext_iff]
-  triangle x y z := consistent c row x.prop y.prop z.prop
-  witness {x y a b} hab := by
-    change Cycle c a b (label row x y) at hab
-    match a, b with
-    | none, b =>
-      exact ⟨x, by simp [label], (show b = _ from hab).symm⟩
-    | some a, none =>
-      exact ⟨y, (show some a = _ from hab).symm, by simp [label]⟩
-    | some a, some b =>
-      obtain ⟨z, hz, hx, hy, ha, hb⟩ := h x y a b hab
-      refine ⟨⟨z, hz⟩, (label_lt row hx).trans (congrArg some ha), ?_⟩
-      exact (label_symm row z y).trans ((label_lt row hy).trans (congrArg some hb))
+private def network : AtomicNetwork (atoms c) {z // Good c row z} where
+  label x y := label row x y
+  label_mem_id := by simp [atoms, label, Subtype.ext_iff]
+  conv_label x y := label_symm row x y
+  label_mem_cycles x y z := consistent c row x.prop y.prop z.prop
+
+private theorem saturated (h : Extends c row) : (network c row).Saturated := by
+  intro x y a b hab
+  change Cycle c a b (label row x y) at hab
+  change ∃ z : {z // Good c row z}, label row x z = a ∧ label row z y = b
+  match a, b with
+  | none, b =>
+    exact ⟨x, by simp [label], (show b = _ from hab).symm⟩
+  | some a, none =>
+    exact ⟨y, (show some a = _ from hab).symm, by simp [label]⟩
+  | some a, some b =>
+    obtain ⟨z, hz, hx, hy, ha, hb⟩ := h x y a b hab
+    refine ⟨⟨z, hz⟩, (label_lt row hx).trans (congrArg some ha), ?_⟩
+    exact (label_symm row z y).trans ((label_lt row hy).trans (congrArg some hb))
 
 private theorem good_of_request (x y z : V) (a b : A) (f : V → A)
     (hf : Function.Injective (c ∘ f)) (ha : ∀ i, c (f i) ≠ c a) (hb : ∀ i, c (f i) ≠ c b)
@@ -200,10 +159,10 @@ private theorem exists_rows [Infinite A] [LinearOrder A] (colours : A ↪ Set.ra
     simp [hr, h]
   · simp [hr, he]
 
-/-- If we can assign a distinct realized colour to each diversity atom, there is a nonempty
-network realizing all allowed factorizations. -/
+/-- If we can assign a distinct realized colour to each diversity atom, there is a saturated
+atomic network on a nonempty set of nodes. -/
 theorem exists_network [Infinite A] (hc : Nonempty (A ↪ Set.range c)) :
-    ∃ V : Type u, Nonempty V ∧ Nonempty (Network c V) := by
+    ∃ (V : Type u) (N : AtomicNetwork (atoms c) V), Nonempty V ∧ N.Saturated := by
   classical
   let _ : LinearOrder A := linearOrderOfSTO WellOrderingRel
   obtain ⟨colours⟩ := hc
@@ -211,13 +170,13 @@ theorem exists_network [Infinite A] (hc : Nonempty (A ↪ Set.range c)) :
   let a := Classical.arbitrary A
   let x := toLex (0, a)
   obtain ⟨z, hz, _⟩ := hr x x a a (by simp [label, Cycle])
-  exact ⟨{z // Good c row z}, ⟨⟨z, hz⟩⟩, ⟨network c row hr⟩⟩
+  exact ⟨_, network c row, ⟨⟨z, hz⟩⟩, saturated c row hr⟩
 
 /-- An infinite algebra has a representation if there are as many realized colours
 as diversity atoms. -/
 theorem representable [Infinite A] [LawfulAtomStructure (atoms c)]
     (hc : Nonempty (A ↪ Set.range c)) : Representable (Algebra c) := by
-  obtain ⟨V, _, ⟨N⟩⟩ := exists_network c hc
-  exact N.representable
+  obtain ⟨V, N, hV, hN⟩ := exists_network c hc
+  exact (isIntegral c).representable_iff.mpr ⟨V, hV, ⟨hN.hom⟩⟩
 
 end Cslib.RelationAlgebra.Monk
