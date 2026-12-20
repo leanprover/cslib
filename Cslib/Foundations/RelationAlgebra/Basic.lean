@@ -228,7 +228,10 @@ theorem exists_atom_le_mul_left [IsAtomic α] {a b p : α} (hp : IsAtom p) (h : 
     exists_atom_le_mul_right (isAtom_star_iff.mpr hp) (by simpa using star_mono h)
   exact ⟨star s, isAtom_star_iff.mpr hs, by simpa using star_mono hsa, by simpa using star_mono hps⟩
 
-/-- TODO -/
+/--
+Simple relation algebras are those that cannot be simplified any further by taking quotients. We
+give here an equivalent universal formaulation.
+-/
 class IsSimple (α : Type*) [RelationAlgebra α] : Prop extends Nontrivial α where
   top_mul_mul_top {a : α} : a ≠ ⊥ → ⊤ * a * ⊤ = ⊤
 
@@ -242,7 +245,7 @@ class IsIntegral (α : Type*) [RelationAlgebra α] : Prop where
 lemma IsIntegral.one_ne_bot [IsIntegral α] : (1 : α) ≠ ⊥ :=
   IsIntegral.isAtom_one.ne_bot
 
-lemma IsIntegral.nontrivial [IsIntegral α] : Nontrivial α where
+instance (priority := 100) IsIntegral.nontrivial [IsIntegral α] : Nontrivial α where
   exists_pair_ne := ⟨1, ⊥, IsIntegral.one_ne_bot⟩
 
 instance (priority := 100) IsIntegral.isSimple [IsIntegral α] : IsSimple α where
