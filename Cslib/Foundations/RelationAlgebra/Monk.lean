@@ -17,10 +17,13 @@ import Mathlib.SetTheory.Cardinal.Arithmetic
 /-!
 # Monk's theorem on representable relation algebras
 
-We prove the ordinary representability case of [Monk1964], Theorem 2. The relation algebra
-axioms are taken as given. The proposed additional axioms may be arbitrary first-order
-sentences. For each finite subset of `representableTheory`, `Monk.PrefixAlgebra.eventually_model`
-shows that all sufficiently late members of a fixed family of algebras satisfy it.
+We prove the ordinary representability case of [Monk1964], Theorem 2. Even among models
+of the finite relation algebra theory `theory`, no finite set of additional first-order
+sentences characterizes representability. By `model_theory_iff` we can state this directly
+for types with a `RelationAlgebra` instance.
+
+For each finite subset of `representableTheory`, `Monk.PrefixAlgebra.eventually_model` shows
+that all sufficiently late members of a fixed family of algebras satisfy it.
 
 We combine Monk's ultraproduct argument with the splitting construction of
 [AndrekaMadduxNemeti1991], Example 6. In `Monk.PrefixAlgebra B n` the diversity atoms are
@@ -33,8 +36,10 @@ As the lengths grow, any two distinct sequences eventually differ in colour.
 Since the set of sequences has the same cardinality as its countable power,
 `Monk.representable_of_separating` gives a representation of the complex algebra on the
 ultraproduct atoms for every ultrafilter refining `atTop`. The ultraproduct of the
-algebras embeds in it and hence models `representableTheory`. By Łoś's theorem, each
-finite subset holds on a set in every such ultrafilter, hence eventually at `atTop`.
+algebras embeds in it. Since `theory` is universal, the domain of this embedding is
+itself a relation algebra. Restricting the representation along the embedding shows that
+the ultraproduct models `representableTheory`. By Łoś's theorem, each finite subset holds
+on a set in every such ultrafilter, hence eventually at `atTop`.
 
 ## References
 

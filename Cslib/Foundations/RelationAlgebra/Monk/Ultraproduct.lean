@@ -118,46 +118,33 @@ private theorem image_mul [Nonempty A] (x y : ∀ i, Algebra (c i)) :
   simp only [mem_image, ComplexAlgebra.mem_mul, mem_cycles, cycle_iff]
   simp only [exists_label u, eventually_and]
 
-section
-
-variable [∀ i, LawfulAtomStructure (atoms (c i))] [LawfulAtomStructure (atoms (colour u c))]
-
-private theorem map_symbol [Nonempty A] {n : ℕ} (f : language.Functions n)
-    (v : Fin n → ∀ i, Algebra (c i)) :
-    image u c (↑(fun i => Structure.funMap f fun j => v j i)) =
-      Structure.funMap f (fun j => image u c (↑(v j))) := by
-  cases f <;> dsimp only [Structure.funMap]
-  case mul => exact image_mul u c (v 0) (v 1)
-  all_goals
-    ext a
-    rw [mem_image]
-  case sup => simp only [ComplexAlgebra.mem_sup, mem_image, Ultrafilter.eventually_or]
-  case inf =>
-    exact eventually_and.trans
-      (and_congr (mem_image u c (v 0) a).symm (mem_image u c (v 1) a).symm)
-  case compl => simp only [ComplexAlgebra.mem_compl, mem_image, Ultrafilter.eventually_not]
-  case star =>
-    simp only [mem_image, ComplexAlgebra.mem_star]
-    rfl
-  case one =>
-    change (∀ᶠ i in u, coord u a i = none) ↔ a = none
-    cases a <;> simp [coord, NeBot.ne]
-
 /-- The canonical embedding of the ultraproduct into the complex algebra on its atoms. -/
-noncomputable def embedding [Nonempty A] :
+noncomputable def embedding [Nonempty A] [∀ i, LawfulAtomStructure (atoms (c i))]
+    [LawfulAtomStructure (atoms (colour u c))] :
     ProductAlgebra u c ↪[language] Algebra (colour u c) where
   toFun := image u c
   inj' := image_injective u c
-  map_fun' {n} f v := by
-    let w (j : Fin n) : ∀ i, Algebra (c i) := Quotient.out (v j)
-    have hv : v = fun j => (↑(w j) : ProductAlgebra u c) :=
-      funext fun j => (Quotient.out_eq (v j)).symm
-    rw [hv]
-    exact (congrArg (image u c) (Ultraproduct.funMap_cast (u := u)
-      (M := fun i => Algebra (c i)) f w)).trans (map_symbol u c f w)
+  map_fun' f v := by
+    refine Quotient.induction_on_fintype_pi v fun w =>
+      (congrArg (image u c) (Ultraproduct.funMap_cast f w)).trans ?_
+    change _ = Structure.funMap f (fun j => image u c (↑(w j)))
+    cases f <;> dsimp only [Structure.funMap]
+    case mul => exact image_mul u c (w 0) (w 1)
+    all_goals
+      ext a
+      rw [mem_image]
+    case sup => simp only [ComplexAlgebra.mem_sup, mem_image, Ultrafilter.eventually_or]
+    case inf =>
+      exact eventually_and.trans
+        (and_congr (mem_image u c (w 0) a).symm (mem_image u c (w 1) a).symm)
+    case compl => simp only [ComplexAlgebra.mem_compl, mem_image, Ultrafilter.eventually_not]
+    case star =>
+      simp only [mem_image, ComplexAlgebra.mem_star]
+      rfl
+    case one =>
+      change (∀ᶠ i in u, coord u a i = none) ↔ a = none
+      cases a <;> simp [coord, NeBot.ne]
   map_rel' r := nomatch r
-
-end
 
 open Cardinal in
 /-- Suppose each pair of distinct atoms has different colours almost everywhere, and
