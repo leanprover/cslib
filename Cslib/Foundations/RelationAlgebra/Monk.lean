@@ -9,10 +9,11 @@ module
 public import Cslib.Foundations.RelationAlgebra.FirstOrder
 public import Cslib.Foundations.RelationAlgebra.Representation
 public import Mathlib.ModelTheory.Semantics
-import Cslib.Foundations.RelationAlgebra.Monk.Network
 import Cslib.Foundations.RelationAlgebra.Monk.Ultraproduct
-import Mathlib.Data.Nat.Pairing
 import Mathlib.Order.Filter.Ultrafilter.Basic
+import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Order.Restriction
+import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Monk's theorem on representable relation algebras
@@ -22,16 +23,17 @@ axioms are taken as given. The proposed additional axioms may be arbitrary first
 sentences.
 
 We combine Monk's ultraproduct argument with the splitting construction of
-[AndrekaMadduxNemeti1991], Example 6. In each factor the diversity atoms are binary
-sequences, coloured by their initial segments of a fixed length. Thus every colour
-splits into infinitely many atoms. A representation would give a finite cover of the
-off-diagonal pairs on an infinite base by triangle-free relations, contradicting Ramsey's
-theorem.
+[AndrekaMadduxNemeti1991], Example 6. The diversity atoms are sequences over a finite
+alphabet with at least two letters. In each factor we colour them by their prefixes of
+a fixed length. Thus every colour splits into infinitely many atoms. A representation
+would give a finite cover of the off-diagonal pairs on an infinite base by triangle-free
+relations, contradicting Ramsey's theorem.
 
-As the lengths grow, any two distinct binary sequences eventually differ in colour.
-In the ultraproduct, constant sequences of atoms therefore supply enough distinct colours
-to represent the complex algebra on the ultraproduct atoms. The ultraproduct of the algebras
-embeds in it. Łoś's theorem transfers any finite proposed axiomatization back to a factor.
+As the lengths grow, any two distinct sequences eventually differ in colour.
+Since the set of sequences has the same cardinality as its countable power,
+`Monk.representable_of_separating` gives a representation of the complex algebra on the
+ultraproduct atoms. The ultraproduct of the algebras embeds in it. Łoś's theorem transfers
+any finite proposed axiomatization back to a factor.
 
 ## References
 
@@ -52,64 +54,31 @@ open Filter FirstOrder.Language
 
 namespace Monk
 
-private abbrev Bits := ULift.{u} (ℕ → Bool)
+/-- Colour a sequence by its first `n + 2` letters, so every prefix includes positions 0 and 1. -/
+private abbrev prefixColour (α : Type u) (n : ℕ) : (ℕ → α) → Set.Iic (n + 1) → α :=
+  Preorder.restrictLe (n + 1)
 
-private def initialSegment (n : ℕ) (a : Bits) : Fin (n + 2) → Bool := fun i => a.down i
-
-private instance (n : ℕ) : LawfulAtomStructure (atoms (initialSegment.{u} n)) := by
+private instance (α : Type u) [Nontrivial α] (n : ℕ) :
+    LawfulAtomStructure (atoms (prefixColour α n)) := by
   apply lawful_atoms
   intro a b
-  refine ⟨⟨fun i => if i = 0 then !a.down 0 else !b.down 1⟩, ?_, ?_⟩
-  · intro h
-    simpa [initialSegment] using congrFun h 0
-  · intro h
-    simpa [initialSegment] using congrFun h 1
+  obtain ⟨x, hx⟩ := exists_ne (a 0)
+  obtain ⟨y, hy⟩ := exists_ne (b 1)
+  refine ⟨fun i => if i = 0 then x else y, ?_, ?_⟩
+  · exact fun h => hx (congrFun h ⟨0, Nat.zero_le _⟩)
+  · exact fun h => hy (congrFun h ⟨1, Nat.succ_pos _⟩)
 
-private abbrev Labels := Diversity (hyperfilter ℕ) Bits.{u}
-
-private noncomputable def diagonal (x : Bits) : Labels := ↑(fun _ : ℕ => x)
-
-/-- Two different binary sequences eventually have different initial segments. -/
-private theorem colour_diagonal_injective :
-    Function.Injective (colour (hyperfilter ℕ) initialSegment.{u} ∘ diagonal) := by
-  intro x y h
-  simp only [Function.comp_apply, diagonal, colour_mk] at h
-  have he : ∀ᶠ n in hyperfilter ℕ, initialSegment n x = initialSegment n y := Quotient.exact h
-  apply ULift.ext
+/-- Two different sequences eventually have different prefixes. -/
+private theorem prefixColour_separates {α : Type u} (x y : ℕ → α)
+    (h : ∀ᶠ n in hyperfilter ℕ, prefixColour α n x = prefixColour α n y) : x = y := by
   funext i
-  obtain ⟨n, hn, hi⟩ := (he.and ((eventually_ge_atTop i).filter_mono
+  obtain ⟨n, hn, hi⟩ := (h.and ((eventually_ge_atTop i).filter_mono
     Nat.hyperfilter_le_atTop)).exists
-  exact congrFun hn ⟨i, by omega⟩
-
-/-- A countable sequence of binary sequences can be coded by a single one. -/
-private noncomputable def encode : Labels.{u} ↪ Bits.{u} where
-  toFun x := ⟨fun n => (Quotient.out x n.unpair.1).down n.unpair.2⟩
-  inj' x y h := by
-    apply Quotient.out_injective
-    funext i
-    apply ULift.ext
-    funext j
-    simpa using congrArg (fun b : Bits => b.down (Nat.pair i j)) h
-
-private instance : Infinite Labels.{u} :=
-  Infinite.of_injective diagonal colour_diagonal_injective.of_comp
-
-private instance : LawfulAtomStructure (atoms (colour (hyperfilter ℕ) initialSegment.{u})) := by
-  classical
-  apply lawful_atoms
-  intro a b
-  let c := colour (hyperfilter ℕ) initialSegment.{u}
-  obtain ⟨_, ⟨x, rfl⟩, hx⟩ :=
-    (Set.infinite_range_of_injective colour_diagonal_injective).exists_notMem_finset {c a, c b}
-  exact ⟨diagonal x, by simpa [c] using hx⟩
-
-private theorem representable_limit :
-    Representable (Algebra (colour (hyperfilter ℕ) initialSegment.{u})) :=
-  representable _ (diagonal ∘ encode) (colour_diagonal_injective.comp encode.injective)
+  exact congrFun hn ⟨i, Nat.le_succ_of_le hi⟩
 
 end Monk
 
-open Monk
+open Cardinal Monk
 
 /-- Monk's theorem. No finite first-order theory characterizes representability among
 relation algebras. -/
@@ -117,18 +86,22 @@ theorem representable_not_finitely_axiomatizable :
     ¬ ∃ T : language.Theory, T.Finite ∧
       ∀ (α : Type u) [RelationAlgebra α], α ⊨ T ↔ Representable α := by
   rintro ⟨T, hfin, hT⟩
-  let M := ProductAlgebra (hyperfilter ℕ) initialSegment.{u}
+  let B := ULift.{u} Bool
+  have : Nontrivial B := Equiv.ulift.nontrivial
+  let M := ProductAlgebra (hyperfilter ℕ) (prefixColour B)
   -- The first-order structure on the ultraproduct comes from a representable algebra.
   have h : M ⊨ T := by
-    let f := embedding (hyperfilter ℕ) initialSegment.{u}
+    obtain ⟨_, hr⟩ := representable_of_separating (hyperfilter ℕ) (prefixColour B)
+      (by simp [← power_mul, mul_eq_self]) prefixColour_separates
+    let f := embedding (hyperfilter ℕ) (prefixColour B)
     rw [← instStructureLanguage_induced f]
     exact (hT (Induced f)).mpr
-      (representable_limit.of_injective (RelationAlgebraHom.ofEmbedding f) f.injective)
+      (hr.of_injective (RelationAlgebraHom.ofEmbedding f) f.injective)
   -- Finiteness lets us choose a single factor satisfying every sentence of T.
-  have ev : ∀ᶠ n in hyperfilter ℕ, Algebra (initialSegment.{u} n) ⊨ T := by
+  have ev : ∀ᶠ n in hyperfilter ℕ, Algebra (prefixColour B n) ⊨ T := by
     simpa only [M, ProductAlgebra, Theory.model_iff, hfin.eventually_all,
       Ultraproduct.sentence_realize] using h
   obtain ⟨n, hn⟩ := ev.exists
-  exact not_representable (initialSegment.{u} n) ((hT _).mp hn)
+  exact not_representable (prefixColour B n) ((hT _).mp hn)
 
 end Cslib.RelationAlgebra

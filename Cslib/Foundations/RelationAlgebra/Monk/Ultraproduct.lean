@@ -9,6 +9,8 @@ module
 public import Cslib.Foundations.RelationAlgebra.FirstOrder
 public import Cslib.Foundations.RelationAlgebra.Monk.Atoms
 public import Mathlib.ModelTheory.Ultraproducts
+public import Mathlib.SetTheory.Cardinal.Basic
+import Cslib.Foundations.RelationAlgebra.Monk.Network
 
 /-!
 # Ultraproducts of coloured atom structures
@@ -17,6 +19,9 @@ The ultraproduct of the complex algebras embeds into the complex algebra of the
 ultraproduct of the atoms. An atom belongs to the image of an element exactly when
 membership holds on a set in the ultrafilter. For composition we choose a pair of
 witnesses in each factor where a factorization exists.
+
+We also give sufficient conditions for the complex algebra on the ultraproduct atoms
+to be representable in `representable_of_separating`.
 -/
 
 @[expose] public section
@@ -103,6 +108,8 @@ private theorem image_mul [Nonempty A] (x y : ∀ i, Algebra (c i)) :
   simp only [mem_image, ComplexAlgebra.mem_mul, mem_cycles, cycle_iff]
   simp only [exists_label u, eventually_and]
 
+section
+
 variable [∀ i, LawfulAtomStructure (atoms (c i))] [LawfulAtomStructure (atoms (colour u c))]
 
 private theorem map_symbol [Nonempty A] {n : ℕ} (f : language.Functions n)
@@ -139,5 +146,34 @@ noncomputable def embedding [Nonempty A] :
     exact (congrArg (image u c) (Ultraproduct.funMap_cast (u := u)
       (M := fun i => Algebra (c i)) f w)).trans (map_symbol u c f w)
   map_rel' r := nomatch r
+
+end
+
+open Cardinal in
+/-- Suppose each pair of distinct atoms has different colours almost everywhere, and
+there are at most as many sequences of atoms as atoms. Then the constant sequences supply
+enough distinct colours to represent the complex algebra on the ultraproduct atoms. -/
+theorem representable_of_separating [Infinite A]
+    (size : #(I → A) ≤ lift #A)
+    (sep : ∀ x y, (∀ᶠ i in u, c i x = c i y) → x = y) :
+    ∃ _ : LawfulAtomStructure (atoms (colour u c)), Representable (Algebra (colour u c)) := by
+  classical
+  let diagonal (x : A) : Diversity u A := ↑(fun _ : I => x)
+  have hd : Function.Injective (colour u c ∘ diagonal) := by
+    intro x y h
+    simp only [Function.comp, diagonal, colour_mk] at h
+    exact sep x y (Quotient.exact h)
+  have : Infinite (Diversity u A) := Infinite.of_injective diagonal hd.of_comp
+  have lawful : LawfulAtomStructure (atoms (colour u c)) := by
+    apply lawful_atoms
+    intro a b
+    obtain ⟨_, ⟨x, rfl⟩, hx⟩ :=
+      (Set.infinite_range_of_injective hd).exists_notMem_finset {colour u c a, colour u c b}
+    exact ⟨diagonal x, by simpa using hx⟩
+  -- The ultraproduct is a quotient of the type of sequences.
+  obtain ⟨e⟩ : Nonempty (Diversity u A ↪ A) := lift_mk_le'.mp (by
+    rw [lift_id', lift_umax]
+    exact mk_quotient_le.trans size)
+  exact ⟨lawful, representable _ (diagonal ∘ e) (hd.comp e.injective)⟩
 
 end Cslib.RelationAlgebra.Monk
