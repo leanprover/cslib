@@ -24,15 +24,15 @@ nothing; with `write := some none` it erases the part of the word it walks over.
 
 This is a one-tape machine; to rewind tape `i` of a `k`-tape machine, place it there with
 `Turing.MultiTapeTM.tapeEmb` and transport its run with
-`Turing.MultiTapeTM.TransformsWithin.extendTapes`. The input head, the output and every other
+`Turing.MultiTapeTM.TransformsWithinCells.extendTapes`. The input head, the output and every other
 tape are then untouched by construction.
 
 ## Main results
 
 * `Turing.MultiTapeTM.rewindWork`: the one-tape machine that rewinds its head to the start of its
   word.
-* `Turing.MultiTapeTM.transformsWithin_rewindWork`: its run from the initial state, with the head
-  staying within `[-1, p]`.
+* `Turing.MultiTapeTM.transformsWithinCells_rewindWork`: its run from the initial state, with the
+  head staying within `[-1, p]`.
 -/
 
 namespace Turing.MultiTapeTM
@@ -122,11 +122,11 @@ open RewindWork in
 the machine halts after `p + 2` steps with the head back at position `0`, on the tape `t'`: `write`
 applied to the cells `0, …, p - 1` and nothing else changed. Its head stays within the cells
 `-1, …, p`. -/
-public theorem transformsWithin_rewindWork (write : Option (Option Symbol))
+public theorem transformsWithinCells_rewindWork (write : Option (Option Symbol))
     (ip : Fin (input.length + 2)) (out : List Symbol) {w : List Symbol} {p : ℕ}
     (hp : p ≤ w.length) {t' : ℤ → Option Symbol}
     (ht' : ∀ z, t' z = if 0 ≤ z ∧ z < p then write.getD (tapeOfList w z) else tapeOfList w z) :
-    (rewindWork Symbol write).TransformsWithin ⟨ip, fun _ => tapeOfList w, fun _ => p, out⟩
+    (rewindWork Symbol write).TransformsWithinCells ⟨ip, fun _ => tapeOfList w, fun _ => p, out⟩
       ⟨ip, fun _ => t', fun _ => 0, out⟩ (p + 2) fun _ => Finset.Icc (-1) (p : ℤ) :=
   .head (mem_stepRel_iff.mpr step_start) (by simp) <| runsWithinCells_scan (t := tapeOfList w)
     (fun z hz hzp => mt (tapeOfList_eq_none_iff w z).mp (by lia))

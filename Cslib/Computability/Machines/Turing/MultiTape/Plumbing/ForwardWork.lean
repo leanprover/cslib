@@ -21,15 +21,15 @@ and the head stays within the cells `p, …, l`.
 
 This is a one-tape machine; to move the head of tape `i` of a `k`-tape machine to the end of its
 word, place it there with `Turing.MultiTapeTM.tapeEmb` and transport its run with
-`Turing.MultiTapeTM.TransformsWithin.extendTapes`. The input head, the output and every other
+`Turing.MultiTapeTM.TransformsWithinCells.extendTapes`. The input head, the output and every other
 tape are then untouched by construction.
 
 ## Main results
 
 * `Turing.MultiTapeTM.forwardWork`: the one-tape machine that moves its head to the frontier of
   its word.
-* `Turing.MultiTapeTM.transformsWithin_forwardWork`: its run from the initial state, with the head
-  staying within `[p, w.length]`.
+* `Turing.MultiTapeTM.transformsWithinCells_forwardWork`: its run from the initial state, with the
+  head staying within `[p, w.length]`.
 -/
 
 namespace Turing.MultiTapeTM
@@ -48,9 +48,9 @@ public def forwardWork (Symbol : Type*) : MultiTapeTM 1 Symbol Unit :=
 word `w` with the head at a cell `p ≤ w.length`, the machine halts after `w.length - p + 1` steps
 with the head on the frontier `w.length` and nothing else changed. Its head stays within the cells
 `p, …, w.length`. -/
-public theorem transformsWithin_forwardWork (inpos : Fin (input.length + 2)) (w : List Symbol)
+public theorem transformsWithinCells_forwardWork (inpos : Fin (input.length + 2)) (w : List Symbol)
     (out : List Symbol) {p : ℕ} (hp : p ≤ w.length) :
-    (forwardWork Symbol).TransformsWithin ⟨inpos, fun _ => tapeOfList w, fun _ => p, out⟩
+    (forwardWork Symbol).TransformsWithinCells ⟨inpos, fun _ => tapeOfList w, fun _ => p, out⟩
       ⟨inpos, fun _ => tapeOfList w, fun _ => w.length, out⟩ (w.length - p + 1)
       fun _ => Finset.Icc (p : ℤ) w.length := by
   induction hn : w.length - p generalizing p with

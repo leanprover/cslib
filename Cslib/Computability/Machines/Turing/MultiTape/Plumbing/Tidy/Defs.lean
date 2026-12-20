@@ -16,8 +16,8 @@ to their initial position.
 This means tidy computations can easily be iterated and when applied to a subset of work tapes,
 a combinator can run a tidy machine as a subroutine and rely on nothing but the word it emits.
 
-A tidy computation is a `Turing.MultiTapeTM.TransformsWithin` from the initial tapes to the same
-tapes with the output, within cells that respect the space bound. The three notions below add
+A tidy computation is a `Turing.MultiTapeTM.TransformsWithinCells` from the initial tapes to the
+same tapes with the output, within cells that respect the space bound. The three notions below add
 tidiness to `Turing.MultiTapeTM.ComputesInTimeAndSpace`,
 `Turing.MultiTapeTM.ComputesFunInTimeAndSpace` and `Turing.MultiTapeTM.ComputableInTimeAndSpace`.
 
@@ -45,7 +45,7 @@ blank and every head back at its starting cell. -/
 def ComputesTidilyInTimeAndSpace (tm : MultiTapeTM k Symbol State)
     (input output : List Symbol) (t s : ℕ) : Prop :=
   ∃ S, ∑ i, (S i).card ≤ s ∧
-    tm.TransformsWithin (.init k input) { Tapes.init k input with output := output } t S
+    tm.TransformsWithinCells (.init k input) { Tapes.init k input with output := output } t S
 
 /-- Resource bounds can be weakened. -/
 theorem ComputesTidilyInTimeAndSpace.mono {input output : List Symbol} {t' s' : ℕ}

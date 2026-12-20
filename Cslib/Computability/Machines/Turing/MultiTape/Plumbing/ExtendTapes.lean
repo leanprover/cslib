@@ -34,7 +34,7 @@ maps to a run path of the larger machine.
 
 ## Main results
 
-* `Turing.MultiTapeTM.TransformsWithin.extendTapes`: a transformation of some of the tapes, run
+* `Turing.MultiTapeTM.TransformsWithinCells.extendTapes`: a transformation of some of the tapes, run
   inside the machine with extended tapes.
 * `Turing.MultiTapeTM.TransformsTapes.tapeEmb`: a one-tape specification, read on tape `i`.
 -/
@@ -170,12 +170,12 @@ public lemma embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
 /-- **A machine on some of the tapes.** If `tm` transforms the tapes of `D` selected by `e` into
 those of `D'`, and `D'` is `D` on the other tapes, then `tm.extendTapes e` transforms `D` into
 `D'`. -/
-public theorem TransformsWithin.extendTapes {tm : MultiTapeTM k Symbol State}
+public theorem TransformsWithinCells.extendTapes {tm : MultiTapeTM k Symbol State}
     (e : Fin k ↪ Fin k') {D D' : Tapes k' Symbol input} {t : ℕ} {T : Fin k' → Finset ℤ}
-    (h : tm.TransformsWithin (D.restrict e) (D'.restrict e) t fun j => T (e j))
+    (h : tm.TransformsWithinCells (D.restrict e) (D'.restrict e) t fun j => T (e j))
     (hD : ∀ l ∉ Set.range e, D'.workTapes l = D.workTapes l ∧ D'.workTapePos l = D.workTapePos l)
     (hT : ∀ l ∉ Set.range e, D.workTapePos l ∈ T l) :
-    (tm.extendTapes e).TransformsWithin D D' t T := by
+    (tm.extendTapes e).TransformsWithinCells D D' t T := by
   have h' := h.map (embedHom tm e D.workTapes D.workTapePos)
     (u := {c | ∀ l, c.workTapePos l ∈ T l}) fun _ hc l =>
     (em (l ∈ Set.range e)).elim (fun ⟨j, hj⟩ => hj ▸ by simpa using hc j)
