@@ -232,6 +232,7 @@ public import Cslib.Foundations.RelationAlgebra.AtomStructure
 public import Cslib.Foundations.RelationAlgebra.Basic
 public import Cslib.Foundations.RelationAlgebra.ColouredAtomStructure
 public import Cslib.Foundations.RelationAlgebra.Confluence
+public import Cslib.Foundations.RelationAlgebra.FiniteAxiomatizability
 public import Cslib.Foundations.RelationAlgebra.FirstOrder
 public import Cslib.Foundations.RelationAlgebra.Group
 public import Cslib.Foundations.RelationAlgebra.Hom
