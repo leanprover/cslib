@@ -68,7 +68,7 @@ namespace ComplexAlgebra
 
 variable {G : Type*} [Group G]
 
-theorem isIntegral_ofGroup : IsIntegral (ComplexAlgebra (ofGroup G)) :=
+instance isIntegral_ofGroup : IsIntegral (ComplexAlgebra (ofGroup G)) :=
   (isIntegral_iff _).mpr ⟨1, rfl⟩
 
 lemma ofGroup_isRelRefl_iff (x : ComplexAlgebra (ofGroup G)) : IsRelRefl x ↔ 1 ∈ x := by
@@ -165,7 +165,7 @@ theorem representable : GroupRepresentable α → Representable α :=
 
 /-- A relation algebra representable over a group is integral. -/
 theorem isIntegral : GroupRepresentable α → IsIntegral α :=
-  fun ⟨_, _, f, hf⟩ => f.isIntegral_of_injective hf ComplexAlgebra.isIntegral_ofGroup
+  fun ⟨_, _, f, hf⟩ => f.isIntegral_of_injective hf
 
 end GroupRepresentable
 

@@ -263,7 +263,8 @@ instance : CompleteAtomicRelationAlgebra (ComplexAlgebra A) where
 
 /-- A complex algebra is integral exactly when its identity set is a singleton. -/
 theorem isIntegral_iff : IsIntegral (ComplexAlgebra A) ↔ ∃ a, A.id = {a} :=
-  ((orderIsoSet A).isAtom_iff (1 : ComplexAlgebra A)).symm.trans Set.isAtom_iff
+  (isIntegral_iff_isAtom_one _).trans <|
+    ((orderIsoSet A).isAtom_iff (1 : ComplexAlgebra A)).symm.trans Set.isAtom_iff
 
 variable {A} {a : α}
 

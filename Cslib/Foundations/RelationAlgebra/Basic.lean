@@ -229,13 +229,16 @@ theorem exists_atom_le_mul_left [IsAtomic α] {a b p : α} (hp : IsAtom p) (h : 
   exact ⟨star s, isAtom_star_iff.mpr hs, by simpa using star_mono hsa, by simpa using star_mono hps⟩
 
 /-- A relation algebra is *integral* when its identity is an atom. -/
-def IsIntegral (α : Type*) [RelationAlgebra α] : Prop := IsAtom (1 : α)
+@[mk_iff isIntegral_iff_isAtom_one]
+class IsIntegral (α : Type*) [RelationAlgebra α] : Prop where
+  /-- TODO -/
+  isAtom_one : IsAtom (1 : α)
 
-lemma IsIntegral.one_ne_bot {α : Type*} [RelationAlgebra α] (h : IsIntegral α) : (1 : α) ≠ ⊥ :=
-  h.ne_bot
+lemma IsIntegral.one_ne_bot [IsIntegral α] : (1 : α) ≠ ⊥ :=
+  IsIntegral.isAtom_one.ne_bot
 
-lemma IsIntegral.nontrivial {α : Type*} [RelationAlgebra α] (h : IsIntegral α) : Nontrivial α where
-  exists_pair_ne := ⟨1, ⊥, h.one_ne_bot⟩
+instance (priority := 100) IsIntegral.nontrivial [IsIntegral α] : Nontrivial α where
+  exists_pair_ne := ⟨1, ⊥, IsIntegral.one_ne_bot⟩
 
 lemma one_eq_bot_iff (α : Type*) [RelationAlgebra α] : (1 : α) = ⊥ ↔ Subsingleton α := by
   refine ⟨fun h ↦ ⟨?_⟩, fun h ↦ (h.eq_one ⊥).symm⟩
@@ -300,13 +303,13 @@ theorem setOf_isAtom_eq : {a : α | IsAtom a} =
     identityAtoms α ∪ symmetricDiversityAtoms α ∪ nonsymmetricDiversityAtoms α := by
   grind [identityAtoms, symmetricDiversityAtoms, nonsymmetricDiversityAtoms, IsAtom.le_compl_iff]
 
-theorem identityAtoms_eq_of_isIntegral (h : IsIntegral α) : identityAtoms α = {1} := by
+theorem identityAtoms_eq_of_isIntegral [IsIntegral α] : identityAtoms α = {1} := by
   ext a
   constructor
   · rintro ⟨ha, hle⟩
-    exact (h.le_iff_eq ha.ne_bot).mp hle
+    exact (IsIntegral.isAtom_one.le_iff_eq ha.ne_bot).mp hle
   · rintro rfl
-    exact ⟨h, le_rfl⟩
+    exact ⟨IsIntegral.isAtom_one, le_rfl⟩
 
 theorem even_ncard_nonsymmetricDiversityAtoms : Even (nonsymmetricDiversityAtoms α).ncard := by
   rcases (nonsymmetricDiversityAtoms α).finite_or_infinite with hfin | hinf
@@ -321,10 +324,10 @@ theorem ncard_setOf_isAtom [Finite α] :
       (symmetricDiversityAtoms α).ncard + (nonsymmetricDiversityAtoms α).ncard := by
   rw [setOf_isAtom_eq, Set.ncard_union_eq (by simp), Set.ncard_union_eq (by simp)]
 
-theorem ncard_setOf_isAtom_of_isIntegral [Finite α] (h : IsIntegral α) :
+theorem ncard_setOf_isAtom_of_isIntegral [Finite α] [IsIntegral α] :
     {a : α | IsAtom a}.ncard =
       1 + (symmetricDiversityAtoms α).ncard + (nonsymmetricDiversityAtoms α).ncard := by
-  rw [ncard_setOf_isAtom, identityAtoms_eq_of_isIntegral h, Set.ncard_singleton]
+  rw [ncard_setOf_isAtom, identityAtoms_eq_of_isIntegral, Set.ncard_singleton]
 
 /-- The relation algebra of all binary relations on a type `α`. This is scoped so that other
 instances, such as those under `Pointwise`, can be used elsewhere. -/
