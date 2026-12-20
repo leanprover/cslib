@@ -39,6 +39,17 @@ structure Representation where
   hom : RelationAlgebraHom α (∀ i, SetRel (β i) (β i))
   injective : Function.Injective hom
 
+/-- An injective morphism into a single full relation algebra as a representation. -/
+def Representation.single {X : Type*} (f : RelationAlgebraHom α (SetRel X X))
+    (hf : Function.Injective f) : Representation α PUnit (fun _ => X) where
+  hom := .pi fun _ => f
+  injective := fun _ _ h => hf (congrFun h PUnit.unit)
+
+@[simp]
+theorem Representation.eval_comp_single {X : Type*} (f : RelationAlgebraHom α (SetRel X X))
+    (hf : Function.Injective f) :
+    (RelationAlgebraHom.eval _ PUnit.unit).comp (Representation.single f hf).hom = f := rfl
+
 variable (α) in
 /-- A relation algebra is representable if a `Representation` exists. -/
 def Representable : Prop := ∃ (ι : Type u₁) (β : ι → Type u₁), Nonempty (Representation α ι β)
@@ -56,16 +67,21 @@ theorem representable_iff_forall_exists_map_ne_bot :
     refine ⟨_, X, ⟨.pi f, (RelationAlgebraHom.injective_pi_iff f).mpr ?_⟩⟩
     exact fun a ha => ⟨⟨a, ha⟩, hf _⟩
 
+theorem Representable.exists_hom [Nontrivial α] (hr : Representable α) :
+    ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) := by
+  obtain ⟨X, f, hf⟩ := representable_iff_forall_exists_map_ne_bot.mp hr ⊤ top_ne_bot
+  obtain ⟨⟨x, _⟩, _⟩ := Set.ne_empty_iff_nonempty.mp hf
+  exact ⟨X, ⟨x⟩, ⟨f⟩⟩
+
+theorem IsSimple.representable_of_hom [IsSimple α] {X : Type u₁} [Nonempty X]
+    (f : RelationAlgebraHom α (SetRel X X)) : Representable α :=
+  ⟨_, _, ⟨Representation.single f (IsSimple.injective f)⟩⟩
+
+/-- A simple relation algebra is representable if and only if it admits a homomorphism
+into a full relation algebra on a nonempty set. -/
 theorem IsSimple.representable_iff [IsSimple α] :
-    Representable α ↔ ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) := by
-  rw [representable_iff_forall_exists_map_ne_bot]
-  constructor
-  · intro sep
-    obtain ⟨X, f, hf⟩ := sep ⊤ top_ne_bot
-    obtain ⟨⟨x, _⟩, _⟩ := Set.ne_empty_iff_nonempty.mp hf
-    exact ⟨X, ⟨x⟩, ⟨f⟩⟩
-  · rintro ⟨X, hX, ⟨f⟩⟩ a ha
-    exact ⟨X, f, (injective_iff_map_ne_bot f).mp (IsSimple.injective f) a ha⟩
+    Representable α ↔ ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) :=
+  ⟨Representable.exists_hom, fun ⟨_, _, ⟨f⟩⟩ => IsSimple.representable_of_hom f⟩
 
 theorem IsIntegral.representable_iff [IsIntegral α] :
     Representable α ↔ ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) :=

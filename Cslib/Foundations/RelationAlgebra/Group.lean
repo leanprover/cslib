@@ -138,7 +138,7 @@ theorem range_cayley : Set.range (cayley G) = MulAction.fixedPoints G (SetRel G 
   grind
 
 theorem representable_ofGroup (G : Type u) [Group G] : Representable (ComplexAlgebra (ofGroup G)) :=
-  IsSimple.representable_iff.mpr ⟨G, inferInstance, ⟨cayley G⟩⟩
+  IsSimple.representable_of_hom (cayley G)
 
 end ComplexAlgebra
 

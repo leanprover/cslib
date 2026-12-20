@@ -87,7 +87,7 @@ instance : LawfulAtomStructure ra14 := by integral_cycles_lawful
 open SetRel in
 theorem not_representable_ra14 : ¬ Representable (ComplexAlgebra ra14) := by
   intro hr
-  obtain ⟨X, hX, ⟨g⟩⟩ := IsSimple.representable_iff.mp hr
+  obtain ⟨X, hX, ⟨g⟩⟩ := hr.exists_hom
   -- TODO: make atom names automatically from `integral_cycles%`?
   let a : ComplexAlgebra ra14 := {.symm 0}
   let r : ComplexAlgebra ra14 := {.nsymm 0 false}
