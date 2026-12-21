@@ -185,6 +185,30 @@ def Process.lts :
     LTS (Process Pid L SelLabel ProcName) (Act Pid L SelLabel) :=
   ⟨Process.Tr⟩
 
+/-- A prefixed process can only execute its prefix. -/
+theorem Process.tr_pre_iff {prf : Prefix Pid L SelLabel} {pr pr' : Process Pid L SelLabel ProcName}
+    {μ : Act Pid L SelLabel} : Process.lts.Tr (.pre prf pr) μ pr' ↔ μ = prf.toAct ∧ pr' = pr := by
+  constructor
+  · rintro ⟨⟩
+    exact ⟨rfl, rfl⟩
+  · rintro ⟨rfl, rfl⟩
+    exact .pre
+
+/-- The terminated process has no transitions. -/
+@[simp]
+theorem Process.not_tr_zero {pr : Process Pid L SelLabel ProcName} {μ : Act Pid L SelLabel} :
+    ¬Process.lts.Tr 0 μ pr := by
+  rintro ⟨⟩
+
+/-- A process that can execute a prefix has no other actions. -/
+theorem Process.eq_toAct_of_tr {pr₀ pr pr' : Process Pid L SelLabel ProcName}
+    {prf : Prefix Pid L SelLabel} {μ : Act Pid L SelLabel}
+    (h : Process.lts.Tr pr₀ prf.toAct pr) (h' : Process.lts.Tr pr₀ μ pr') : μ = prf.toAct := by
+  generalize hν : prf.toAct = ν at h
+  cases h with
+  | pre => exact (Process.tr_pre_iff.mp h').1
+  | _ => cases prf <;> cases hν
+
 end Semantics
 
 end Cslib.StatefulProcesses

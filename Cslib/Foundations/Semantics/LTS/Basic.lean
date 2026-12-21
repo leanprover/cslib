@@ -249,6 +249,20 @@ theorem mem_traces_cons_iff {lts : LTS State Label} (μ : Label) (μs : List Lab
 `s`. -/
 theorem traces_in {lts : LTS State Label} (h : lts.MTr s μs s') : μs ∈ lts.traces s := by exists s'
 
+/-- A complete trace is either empty, if the state is terminal, or a transition followed by a
+complete trace of its target. -/
+theorem mem_completeTraces_iff_eq_nil_or_cons {lts : LTS State Label} {s : State}
+    {μs : List Label} :
+    μs ∈ lts.completeTraces s ↔ (μs = [] ∧ lts.IsTerminal s) ∨
+      ∃ μ s' μs', μs = μ :: μs' ∧ lts.Tr s μ s' ∧ μs' ∈ lts.completeTraces s' := by
+  constructor
+  · rintro ⟨t, ht, _ | ⟨htr, hmtr⟩⟩
+    · exact .inl ⟨rfl, ht⟩
+    · exact .inr ⟨_, _, _, rfl, htr, t, ht, hmtr⟩
+  · rintro (⟨rfl, hs⟩ | ⟨_, _, _, rfl, htr, t, ht, hmtr⟩)
+    · exact ⟨s, hs, .refl⟩
+    · exact ⟨t, ht, .stepL htr hmtr⟩
+
 end Traces
 
 section Classes
