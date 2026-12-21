@@ -132,9 +132,6 @@ noncomputable def ultraproductEmbedding [Nonempty A] [∀ i, LawfulAtomStructure
       ext a
       rw [mem_image]
     case sup => simp only [ComplexAlgebra.mem_sup, mem_image, Ultrafilter.eventually_or]
-    case inf =>
-      exact eventually_and.trans
-        (and_congr (mem_image u c (w 0) a).symm (mem_image u c (w 1) a).symm)
     case compl => simp only [ComplexAlgebra.mem_compl, mem_image, Ultrafilter.eventually_not]
     case star => simp only [star_trivial, mem_image]
     case one =>
