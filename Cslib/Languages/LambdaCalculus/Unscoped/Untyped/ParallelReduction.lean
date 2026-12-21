@@ -103,7 +103,7 @@ theorem par_subset_betaStar {a b} (h : a ⭢∥ b) :
       exact Par.red iht ihs
 
 /-- Substitution lemma for `par_to_dev`. -/
-private lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
+lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
   (k : Nat) (n : Nat) :
     t[n := incre k 0 u] ⭢∥ t'[n := incre k 0 u'] := by
   match t, t' with
