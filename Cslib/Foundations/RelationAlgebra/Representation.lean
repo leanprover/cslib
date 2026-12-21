@@ -27,6 +27,8 @@ matter of much interest.
 * [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Sections 18.3 and 18.5
 * [R. D. Maddux, *Nonfinite axiomatizability results for cylindric and relation
   algebras*][Maddux1989]
+* [R. Hirsch and I. Hodkinson, *Strongly representable atom structures of relation
+  algebras*][HirschHodkinson2002], proof of Theorem 10, p. 1826
 
 -/
 
