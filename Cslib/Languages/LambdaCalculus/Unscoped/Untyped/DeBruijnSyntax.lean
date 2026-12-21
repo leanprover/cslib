@@ -27,7 +27,7 @@ explicit reasoning about α-conversion and variable names.
 
 * `Term.incre_zero`: shifting by `0` is the identity.
 * `Term.decre_incre`: lowering cancels a corresponding shift.
-* `Term.var_sub_self`, `Term.var_lt_sub`, `Term.var_gt_sub`: basic computations for
+* `Term.var_sub_self`, `Term.var_sub_of_lt`, `Term.var_sub_of_gt`: basic computations for
   substitution on variables.
 
 ## Notes
@@ -123,14 +123,14 @@ Lemma for `var_sub_self` -/
   simp_all only [sub, subst, ↓reduceIte, decre_incre]
 
 /-- Vacuously Substitution of var k to var k. -/
-@[simp] theorem var_lt_sub {k n s} (hk : k < n) :
+@[simp] theorem var_sub_of_lt {k n s} (hk : k < n) :
     ((var k).sub) n s = var k := by
   have : ¬(n + 1 ≤ k) := by omega
   simp_all only [sub, subst, Nat.ne_of_lt hk,
     ↓reduceIte, decre]
 
 /-- Vacuously Substitution of var k to var k - 1. -/
-@[simp] theorem var_gt_sub {k n s} (hk : k > n) :
+@[simp] theorem var_sub_of_gt {k n s} (hk : k > n) :
     ((var k).sub) n s = var (k - 1) := by
   have : n + 1 ≤ k := by omega
   simp_all only [gt_iff_lt, sub, subst,

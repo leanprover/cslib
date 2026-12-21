@@ -111,9 +111,9 @@ private lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
       match ht with
       | Par.var t =>
           obtain h | h | h := lt_trichotomy t n
-          · simp_all only [var_lt_sub, par_refl]
+          · simp_all only [var_sub_of_lt, par_refl]
           · simp_all only [var_sub_self, incre_par]
-          · simp_all only [gt_iff_lt, var_gt_sub, par_refl]
+          · simp_all only [gt_iff_lt, var_sub_of_gt, par_refl]
   | abs t, abs t' => match ht with
       | Par.abs ht' =>
           have hp := Par.abs
