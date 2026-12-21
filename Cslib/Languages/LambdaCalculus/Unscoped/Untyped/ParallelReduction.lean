@@ -182,7 +182,7 @@ theorem par_to_dev {t u} (h : t ⭢∥ u) : u ⭢∥ (t.dev) := by
       | Par.red hu ht =>
           have hp := par_subst
             (par_to_dev hu) (par_to_dev ht) 0 0
-          repeat rw [incre_rfl] at hp
+          repeat rw [incre_zero] at hp
           exact hp
 
 end Cslib.LambdaCalculus.Unscoped.Untyped
