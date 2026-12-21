@@ -26,8 +26,8 @@ explicit reasoning about α-conversion and variable names.
 ## Main lemmas
 
 * `Term.incre_zero`: shifting by `0` is the identity.
-* `Term.decre_incre_elim`: lowering cancels a corresponding shift.
-* `Term.var_sub_elim`, `Term.var_lt_sub`, `Term.var_gt_sub`: basic computations for
+* `Term.decre_incre`: lowering cancels a corresponding shift.
+* `Term.var_sub_self`, `Term.var_lt_sub`, `Term.var_gt_sub`: basic computations for
   substitution on variables.
 
 ## Notes
@@ -103,8 +103,8 @@ instance : Cslib.HasSubstitution Term Nat Term where
   | app t u iht ihu => simp_all only [incre]
 
 /-- Decrement of increment with same bound is the same.
-Lemma for `var_sub` -/
-@[simp] theorem decre_incre_elim {l t} :
+Lemma for `var_sub_self` -/
+@[simp] theorem decre_incre {l t} :
     decre 1 l (incre 1 l t) = t := by
   induction t generalizing l with
   | var k =>
@@ -119,8 +119,8 @@ Lemma for `var_sub` -/
   | app t u iht ihu => simp_all only [incre, decre]
 
 /-- Substitution of var n. -/
-@[simp] theorem var_sub_elim {n s} : ((var n).sub) n s = s := by
-  simp_all only [sub, subst, ↓reduceIte, decre_incre_elim]
+@[simp] theorem var_sub_self {n s} : ((var n).sub) n s = s := by
+  simp_all only [sub, subst, ↓reduceIte, decre_incre]
 
 /-- Vacuously Substitution of var k to var k. -/
 @[simp] theorem var_lt_sub {k n s} (hk : k < n) :
@@ -202,7 +202,7 @@ private lemma incre_sub_var {i l n k s} :
   | inl h =>
       have : ¬ (l + n + 1 ≤ n) := by omega
       simp_all only [not_le, sub, incre, ite_eq_right this, subst,
-        ↓reduceIte, decre_incre_elim]
+        ↓reduceIte, decre_incre]
   | inr h =>
       cases em (l + n + 1 ≤ k) with
       | inl h' =>
@@ -262,7 +262,7 @@ private lemma subst_zero_incre {n t u} :
 
 private lemma sub_incre_same {u r m} :
     ((incre 1 m u).sub m r) = u := by
-  simp_all only [sub, subst_zero_incre, decre_incre_elim]
+  simp_all only [sub, subst_zero_incre, decre_incre]
 
 @[simp] theorem sub_lift_zero {i t n u} :
     ((incre 1 i t).sub (n + i + 1) (incre 1 i u)) =
@@ -272,7 +272,7 @@ private lemma sub_incre_same {u r m} :
       cases em (k = n + i) with
       | inl hk =>
           simp_all only [sub, incre, Nat.le_add_left,
-            ↓reduceIte, subst, decre_incre_elim]
+            ↓reduceIte, subst, decre_incre]
       | inr hk =>
         cases em (k < n + i) with
           | inl hlt =>
@@ -319,14 +319,14 @@ private lemma sub_comm_var {k n m u s} :
       have : ¬(n + m + 1 = m) := by omega
       have : m + 1 ≤ n + m + 1 := by omega
       simp_all only [sub, subst, ↓reduceIte,
-        decre_incre_elim, subst_zero_incre, decre,
+        decre_incre, subst_zero_incre, decre,
         Nat.add_one_sub_one]
   | inr hk =>
       cases em (k = m) with
       | inl hkm =>
           have : ¬(n + m + 1 + 1 ≤ m) := by omega
           simp_all only [sub, subst, ↓reduceIte,
-            decre, decre_incre_elim]
+            decre, decre_incre]
       | inr hkm =>
           have : ¬(k - 1 = n + m) := by omega
           cases em (n + m + 1 + 1 ≤ k) with
