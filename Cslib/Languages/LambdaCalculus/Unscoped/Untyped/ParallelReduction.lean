@@ -51,7 +51,7 @@ inductive Par : Term → Term → Prop
   | app {t t' u u'} : Par t t' → Par u u' →
       Par (app t u) (app t' u')
   | red {t t' s s'} : Par t t' → Par s s' →
-      Par (app (abs t) s) (t'.sub 0 s')
+      Par (app (abs t) s) t'[0 := s']
 
 /-- ParStar the RTC for the parallel reduction -/
 abbrev ParStar := Relation.ReflTransGen Par
@@ -94,9 +94,9 @@ theorem par_subset_betaStar {a b} (h : a ⭢∥ b) :
   | app ht hu iht ihu => exact Par.app iht ihu
   | red ht hs iht ihs =>
       have hsub {t s : Term} :
-          (incre i (l + 1) t).sub 0 (incre i l s) =
-          incre i l (t.sub 0 s) := by
-        simpa only [sub, Nat.add_zero]
+          (incre i (l + 1) t)[0 := incre i l s] =
+            incre i l (t[0 := s]) := by
+        simpa only [Nat.add_zero]
           using (incre_sub (i := i) (l := l) (n := 0)
             (t := t) (s := s))
       rw [← hsub]
@@ -105,7 +105,7 @@ theorem par_subset_betaStar {a b} (h : a ⭢∥ b) :
 /-- Substitution lemma for `par_to_dev`. -/
 private lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
   (k : Nat) (n : Nat) :
-    (t.sub n (incre k 0 u)) ⭢∥ (t'.sub n (incre k 0 u')) := by
+    t[n := incre k 0 u] ⭢∥ t'[n := incre k 0 u'] := by
   match t, t' with
   | var t, var t' =>
       match ht with
@@ -118,8 +118,7 @@ private lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
       | Par.abs ht' =>
           have hp := Par.abs
             (par_subst ht' hu (1 + k) (n + 1))
-          simp_all only [sub, subst, ← incre_comm_zero,
-            incre_same_bound_elim, decre.eq_2]
+          simpa only [abs_sub_zero, incre_same_bound_elim] using hp
   | app t₁ t₂, t' => match t₁ with
       | abs t₁ => match ht with
           | Par.app ht₁ ht₂ =>
@@ -130,8 +129,7 @@ private lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
                 (par_subst ht₁ hu (1 + k) (n + 1))
                 (par_subst ht₂ hu k n)
               rw [sub_sub_incre] at hp
-              simp_all only [sub, subst, ← incre_comm_zero,
-                incre_same_bound_elim, decre.eq_3, decre]
+              simpa only [app_sub, abs_sub_zero, incre_same_bound_elim] using hp
       | var t₁ => match ht with
           | Par.app ht₁ ht₂ =>
               exact Par.app
@@ -145,7 +143,7 @@ private lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
 def Term.dev : Term → Term
   | var n => var n
   | abs t => abs (t.dev)
-  | app (abs t) s => t.dev.sub 0 s.dev
+  | app (abs t) s => t.dev[0 := s.dev]
   | app t u => app t.dev u.dev
 
 /-- t.dev is a par reduction for t. -/

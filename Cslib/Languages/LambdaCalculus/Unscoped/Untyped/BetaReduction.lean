@@ -42,7 +42,7 @@ inductive Beta : Term → Term → Prop
   | abs  {t t'}        : Beta t t' → Beta (abs t) (abs t')
   | appL {t t' u}      : Beta t t' → Beta (app t u) (app t' u)
   | appR {t u u'}      : Beta u u' → Beta (app t u) (app t u')
-  | red  (t' s : Term) : Beta (app (abs t') s) (t'.sub 0 s)
+  | red  (t' s : Term) : Beta (app (abs t') s) t'[0 := s]
 
 namespace BetaStar
 
