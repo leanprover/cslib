@@ -73,21 +73,18 @@ theorem ext {f g : RelationAlgebraHom α β} (h : ∀ a, f a = g a) : f = g :=
 
 protected theorem mono (f : RelationAlgebraHom α β) : Monotone f := OrderHomClass.mono f
 
-/-- TODO -/
+/-- The relation algebra morphism of a function that preserves the relation algebra operations. -/
 @[simps!]
 def ofTarski (f : α → β)
     (map_sup : ∀ x y, f (x ⊔ y) = f x ⊔ f y) (map_compl : ∀ x, f xᶜ = (f x)ᶜ)
     (map_mul : ∀ x y, f (x * y) = f x * f y) (map_one : f 1 = 1)
     (map_star : ∀ x, f (star x) = star (f x)) : RelationAlgebraHom α β :=
-  have map_top : f ⊤ = ⊤ := by
-    rw [← sup_compl_eq_top (x := (1 : α)), map_sup, map_compl, sup_compl_eq_top]
+  have map_top : f ⊤ = ⊤ := by simpa [map_compl] using map_sup 1 1ᶜ
   { toFun := f
     map_sup' := map_sup
-    map_inf' := fun x y => by
-      rw [← compl_inj_iff, ← map_compl]
-      simp [map_sup, map_compl]
+    map_inf' x y := by simpa [map_sup, map_compl] using map_compl (xᶜ ⊔ yᶜ)
     map_top' := map_top
-    map_bot' := by rw [← compl_top, map_compl, map_top, compl_top]
+    map_bot' := by simpa [map_top] using map_compl ⊤
     map_mul' := map_mul
     map_one' := map_one
     map_star' := map_star }
