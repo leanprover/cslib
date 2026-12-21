@@ -115,7 +115,7 @@ lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
       | Par.abs ht' =>
           have hp := Par.abs
             (par_subst ht' hu (1 + k) (n + 1))
-          simpa only [abs_sub_zero, incre_same_bound_elim] using hp
+          simpa only [abs_sub_zero, incre_incre] using hp
   | app t₁ t₂, t' => match t₁ with
       | abs t₁ => match ht with
           | Par.app ht₁ ht₂ =>
@@ -126,7 +126,7 @@ lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
                 (par_subst ht₁ hu (1 + k) (n + 1))
                 (par_subst ht₂ hu k n)
               rw [sub_sub_incre] at hp
-              simpa only [app_sub, abs_sub_zero, incre_same_bound_elim] using hp
+              simpa only [app_sub, abs_sub_zero, incre_incre] using hp
       | var t₁ => match ht with
           | Par.app ht₁ ht₂ =>
               exact Par.app
