@@ -15,7 +15,7 @@ TODO
 
 ## References
 
-* [J. D. Monk, *On representable relation algebras*][Monk1964]
+* [S. Givant, *Introduction to Relation Algebras*][Givant2017a], Sections 2.1 and 2.4
 * [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Section 18.1
 
 -/
@@ -29,7 +29,6 @@ namespace Cslib.RelationAlgebra
 /-- TODO -/
 inductive FunctionSymbol : ℕ → Type
   | sup : FunctionSymbol 2
-  | inf : FunctionSymbol 2
   | compl : FunctionSymbol 1
   | mul : FunctionSymbol 2
   | star : FunctionSymbol 1
@@ -46,7 +45,6 @@ def language : FirstOrder.Language where
 instance instStructureLanguage (α : Type*) [RelationAlgebra α] : language.Structure α where
   funMap
   | .sup, v => v 0 ⊔ v 1
-  | .inf, v => v 0 ⊓ v 1
   | .compl, v => (v 0)ᶜ
   | .mul, v => v 0 * v 1
   | .star, v => star (v 0)
@@ -59,8 +57,8 @@ section Terms
 variable {α : Type*}
 
 instance : Max (language.Term α) := ⟨Functions.apply₂ .sup⟩
-instance : Min (language.Term α) := ⟨Functions.apply₂ .inf⟩
 instance : Compl (language.Term α) := ⟨Functions.apply₁ .compl⟩
+instance : Min (language.Term α) := ⟨fun x y => (xᶜ ⊔ yᶜ)ᶜ⟩
 instance : Mul (language.Term α) := ⟨Functions.apply₂ .mul⟩
 instance : One (language.Term α) := ⟨Constants.term .one⟩
 instance : Star (language.Term α) := ⟨Functions.apply₁ .star⟩
@@ -72,12 +70,14 @@ theorem realize_sup : (x ⊔ y).realize v = funMap (L := language) .sup ![x.real
   Term.realize_functions_apply₂
 
 @[simp]
-theorem realize_inf : (x ⊓ y).realize v = funMap (L := language) .inf ![x.realize v, y.realize v] :=
-  Term.realize_functions_apply₂
-
-@[simp]
 theorem realize_compl : xᶜ.realize v = funMap (L := language) .compl ![x.realize v] :=
   Term.realize_functions_apply₁
+
+@[simp]
+theorem realize_inf {A : Type*} [RelationAlgebra A] {v : α → A} :
+    (x ⊓ y).realize v = x.realize v ⊓ y.realize v := by
+  change (xᶜ ⊔ yᶜ)ᶜ.realize v = _
+  simp [funMap]
 
 @[simp]
 theorem realize_mul : (x * y).realize v = funMap (L := language) .mul ![x.realize v, y.realize v] :=
@@ -95,8 +95,7 @@ end Terms
 
 /-- TODO -/
 def theory : language.Theory :=
-  { ∀' ∀' ((&0 ⊓ &1) =' ((&0)ᶜ ⊔ (&1)ᶜ)ᶜ),
-    ∀' ∀' ((&0 ⊔ &1) =' (&1 ⊔ &0)),
+  { ∀' ∀' ((&0 ⊔ &1) =' (&1 ⊔ &0)),
     ∀' ∀' ∀' (((&0 ⊔ &1) ⊔ &2) =' (&0 ⊔ (&1 ⊔ &2))),
     ∀' ∀' ((((&0)ᶜ ⊔ &1)ᶜ ⊔ ((&0)ᶜ ⊔ (&1)ᶜ)ᶜ) =' &0),
     ∀' ∀' ∀' (((&0 * &1) * &2) =' (&0 * (&1 * &2))),
@@ -117,8 +116,7 @@ instance : theory.IsUniversal := ⟨by
 
 instance (M : Type*) [RelationAlgebra M] : M ⊨ theory := by
   simp only [theory, Theory.model_insert_iff, Theory.model_singleton_iff]
-  have meet (x y : M) : x ⊓ y = (xᶜ ⊔ yᶜ)ᶜ := by simp
-  exact ⟨meet, sup_comm, sup_assoc, BooleanAlgebra.huntington, mul_assoc, mul_one, star_star,
+  exact ⟨sup_comm, sup_assoc, BooleanAlgebra.huntington, mul_assoc, mul_one, star_star,
     star_mul, sup_mul, star_sup, fun x y => sup_eq_right.mpr (tarski x y)⟩
 
 /-- TODO -/
@@ -126,8 +124,8 @@ instance (M : Type*) [RelationAlgebra M] : M ⊨ theory := by
 def ofModel (M : Type*) [language.Structure M] [h : M ⊨ theory] : RelationAlgebra M := by
   simp only [theory, Theory.model_insert_iff, Theory.model_singleton_iff, Sentence.Realize,
     Formula.Realize, BoundedFormula.realize_all, BoundedFormula.realize_bdEqual,
-    realize_sup, realize_inf, realize_compl, realize_mul, realize_one, realize_star] at h
-  obtain ⟨-, sup_comm, sup_assoc, huntington, mul_assoc, mul_one, star_star, star_mul, sup_mul,
+    realize_sup, realize_compl, realize_mul, realize_one, realize_star] at h
+  obtain ⟨sup_comm, sup_assoc, huntington, mul_assoc, mul_one, star_star, star_mul, sup_mul,
     star_sup, tarski⟩ := h
   let _ : Max M := ⟨fun x y => funMap (L := language) .sup ![x, y]⟩
   let _ : Compl M := ⟨fun x => funMap (L := language) .compl ![x]⟩
@@ -138,19 +136,12 @@ def ofModel (M : Type*) [language.Structure M] [h : M ⊨ theory] : RelationAlge
     star_sup tarski
 
 /-- TODO -/
-theorem instStructureLanguage_ofModel (M : Type*) [s : language.Structure M] [h : M ⊨ theory] :
+theorem instStructureLanguage_ofModel (M : Type*) [s : language.Structure M] [M ⊨ theory] :
     @instStructureLanguage M (ofModel M) = s := by
   apply Structure.ext
   · funext n a v
-    cases a
-    case' inf =>
-      have meet := (Theory.model_insert_iff.mp h).1
-      simp only [Sentence.Realize, Formula.Realize, BoundedFormula.realize_all,
-        BoundedFormula.realize_bdEqual, realize_inf, realize_compl, realize_sup] at meet
-      refine (meet (v 0) (v 1)).symm.trans ?_
-    all_goals
-      refine congrArg (funMap (L := language) (M := M) _) ?_
-      simp [funext_iff, Fin.forall_fin_succ, Fin.snoc]
+    cases a <;> refine congrArg (funMap (L := language) (M := M) _) ?_ <;>
+      simp [funext_iff, Fin.forall_fin_succ]
   · funext n r
     cases r
 
@@ -164,7 +155,7 @@ theorem model_theory_iff {M : Type*} [s : language.Structure M] :
 instance {A B : Type*} [RelationAlgebra A] [RelationAlgebra B] :
     StrongHomClass language (RelationAlgebraHom A B) A B where
   map_fun _ _ a _ := by
-    cases a <;> simp only [funMap, Function.comp_apply, map_sup, map_inf, map_compl',
+    cases a <;> simp only [funMap, Function.comp_apply, map_sup, map_compl',
       map_mul, map_star, map_one]
   map_rel _ _ r := nomatch r
 
