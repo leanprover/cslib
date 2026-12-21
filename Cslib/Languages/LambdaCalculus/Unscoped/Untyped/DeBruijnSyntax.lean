@@ -138,9 +138,7 @@ Lemma for `var_sub_self` -/
   simp_all only [gt_iff_lt, sub_def, subst,
     Nat.ne_of_gt hk, ↓reduceIte, decre]
 
-/-- Increments elimination for same lower bound.
-Special thanks to professor Radziwill @maksym-radziwill about
-his idea of generalizing proper variable. -/
+/-- Increments elimination for same lower bound. -/
 @[simp] theorem incre_same_bound_elim {i j n t} :
     (incre i n (incre j n t)) = (incre (i + j) n t) := by
   induction t generalizing i n with
@@ -154,7 +152,7 @@ his idea of generalizing proper variable. -/
   | abs t' ih => simp_all only [incre]
   | app t₁ t₂ ih₁ ih₂ => simp_all only [incre]
 
-/-- Communitivity of incre. -/
+/-- Commutativity of incre. -/
 theorem incre_comm {i j k l t} :
     (incre j (k + l + i) (incre i l t))=
       (incre i l (incre j (k + l) t)) := by
@@ -187,12 +185,16 @@ theorem incre_comm {i j k l t} :
       simp_all only [Nat.add_comm, incre, Nat.add_assoc]
   | app t₁ t₂ ih₁ ih₂ => simp_all only [incre]
 
+/-- Shifting by one at cutoff `0` commutes with shifting by one at
+cutoff `n`, provided the latter cutoff is adjusted to `n + 1`. -/
 theorem incre_comm_zero {n s} :
     incre 1 (n + 1) (incre 1 0 s) =
       incre 1 0 (incre 1 n s) := by
   simpa only [Nat.add_zero]
     using (incre_comm (i := 1) (l := 0) (j := 1) (k := n) (t := s))
 
+/-- Substitution under a lambda abstraction increments the substitution
+index and lifts the substituting term to avoid variable capture. -/
 @[simp] theorem abs_sub_zero {t : Term} {n : Nat} {s : Term} :
     (abs t)[n := s] = abs (t[n + 1 := incre 1 0 s]) := by
   simp_all only [sub_def, subst, decre, incre_comm_zero]
