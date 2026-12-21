@@ -19,7 +19,12 @@ TODO
 
 ## References
 
+* [J. D. Monk, *On representable relation algebras*][Monk1964]
 * [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Sections 18.5, 18.10 and 19.6
+* [H. Andréka, R. D. Maddux and I. Németi, *Splitting in relation
+  algebras*][AndrekaMadduxNemeti1991]
+* [R. D. Maddux, *Nonfinite axiomatizability results for cylindric and relation
+  algebras*][Maddux1989]
 
 -/
 
