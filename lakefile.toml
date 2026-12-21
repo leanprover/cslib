@@ -31,7 +31,6 @@ name = "Cslib"
 
 [[lean_lib]]
 name = "BooleExamples"
-globs = ["Cslib.Languages.Boole.examples.+"]
 
 [[lean_lib]]
 name = "CslibTests"
