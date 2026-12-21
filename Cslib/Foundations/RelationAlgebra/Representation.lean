@@ -145,9 +145,8 @@ theorem _root_.Cslib.RelationAlgebraHom.finite_base_of_finite_cover
   rw [map_mul, Set.disjoint_right] at hd
   exact hd (hv zero_lt_two) ⟨v 1, hv zero_lt_one, hv one_lt_two⟩
 
-/-- A simple representable relation algebra is finite if, in a square representation,
-finitely many colors cover all ordered pairs of distinct points without a
-monochromatic triangle. -/
+/-- A simple representable relation algebra is finite if finitely many colors
+cover all ordered pairs of distinct points without a monochromatic triangle. -/
 theorem Representable.finite_of_finite_cover [IsSimple α] (hr : Representable α) (B : C → α)
     (cover : 1ᶜ ≤ Finset.univ.sup B) (avoid : ∀ b, Disjoint (B b * B b) (B b)) : Finite α := by
   obtain ⟨X, hX, ⟨f⟩⟩ := hr.exists_hom
