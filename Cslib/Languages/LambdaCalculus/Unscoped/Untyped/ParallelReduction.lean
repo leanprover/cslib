@@ -83,7 +83,7 @@ theorem par_subset_betaStar {a b} (h : a ⭢∥ b) :
 
 /-- The increment of the term under de Bruijn does not change
   the property for parallel reduction. -/
-@[simp] theorem incre_par {a b i l} (h : a ⭢∥ b) :
+theorem incre_par {a b i l} (h : a ⭢∥ b) :
     (incre i l a) ⭢∥ (incre i l b) := by
   induction h generalizing l with
   | var n => exact par_refl
