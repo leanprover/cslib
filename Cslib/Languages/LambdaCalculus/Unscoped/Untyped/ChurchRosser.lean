@@ -39,21 +39,8 @@ private lemma diamond_par : Diamond Par := by
 
 /-- Church–Rosser: β is confluent (on RTC). -/
 theorem churchRosser_beta : Confluent Beta := by
-  -- Confluence of Par from diamond
-  have hPar : Confluent Par :=
-    Diamond.to_confluent (r := Par) diamond_par
-  -- Identify BetaStar and ParStar via sandwich
-  have hEq {a b : Term} : a ↠β b ↔ a ↠∥ b := by
-    have hRel : ReflTransGen Beta = ReflTransGen Par :=
-      reflTransGen_mono_closed (r₁ := Beta) (r₂ := Par)
-        (by intro a b h; exact beta_subset_par h)
-        (by intro a b h; exact par_subset_betaStar h)
-    simp only [hRel]
-  -- Transport confluence
-  intro a b c hab hac
-  have hab' : a ↠∥ b := (hEq).1 hab
-  have hac' : a ↠∥ c := (hEq).1 hac
-  rcases hPar hab' hac' with ⟨d, hbd, hcd⟩
-  exact ⟨d, (hEq).2 hbd, (hEq).2 hcd⟩
+  rw [Confluent, reflTransGen_mono_closed (fun _ _ => beta_subset_par)
+    (fun _ _ => par_subset_betaStar)]
+  exact Diamond.to_confluent diamond_par
 
 end Cslib.LambdaCalculus.Unscoped.Untyped
