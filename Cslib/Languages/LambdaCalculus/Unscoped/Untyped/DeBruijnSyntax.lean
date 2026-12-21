@@ -25,7 +25,7 @@ explicit reasoning about α-conversion and variable names.
 
 ## Main lemmas
 
-* `Term.incre_rfl`: shifting by `0` is the identity.
+* `Term.incre_zero`: shifting by `0` is the identity.
 * `Term.decre_incre_elim`: lowering cancels a corresponding shift.
 * `Term.var_sub_elim`, `Term.var_lt_sub`, `Term.var_gt_sub`: basic computations for
   substitution on variables.
@@ -96,7 +96,7 @@ instance : Cslib.HasSubstitution Term Nat Term where
   subst := sub
 
 /-- Increment of 0 is identity -/
-@[simp] theorem incre_rfl {l t} : incre 0 l t = t := by
+@[simp] theorem incre_zero {l t} : incre 0 l t = t := by
   induction t generalizing l with
   | var k => simp_all only [incre, Nat.add_zero, ite_self]
   | abs t ih => simp_all only [incre]
