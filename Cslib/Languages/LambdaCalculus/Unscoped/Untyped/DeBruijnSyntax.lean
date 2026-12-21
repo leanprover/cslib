@@ -77,10 +77,10 @@ def subst (j : Nat) (s : Term) : Term → Term
   | app t u => app (subst j s t) (subst j s u)
 
 /-- `decre i l t` decrements `i` for all free vars `≥ l + i`.
-    the reason using `l + i` is that it is more explicit for
-    free variable elimination. For example, after eliminating
-    `var k` for Term `t` from the most outside, `decre 1 k t`
-    will close the gap caused by `k` elimination. -/
+The reason using `l + i` is that it is more explicit for
+free variable elimination. For example, after eliminating
+`var k` for Term `t` from the most outside, `decre 1 k t`
+will close the gap caused by `k` elimination. -/
 def decre (i : Nat) (l : Nat) : Term → Term
   | var k   => if l + i ≤ k then var (k - i) else var k
   | abs t   => abs (decre i (l + 1) t)
