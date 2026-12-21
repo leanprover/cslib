@@ -10,7 +10,14 @@ public import Cslib.Foundations.RelationAlgebra.ColouredAtomStructure
 public import Cslib.Foundations.RelationAlgebra.FirstOrder
 public import Mathlib.ModelTheory.Ultraproducts
 
-/-! TODO -/
+/-!
+TODO
+
+## References
+
+* [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Sections 18.5, 18.10 and 19.6
+
+-/
 
 @[expose] public section
 
