@@ -53,9 +53,6 @@ inductive Par : Term → Term → Prop
   | red {t t' s s'} : Par t t' → Par s s' →
       Par (app (abs t) s) t'[0 := s']
 
-/-- ParStar the RTC for the parallel reduction -/
-abbrev ParStar := Relation.ReflTransGen Par
-
 /-- reflexivity of Par. -/
 @[simp] theorem par_refl {t} : t ⭢∥ t := by
   induction t with
