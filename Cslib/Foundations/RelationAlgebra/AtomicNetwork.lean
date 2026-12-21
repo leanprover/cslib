@@ -8,7 +8,17 @@ module
 
 public import Cslib.Foundations.RelationAlgebra.AtomStructure
 
-/-! TODO -/
+/-!
+TODO
+
+## References
+
+* [R. Hirsch and I. Hodkinson, *Step by step — building representations in algebraic
+  logic*][HirschHodkinson1997], Sections 3.4, 4.1 and 5
+* [R. Hirsch and I. Hodkinson, *Representability is not decidable for finite relation
+  algebras*][HirschHodkinson2001], Section 2.1
+
+-/
 
 public section
 
