@@ -25,6 +25,7 @@ satisfaction as well as mathematical connections such as combinatorics.
 ## References
 
 * [R. Maddux, *Relation Algebras*][Maddux2006]
+* [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Section 18.4
 
 -/
 
