@@ -99,10 +99,7 @@ private lemma sub_def {t s : Term} {n : Nat} :
 
 /-- Increment of 0 is identity -/
 @[simp] theorem incre_zero {l t} : incre 0 l t = t := by
-  induction t generalizing l with
-  | var k => simp_all only [incre, Nat.add_zero, ite_self]
-  | abs t ih => simp_all only [incre]
-  | app t u iht ihu => simp_all only [incre]
+  induction t generalizing l with grind [incre]
 
 /-- Decrement of increment with same bound is the same.
 Lemma for `var_sub_self` -/
@@ -156,34 +153,7 @@ Lemma for `var_sub_self` -/
 theorem incre_comm {i j k l t} :
     (incre j (k + l + i) (incre i l t))=
       (incre i l (incre j (k + l) t)) := by
-  induction t generalizing l with
-  | var n =>
-      cases em (k + l ≤ n) with
-      | inl h =>
-          have : l ≤ n := le_trans (Nat.le_add_left _ _) h
-          simp_all only [incre, ↓reduceIte,
-            Nat.add_le_add_iff_right,
-            le_trans this (Nat.le_add_right _ _), var.injEq]
-          simp only [Nat.add_comm, Nat.add_left_comm]
-      | inr h =>
-          simp only [incre, ite_eq_right h]
-          cases em (l ≤ n) with
-          | inl h' =>
-              simp_all only [not_le, ↓reduceIte, incre,
-                Nat.add_le_add_iff_right, ite_eq_right_iff]
-              intro hk
-              have : n < n := Nat.lt_of_lt_of_le h hk
-              exact (Nat.lt_irrefl n this).elim
-          | inr h' =>
-              simp_all only [not_le, ite_eq_right h', incre,
-                ite_eq_right_iff, var.injEq, Nat.add_eq_left]
-              intro hk
-              have hl : l ≤ n := by omega
-              exact (Nat.lt_irrefl n
-                (Nat.lt_of_lt_of_le h' hl)).elim
-  | abs t' ih =>
-      simp_all only [Nat.add_comm, incre, Nat.add_assoc]
-  | app t₁ t₂ ih₁ ih₂ => simp_all only [incre]
+  induction t generalizing l with grind [incre]
 
 /-- Shifting by one at cutoff `0` commutes with shifting by one at
 cutoff `n`, provided the latter cutoff is adjusted to `n + 1`. -/
@@ -206,39 +176,7 @@ index and lifts the substituting term to avoid variable capture. -/
 private lemma incre_sub_var {i l n k : Nat} {s : Term} :
     (incre i (l + n + 1) (var k))[n := incre i (l + n) s] =
       incre i (l + n) ((var k)[n := s]) := by
-  cases em (k = n) with
-  | inl h =>
-      have : ¬ (l + n + 1 ≤ n) := by omega
-      simp_all only [not_le, sub_def, incre, ite_eq_right this, subst,
-        ↓reduceIte, decre_incre]
-  | inr h =>
-      cases em (l + n + 1 ≤ k) with
-      | inl h' =>
-          have : ¬(k + i = n) := by omega
-          have : n + 1 ≤ k + i := by omega
-          have : n + 1 ≤ k := by omega
-          have : l + n ≤ k - 1 := by omega
-          have : k + i - 1 = k - 1 + i := by omega
-          simp_all only [sub_def, incre, ↓reduceIte,
-            subst, decre]
-      | inr h' =>
-          simp_all only [not_le, sub_def, incre, ite_eq_right h',
-            subst, ↓reduceIte, decre]
-          cases em (n < k) with
-          | inl h'' =>
-              have : (n + 1 ≤ k) := by omega
-              simp_all only [↓reduceIte, incre,
-                right_eq_ite_iff, var.injEq, Nat.left_eq_add]
-              intro h
-              have : ¬(l + n ≤ k - 1) := by omega
-              exact (this h).elim
-          | inr h'' =>
-              have : ¬(n + 1 ≤ k) := by omega
-              simp_all only [not_lt, not_le, ite_eq_right, incre,
-                right_eq_ite_iff, var.injEq, Nat.left_eq_add]
-              intro h
-              have : ¬(l + n ≤ k) := by omega
-              exact (this h).elim
+  grind [sub_def, incre, subst, decre, decre_incre]
 
 /-- Shifting commutes with substitution when the cutoff accounts for the removed variable. -/
 @[simp] theorem incre_sub {i l n : Nat} {t s : Term} :
@@ -322,47 +260,7 @@ private lemma sub_incre_same {u r : Term} {m : Nat} :
 private lemma sub_comm_var {k n m : Nat} {u s : Term} :
     (var k)[n + m + 1 := incre 1 m u][m := s[n + m := u]] =
       (var k)[m := s][n + m := u] := by
-  cases em (k = n + m + 1) with
-  | inl hk =>
-      have : ¬(n + m + 1 = m) := by omega
-      have : m + 1 ≤ n + m + 1 := by omega
-      simp_all only [sub_def, subst, ↓reduceIte,
-        decre_incre, subst_zero_incre, decre,
-        Nat.add_one_sub_one]
-  | inr hk =>
-      cases em (k = m) with
-      | inl hkm =>
-          have : ¬(n + m + 1 + 1 ≤ m) := by omega
-          simp_all only [sub_def, subst, ↓reduceIte,
-            decre, decre_incre]
-      | inr hkm =>
-          have : ¬(k - 1 = n + m) := by omega
-          cases em (n + m + 1 + 1 ≤ k) with
-          | inl hlt =>
-              have : ¬(k - 1 = m) := by omega
-              have : m + 1 ≤ k := by omega
-              have : m + 1 ≤ k - 1 := by omega
-              simp_all only [sub_def, subst, ↓reduceIte, decre,
-                left_eq_ite_iff, var.injEq]
-              exact by omega
-          | inr hlt =>
-              cases em (m + 1 ≤ k) with
-              | inl hlt =>
-                  simp_all only [not_le, sub_def, subst,
-                    ↓reduceIte, decre, ite_eq_right,
-                    right_eq_ite_iff, var.injEq]
-                  intro h
-                  have nh : ¬(n + m < k - 1) := by omega
-                  exact (nh h).elim
-              | inr hlt =>
-                  have hneq : ¬(k = n + m) := by omega
-                  have hnlt : ¬(m < k) := by omega
-                  simp_all only [sub_def, subst, not_lt, subst,
-                    ↓reduceIte, decre, right_eq_ite_iff,
-                    var.injEq]
-                  intro h
-                  have nh : ¬(n + m < k) := by omega
-                  exact (nh h).elim
+  grind [sub_def, subst, decre, decre_incre, subst_zero_incre]
 
 theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
     t[n + m + 1 := incre 1 m u][m := s[n + m := u]] =
