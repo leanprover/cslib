@@ -37,7 +37,7 @@ parallel reduction, and the Church–Rosser theorem.
 
 ## References
 
-* <https://en.wikipedia.org/wiki/De_Bruijn_index>
+* [T. Nipkow, More Church-Rosser Proofs (in Isabelle/HOL)][Nipkow2001]
 -/
 
 @[expose] public section
