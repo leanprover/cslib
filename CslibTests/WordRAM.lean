@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Samuel Schlesinger
 -/
 
-import Cslib.Computability.Machines.WordRAM.Execution
+import Cslib.Computability.Machines.WordRAM.SetWidth
 
 /-!
 # Word-RAM tests
@@ -12,7 +12,8 @@ import Cslib.Computability.Machines.WordRAM.Execution
 Exercises the bounded-word RAM operational semantics: overflow faults, out-of-bounds fetches,
 non-termination, zero-width and zero-register edge cases, width-guarded left shifts,
 `Semantics.exact` vs. `Semantics.totalNat` and modular wrap-around semantics via
-`Semantics.Refines`, and a verified array-summation loop program with an exact instruction count.
+`Semantics.Refines`, width monotonicity (`Program.WidthMono`, `Terminates.mono_width_init`), and a
+verified array-summation loop program with an exact instruction count.
 -/
 
 namespace CslibTests.WordRAM
@@ -367,6 +368,35 @@ example {w : ℕ} {d : Data w 5} {val : BitVec w} {n : ℕ} {input : List (BitVe
   obtain ⟨_, _, h'⟩ := sumProgram_halts hw hlen hsum
   obtain ⟨hout, rfl⟩ := h.unique h'
   exact ⟨(Terminal.halt.inj hout).2, rfl⟩
+
+/-- `sumProgram` is width-monotonic under `Semantics.exact` and `Semantics.totalNat`, whereas a
+program using `Instr.width` is not. -/
+example :
+    sumProgram.WidthMono .exact ∧
+    sumProgram.WidthMono .totalNat ∧
+    ¬Program.WidthMono ([.width (0 : Fin 1), .halt 0] : Program standardSignature 1) .exact := by
+  simp [sumProgram]
+
+/-- `sumProgram_halts` lifts to every larger word width `w' ≥ w` via
+`Terminates.mono_width_init`, preserving final memory on widened addresses. -/
+example {w w' : ℕ} {input : List (BitVec w)} (hw : w ≠ 0) (hle : w ≤ w')
+    (hlen : input.length < 2 ^ w) (hsum : (input.map BitVec.toNat).sum < 2 ^ w) :
+    ∃ d : Data w' 5,
+      Terminates .exact w' sumProgram
+        (.init (input.map (BitVec.setWidth w'))
+          (by simpa only [List.length_map] using
+            hlen.trans_le (Nat.pow_le_pow_right Nat.two_pos hle)))
+        (.halt d (BitVec.ofNat w' (input.map BitVec.toNat).sum)) (5 * input.length + 4) ∧
+      d.mem 0#w' = BitVec.ofNat w' input.length ∧
+      ∀ a : BitVec w,
+        d.mem (a.setWidth w') = ((Data.init input hlen : Data w 5).mem a).setWidth w' := by
+  obtain ⟨d, hmem, hterm⟩ := sumProgram_halts hw hlen hsum
+  have hlift := hterm.mono_width_init (by simp [sumProgram]) hle
+  refine ⟨d.setWidth w', ?_, ?_, fun a => ?_⟩
+  · simpa only [BitVec.setWidth_ofNat_of_le_of_lt hle hsum] using hlift
+  · rw [Data.setWidth_mem_zero, hmem, Data.init_mem_zero hlen,
+      BitVec.setWidth_ofNat_of_le_of_lt hle hlen]
+  · rw [d.setWidth_mem_setWidth a hle, hmem]
 
 end SumProgram
 
