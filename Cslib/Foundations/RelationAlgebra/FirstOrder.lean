@@ -10,7 +10,15 @@ public import Cslib.Foundations.RelationAlgebra.Representation
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Complexity
 
-/-! TODO -/
+/-!
+TODO
+
+## References
+
+* [J. D. Monk, *On representable relation algebras*][Monk1964]
+* [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Section 18.1
+
+-/
 
 @[expose] public section
 
