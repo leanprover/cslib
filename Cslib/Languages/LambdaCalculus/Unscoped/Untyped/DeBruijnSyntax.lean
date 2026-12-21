@@ -139,7 +139,7 @@ Lemma for `var_sub_self` -/
     Nat.ne_of_gt hk, ↓reduceIte, decre]
 
 /-- Increments elimination for same lower bound. -/
-@[simp] theorem incre_same_bound_elim {i j n t} :
+@[simp] theorem incre_incre {i j n t} :
     (incre i n (incre j n t)) = (incre (i + j) n t) := by
   induction t generalizing i n with
   | var k =>
@@ -381,7 +381,7 @@ theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
 theorem sub_sub_incre {t : Term} {n k : Nat} {u s : Term} :
     t[n + 1 := incre (1 + k) 0 u][0 := s[n := incre k 0 u]] =
       t[0 := s][n := incre k 0 u] := by
-  simpa only [incre_same_bound_elim, Nat.add_zero] using
+  simpa only [incre_incre, Nat.add_zero] using
     (sub_comm (t := t) (u := incre k 0 u) (s := s) (n := n) (m := 0))
 
 end Term
