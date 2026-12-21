@@ -21,6 +21,10 @@ isomorphism desired being into a relation algebra of concrete relations. This tu
 with the classification and conditions for the representation of a relation algebra thus being a
 matter of much interest.
 
+## References
+
+* [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Sections 18.3 and 18.5
+
 -/
 
 @[expose] public section
