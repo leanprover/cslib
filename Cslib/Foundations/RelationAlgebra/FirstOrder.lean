@@ -210,10 +210,7 @@ abbrev starOfStructure : Star M where
 attribute [local instance] maxOfStructure complOfStructure mulOfStructure oneOfStructure
   starOfStructure
 
-/-- Every model of `Cslib.RelationAlgebra.theory` carries a relation algebra structure.
-
-Use `letI := ofModel M` to introduce this structure locally. The induced first-order
-structure agrees with the original one, as shown by `instStructureLanguage_ofModel`. -/
+/-- Every model of `Cslib.RelationAlgebra.theory` carries a relation algebra structure. -/
 @[instance_reducible]
 def ofModel [h : M ⊨ theory] : RelationAlgebra M := by
   simp [theory, Sentence.Realize, Formula.Realize] at h
