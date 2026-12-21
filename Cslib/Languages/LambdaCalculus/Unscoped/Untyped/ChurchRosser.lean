@@ -5,6 +5,7 @@ Authors: Zayn Wang
 -/
 module
 
+public import Cslib.Foundations.Relation.Basic
 public import Cslib.Foundations.Relation.Confluence
 public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.ParallelReduction
 
