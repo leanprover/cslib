@@ -24,11 +24,6 @@ the classical route:
 
 * `diamond_par`: parallel reduction is diamond.
 * `churchRosser_beta`: β-reduction is confluent.
-
-## Implementation note
-
-The proof relies on the generic rewriting lemmas from `ConfluentReduction` together with
-the complete-development machinery from `ParallelReduction`.
 -/
 
 @[expose] public section
