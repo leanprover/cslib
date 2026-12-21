@@ -70,7 +70,7 @@ theorem out_some_in_some {ocq : Option (State × Nat)} {μs : List Label} :
       ∀ ocq q' c' μ, ocflts.toFLTS.tr ocq μ = some (q', c') → ∃ q c, ocq = Option.some (q,c) := by
         cases ocq <;> grind
     induction μs using List.reverseRecOn generalizing q' c' with
-    | nil => intro out ; simp at out ; use q', c'
+    | nil => intro out ; simp only [FLTS.mtr_nil_eq] at out ; use q', c'
     | append_singleton head tail ih =>
       intro out
       simp only [FLTS.mtr_concat_eq] at out
@@ -80,9 +80,9 @@ theorem out_some_in_some {ocq : Option (State × Nat)} {μs : List Label} :
 @[scoped grind =]
 theorem in_none_out_none {μs : List Label} : ocflts.toFLTS.mtr none μs = none := by
   induction μs using List.reverseRecOn with
-  | nil => simp
+  | nil => simp only [FLTS.mtr_nil_eq]
   | append_singleton head tail ih =>
-    simp [ih]
+    simp only [FLTS.mtr_concat_eq]
     grind
 
 /-- Helper definition for definining reaching & effect.
@@ -106,9 +106,7 @@ def reaching (q : State) (μs : List Label) : State := (ocflts.r_e q μs).1
 @[scoped grind =]
 theorem concat_reaching (q : State) (μs1 μs2 : List Label) :
   ocflts.reaching q (μs1 ++ μs2) = ocflts.reaching (ocflts.reaching q μs1) μs2 := by
-  induction μs2 using List.reverseRecOn with
-  | nil => grind
-  | append_singleton head tail ih => grind
+  induction μs2 using List.reverseRecOn <;> grind
 
 /-- The `effect` of a list of labels is the overall change in the counter as
 a result of these labels on the initial state. This change can be negative.
@@ -123,7 +121,7 @@ theorem effect_shift (q : State) (μs : List Label) (n : ℤ) :
     induction μs generalizing q n with
     | nil => grind
     | cons head tail ih =>
-      simp [r_e, r_e_n] at *
+      simp only [r_e, r_e_n] at *
       grind
 
 /-- Effect on the concatenation is the addition of the effects -/
@@ -144,9 +142,9 @@ theorem mtr_valid_reaching (q q' : State) (c c' : Nat) (μs : List Label) :
   ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c') → ocflts.reaching q μs = q' := by
   intro some
   induction μs using List.reverseRecOn generalizing q' c' with
-  | nil => simp [FLTS.mtr_nil_eq] at some ; grind
+  | nil => simp only [FLTS.mtr_nil_eq] at some ; grind
   | append_singleton head tail ih =>
-    simp [FLTS.mtr_concat_eq] at some
+    simp only [FLTS.mtr_concat_eq] at some
     grind
 
 /-- Valid OneCounterFLTS.mtr resulting configuration includes `effect` -/
@@ -155,7 +153,7 @@ theorem mtr_valid_effect (q q' : State) (c c' : Nat) (μs : List Label) :
   ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c') → c' = c + (ocflts.effect q μs) := by
   intro validrun
   induction μs using List.reverseRecOn generalizing q' c' with
-  | nil => simp [effect, r_e] at * ; grind
+  | nil => simp only [FLTS.mtr_nil_eq, Option.some.injEq, Prod.mk.injEq, effect, r_e] at * ; grind
   | append_singleton head tail ih =>
     simp only [FLTS.mtr_concat_eq] at validrun
     grind
@@ -174,7 +172,7 @@ theorem monotonicity (q q' : State) (c c' : Nat) (μs : List Label) :
   ∀ C ≥ c, ocflts.toFLTS.mtr (some (q, C)) μs = some (q', c' + (C - c)) := by
     intro validrun C Cq
     induction μs generalizing q c C with
-    | nil => simp at * ; grind
+    | nil => simp only [FLTS.mtr_nil_eq, Option.some.injEq, Prod.mk.injEq, ge_iff_le] at * ; grind
     | cons head tail ih =>
       have cons_run_c :
         ∀ c, ocflts.toFLTS.mtr (some (q, c)) (head :: tail) =
