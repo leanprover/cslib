@@ -7,6 +7,7 @@ Authors: Chris Henson
 module
 
 public import Cslib.Foundations.RelationAlgebra.Pi
+import Cslib.Foundations.Combinatorics.InfiniteGraphRamsey
 
 /-!
 # Representable relation algebras
@@ -24,6 +25,8 @@ matter of much interest.
 ## References
 
 * [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Sections 18.3 and 18.5
+* [R. D. Maddux, *Nonfinite axiomatizability results for cylindric and relation
+  algebras*][Maddux1989]
 
 -/
 
@@ -115,6 +118,41 @@ theorem Representable.of_equiv (e : RelationAlgebraEquiv α α₁) (h : Represen
 theorem _root_.Cslib.RelationAlgebraEquiv.representable_iff (e : RelationAlgebraEquiv α α₁) :
     Representable α ↔ Representable α₁ :=
   ⟨fun h ↦ h.of_equiv e.symm, fun h ↦ h.of_equiv e⟩
+
+section FiniteCover
+
+variable {X C : Type*} [Fintype C]
+
+/-- If `1ᶜ ≤ Finset.univ.sup B`, every ordered pair `(x, y)` of distinct points in `X`
+has at least one color `b : C`, meaning `(x, y) ∈ f (B b)`. -/
+theorem _root_.Cslib.RelationAlgebraHom.pairwise_of_finite_cover
+    (f : RelationAlgebraHom α (SetRel X X)) (B : C → α) (cover : 1ᶜ ≤ Finset.univ.sup B) :
+    Pairwise fun x y ↦ ∃ b, (x, y) ∈ f (B b) := by
+  intro x y hxy
+  have h : (x, y) ∈ f (1ᶜ : α) := by simpa [map_compl'] using hxy
+  simpa using OrderHomClass.mono f cover h
+
+/-- If finitely many colors cover all ordered pairs of distinct points without
+a monochromatic triangle, then `X` is finite. -/
+theorem _root_.Cslib.RelationAlgebraHom.finite_base_of_finite_cover
+    (f : RelationAlgebraHom α (SetRel X X)) (B : C → α)
+    (cover : 1ᶜ ≤ Finset.univ.sup B) (avoid : ∀ b, Disjoint (B b * B b) (B b)) : Finite X := by
+  by_contra!
+  obtain ⟨b, v, hv⟩ := infinite_graph_ramsey_of_finite_cover (f.pairwise_of_finite_cover B cover)
+  have hd := (avoid b).map f
+  rw [map_mul, Set.disjoint_right] at hd
+  exact hd (hv zero_lt_two) ⟨v 1, hv zero_lt_one, hv one_lt_two⟩
+
+/-- A simple representable relation algebra is finite if, in a square representation,
+finitely many colors cover all ordered pairs of distinct points without a
+monochromatic triangle. -/
+theorem Representable.finite_of_finite_cover [IsSimple α] (hr : Representable α) (B : C → α)
+    (cover : 1ᶜ ≤ Finset.univ.sup B) (avoid : ∀ b, Disjoint (B b * B b) (B b)) : Finite α := by
+  obtain ⟨X, hX, ⟨f⟩⟩ := hr.exists_hom
+  have := f.finite_base_of_finite_cover B cover avoid
+  exact Finite.of_injective f (IsSimple.injective f)
+
+end FiniteCover
 
 /-- A `Representation α ι β` in arbitrary universes can be contracted to the universe of `α`. -/
 proof_wanted representable_univ (r : Representation α ι β) : Representable α
