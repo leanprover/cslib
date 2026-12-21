@@ -44,3 +44,5 @@ import CslibTests.Shamir
 import CslibTests.StatefulProcesses
 import CslibTests.SyncTrace
 import CslibTests.Synthesis
+import CslibTests.TwoWayDA
+import CslibTests.WordRAM
