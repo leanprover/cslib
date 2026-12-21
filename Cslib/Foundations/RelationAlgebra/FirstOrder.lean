@@ -11,6 +11,7 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Complexity
 
 import Mathlib.Data.Fin.Tuple.Reflection
+import Mathlib.Data.Set.Finite.Range
 
 /-!
 
@@ -112,76 +113,82 @@ theorem realize_star : (star x).realize v = funMap (L := language) .star ![x.rea
 
 end Terms
 
-namespace Axiom
+/-- An indexing type for Tarski's ten relation algebra axioms. The theory of relation algebras
+is defined as the range of `Axiom.toSentence`. -/
+inductive Axiom where
+  /-- Tarski's R1 axiom. -/
+  | supComm
+  /-- Tarski's R2 axiom. -/
+  | supAssoc
+  /-- Tarski's R3 axiom. -/
+  | huntington
+  /-- Tarski's R4 axiom. -/
+  | mulAssoc
+  /-- Tarski's R5 axiom. -/
+  | mulOne
+  /-- Tarski's R6 axiom. -/
+  | starInvolutive
+  /-- Tarski's R7 axiom. -/
+  | starMul
+  /-- Tarski's R8 axiom. -/
+  | supMul
+  /-- Tarski's R9 axiom. -/
+  | starSup
+  /-- Tarski's R10 axiom. Note how this uses the equality formulation. -/
+  | tarski
+  deriving DecidableEq, Fintype
 
-/-- Tarski's R1 axiom. -/
-abbrev supComm : language.Sentence :=
-  ∀' ∀' ((&0 ⊔ &1) =' (&1 ⊔ &0))
+/-- The first-order sentence corresponding to each relation algebra axiom. -/
+@[simp]
+def Axiom.toSentence : Axiom → language.Sentence
+  | .supComm => ∀' ∀' ((&0 ⊔ &1) =' (&1 ⊔ &0))
+  | .supAssoc => ∀' ∀' ∀' (((&0 ⊔ &1) ⊔ &2) =' (&0 ⊔ (&1 ⊔ &2)))
+  | .huntington => ∀' ∀' ((((&0)ᶜ ⊔ &1)ᶜ ⊔ ((&0)ᶜ ⊔ (&1)ᶜ)ᶜ) =' &0)
+  | .mulAssoc => ∀' ∀' ∀' (((&0 * &1) * &2) =' (&0 * (&1 * &2)))
+  | .mulOne => ∀' ((&0 * 1) =' &0)
+  | .starInvolutive => ∀' (star (star &0) =' &0)
+  | .starMul => ∀' ∀' (star (&0 * &1) =' (star &1 * star &0))
+  | .supMul => ∀' ∀' ∀' (((&0 ⊔ &1) * &2) =' (&0 * &2 ⊔ &1 * &2))
+  | .starSup => ∀' ∀' (star (&0 ⊔ &1) =' (star &0 ⊔ star &1))
+  | .tarski => ∀' ∀' ((star &0 * (&0 * &1)ᶜ ⊔ (&1)ᶜ) =' (&1)ᶜ)
 
-/-- Tarski's R2 axiom. -/
-abbrev supAssoc : language.Sentence :=
-  ∀' ∀' ∀' (((&0 ⊔ &1) ⊔ &2) =' (&0 ⊔ (&1 ⊔ &2)))
-
-/-- Tarski's R3 axiom. -/
-abbrev huntington : language.Sentence :=
-  ∀' ∀' ((((&0)ᶜ ⊔ &1)ᶜ ⊔ ((&0)ᶜ ⊔ (&1)ᶜ)ᶜ) =' &0)
-
-/-- Tarski's R4 axiom. -/
-abbrev mulAssoc : language.Sentence :=
-  ∀' ∀' ∀' (((&0 * &1) * &2) =' (&0 * (&1 * &2)))
-
-/-- Tarski's R5 axiom. -/
-abbrev mulOne : language.Sentence :=
-  ∀' ((&0 * 1) =' &0)
-
-/-- Tarski's R6 axiom. -/
-abbrev starInvolutive : language.Sentence :=
-  ∀' (star (star &0) =' &0)
-
-/-- Tarski's R7 axiom. -/
-abbrev starMul : language.Sentence :=
-  ∀' ∀' (star (&0 * &1) =' (star &1 * star &0))
-
-/-- Tarski's R8 axiom. -/
-abbrev supMul : language.Sentence :=
-  ∀' ∀' ∀' (((&0 ⊔ &1) * &2) =' (&0 * &2 ⊔ &1 * &2))
-
-/-- Tarski's R9 axiom. -/
-abbrev starSup : language.Sentence :=
-  ∀' ∀' (star (&0 ⊔ &1) =' (star &0 ⊔ star &1))
-
-/-- Tarski's R10 axiom. Note how this uses the equality formulation. -/
-abbrev tarski : language.Sentence :=
-  ∀' ∀' ((star &0 * (&0 * &1)ᶜ ⊔ (&1)ᶜ) =' (&1)ᶜ)
-
-end Axiom
+/-- The proposition on `M` corresponding to each relation algebra axiom. -/
+@[simp]
+def Axiom.toProp (M : Type*) [Max M] [Compl M] [Mul M] [One M] [Star M] : Axiom → Prop
+  | .supComm => ∀ x y : M, x ⊔ y = y ⊔ x
+  | .supAssoc => ∀ x y z : M, (x ⊔ y) ⊔ z = x ⊔ (y ⊔ z)
+  | .huntington => ∀ x y : M, (xᶜ ⊔ y)ᶜ ⊔ (xᶜ ⊔ yᶜ)ᶜ = x
+  | .mulAssoc => ∀ x y z : M, (x * y) * z = x * (y * z)
+  | .mulOne => ∀ x : M, x * 1 = x
+  | .starInvolutive => ∀ x : M, star (star x) = x
+  | .starMul => ∀ x y : M, star (x * y) = star y * star x
+  | .supMul => ∀ x y z : M, (x ⊔ y) * z = x * z ⊔ y * z
+  | .starSup => ∀ x y : M, star (x ⊔ y) = star x ⊔ star y
+  | .tarski => ∀ x y : M, star x * (x * y)ᶜ ⊔ yᶜ = yᶜ
 
 /-- The first-order theory of relation algebras, following Tarski's axioms. -/
-def theory : language.Theory :=
-  { Axiom.supComm, Axiom.supAssoc, Axiom.huntington, Axiom.mulAssoc, Axiom.mulOne,
-    Axiom.starInvolutive, Axiom.starMul, Axiom.supMul, Axiom.starSup, Axiom.tarski }
+def theory : language.Theory := Set.range Axiom.toSentence
 
-theorem theory_finite : theory.Finite := by simp [theory]
+theorem theory_finite : theory.Finite := Set.finite_range _
 
 open BoundedFormula in
 instance : theory.IsUniversal where
   isUniversal_of_mem := by
-    simp only [theory, Set.forall_mem_insert, Set.forall_mem_singleton]
-    apply_rules [And.intro, IsUniversal.all, (IsAtomic.equal _ _).isUniversal]
+    rintro _ ⟨a, rfl⟩
+    cases a <;> apply_rules [IsUniversal.all, (IsAtomic.equal _ _).isUniversal]
 
-instance (M : Type*) [RelationAlgebra M] : M ⊨ theory := by
-  simp only [theory, Theory.model_insert_iff, Theory.model_singleton_iff]
-  split_ands
-  · exact sup_comm
-  · exact sup_assoc
-  · exact BooleanAlgebra.huntington
-  · exact mul_assoc
-  · exact mul_one
-  · exact star_star
-  · exact star_mul
-  · exact sup_mul
-  · exact star_sup
-  · exact fun x y => sup_of_le_right (tarski x y)
+instance (M : Type*) [RelationAlgebra M] : M ⊨ theory where
+  realize_of_mem
+    | _, ⟨.supComm, rfl⟩ => sup_comm
+    | _, ⟨.supAssoc, rfl⟩ => sup_assoc
+    | _, ⟨.huntington, rfl⟩ => BooleanAlgebra.huntington
+    | _, ⟨.mulAssoc, rfl⟩ => mul_assoc
+    | _, ⟨.mulOne, rfl⟩ => mul_one
+    | _, ⟨.starInvolutive, rfl⟩ => star_star
+    | _, ⟨.starMul, rfl⟩ => star_mul
+    | _, ⟨.supMul, rfl⟩ => sup_mul
+    | _, ⟨.starSup, rfl⟩ => star_sup
+    | _, ⟨.tarski, rfl⟩ => fun x y => sup_of_le_right (tarski x y)
 
 section
 
@@ -210,11 +217,28 @@ abbrev starOfStructure : Star M where
 attribute [local instance] maxOfStructure complOfStructure mulOfStructure oneOfStructure
   starOfStructure
 
+theorem Axiom.realize_toSentence_iff_toProp (a : Axiom) :
+    M ⊨ a.toSentence ↔ a.toProp M := by
+  cases a <;> simp [Sentence.Realize, Formula.Realize] <;> rfl
+
+variable {M} in
+theorem Axiom.toProp_of_model [M ⊨ theory] (a : Axiom) : a.toProp M :=
+  (a.realize_toSentence_iff_toProp M).mp (theory.realize_sentence_of_mem (Set.mem_range_self a))
+
 /-- Every model of `Cslib.RelationAlgebra.theory` carries a relation algebra structure. -/
 @[instance_reducible]
-def ofModel [h : M ⊨ theory] : RelationAlgebra M := by
-  simp [theory, Sentence.Realize, Formula.Realize] at h
-  apply ofTarski <;> tauto
+def ofModel [M ⊨ theory] : RelationAlgebra M :=
+  ofTarski
+    Axiom.supComm.toProp_of_model
+    Axiom.supAssoc.toProp_of_model
+    Axiom.huntington.toProp_of_model
+    Axiom.mulAssoc.toProp_of_model
+    Axiom.mulOne.toProp_of_model
+    Axiom.starInvolutive.toProp_of_model
+    Axiom.starMul.toProp_of_model
+    Axiom.supMul.toProp_of_model
+    Axiom.starSup.toProp_of_model
+    Axiom.tarski.toProp_of_model
 
 end
 
