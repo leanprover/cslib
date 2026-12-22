@@ -27,10 +27,10 @@ without arithmetic on space bounds, as in `TransformsWithinCells.seq` and
 * `Turing.MultiTapeTM.TransformsWithinCells`: a run from the initial state on given tapes to a
   halted configuration on given tapes, with the work heads within given cells.
 
-## Main statements
+## Main results
 
 * `Turing.MultiTapeTM.computesInTimeAndSpace_iff_transformsWithinCells`: a machine computes in time
-  `t` and space `s` if and only if it transforms its initial tapes in at most `t` steps within at
+  `t` and space `s` exactly when it transforms its initial tapes in at most `t` steps within at
   most `s` cells.
 -/
 
@@ -44,8 +44,8 @@ namespace MultiTapeTM
 
 variable {tm : MultiTapeTM k Symbol State} {t t' : ℕ} {cells : Fin k → Finset ℤ}
 
-/-- `tm.TransformsWithinCells d d' t cells` means that `tm`, started in its initial state on the
-tapes `d`, halts on the tapes `d'` after at most `t` steps, with the head of each work tape `i`
+/-- `tm.TransformsWithinCells d d' t cells`: started in its initial state on the tapes `d`, the
+machine halts on the tapes `d'` after at most `t` steps, with the head of each work tape `i`
 staying within `cells i`. -/
 def TransformsWithinCells (tm : MultiTapeTM k Symbol State) (d d' : Tapes k Symbol input) (t : ℕ)
     (cells : Fin k → Finset ℤ) : Prop :=
@@ -55,13 +55,13 @@ namespace TransformsWithinCells
 
 variable {d d' : Tapes k Symbol input}
 
-/-- The time bound and the cells can both be enlarged. -/
+/-- The time bound and the cells of a transformation can be enlarged independently. -/
 lemma mono {cells' : Fin k → Finset ℤ} (h : tm.TransformsWithinCells d d' t cells) (ht : t ≤ t')
     (hcells : cells ≤ cells') : tm.TransformsWithinCells d d' t' cells' :=
   SetRel.ReachesWithin.mono h ht fun _ hc i => hcells i (hc i)
 
-/-- A machine never reads its output tape, so a transformation still holds with a word `pre`
-prepended to the output at both ends. -/
+/-- A machine never reads its output tape, so prepending a word to the output at both ends
+preserves a transformation. -/
 lemma prependOutput (h : tm.TransformsWithinCells d d' t cells) (pre : List Symbol) :
     tm.TransformsWithinCells { d with output := pre ++ d.output }
       { d' with output := pre ++ d'.output } t cells :=
@@ -69,9 +69,9 @@ lemma prependOutput (h : tm.TransformsWithinCells d d' t cells) (pre : List Symb
 
 end TransformsWithinCells
 
-/-- A machine computes `output` from `input` in time `t` and space `s` if and only if it transforms
-its initial tapes into tapes with that output in at most `t` steps, with its heads within cells
-whose total number is at most `s`. -/
+/-- A computation satisfies time and space bounds exactly when the machine transforms its initial
+tapes into tapes with the required output within the time bound, with its heads within cells whose
+total number is at most the space bound. -/
 theorem computesInTimeAndSpace_iff_transformsWithinCells {output : List Symbol} {t s : ℕ} :
     tm.ComputesInTimeAndSpace input output t s ↔
       ∃ d' cells, tm.TransformsWithinCells (.init k input) d' t cells ∧ d'.output = output ∧

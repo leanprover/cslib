@@ -44,8 +44,8 @@ namespace Turing
 
 variable {k k' : ℕ} {Symbol State : Type*} {input : List Symbol}
 
-/-- The restriction of the tapes `d` along an embedding `e` of tape indices: work tape `j` of the
-result is work tape `e j` of `d`. The input head and the output are unchanged. -/
+/-- The view of tapes along the embedding `e`: work tape `j` of the view is tape `e j`, with the
+input head and the output as they are. -/
 @[expose, simps -fullyApplied]
 public def Tapes.restrict (e : Fin k ↪ Fin k') (d : Tapes k' Symbol input) :
     Tapes k Symbol input :=
@@ -160,8 +160,8 @@ agrees with the adapter defining `extendTapes`. -/
       refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> simp only [Action.apply, embed] <;>
         cases partialInv e l <;> simp
 
-/-- Restricting tapes along an embedding of tape indices and embedding the result back gives the
-original tapes, provided that the remaining tapes and heads are taken from the original. -/
+/-- Tapes are their own view along `e`, placed back among tapes and heads that agree with them
+outside the range of `e`. -/
 public lemma embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
     (q : Option State) {tapes : Fin k' → ℤ → Option Symbol} {heads : Fin k' → ℤ}
     (h : ∀ l ∉ Set.range e, D.workTapes l = tapes l ∧ D.workTapePos l = heads l) :
@@ -169,9 +169,10 @@ public lemma embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
   refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> by_cases hl : l ∈ Set.range e <;>
     first | simp [hl, h l hl] | (obtain ⟨j, rfl⟩ := hl; simp)
 
-/-- If a machine `tm` transforms the tapes selected by an embedding `e`, then `tm.extendTapes e`
-transforms the whole tapes `D` into `D'`, provided that `D'` agrees with `D` on the other tapes.
-The heads of the other tapes do not move, so `cells` only has to contain their positions. -/
+/-- **Running a machine inside a larger machine.** If `tm` transforms the tapes of `D` selected
+by `e` into those of `D'`, and `D'` agrees with `D` on the other tapes, then `tm.extendTapes e`
+transforms `D` into `D'`. The heads of the other tapes do not move, so `cells` only has to contain
+their positions. -/
 public theorem TransformsWithinCells.extendTapes {tm : MultiTapeTM k Symbol State}
     (e : Fin k ↪ Fin k') {D D' : Tapes k' Symbol input} {t : ℕ} {cells : Fin k' → Finset ℤ}
     (h : tm.TransformsWithinCells (D.restrict e) (D'.restrict e) t fun j => cells (e j))

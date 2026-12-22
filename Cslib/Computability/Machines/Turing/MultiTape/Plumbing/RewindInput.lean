@@ -84,8 +84,8 @@ lemma step_eq {c : Cfg 0 Symbol RewindState input} {q : RewindState} (hc : c.sta
   simp only [rewindInput, tr_ofTr, rewindInputTransition, Action.apply_output]
   split <;> simp
 
-/-- From `walk` at position `j ≤ input.length` the machine halts with the input head at position `1`
-after `j + 1` steps. -/
+/-- From `walk` at position `j ≤ input.length` the machine halts with the input head at the start
+of the input after `j + 1` steps. -/
 lemma runsWithinCells_walk {cells : Fin 0 → Finset ℤ} {j : ℕ} (p : Fin (input.length + 2))
     (hj : p.val = j) (hp : j ≤ input.length) :
     (rewindInput Symbol).RunsWithinCells ⟨some .walk, p, tapes, heads, out⟩
@@ -108,7 +108,8 @@ end Rewind
 
 /-- **Rewinding the input inside a machine with `k` work tapes.** Started on any tapes, the
 rewinding machine halts after `p - 1 + 2` steps, where `p` is the position of the input head. The
-input head ends at position `1`; the work tapes, their heads and the output are unchanged. -/
+input head ends at the start of the input; the work tapes, their heads and the output are
+unchanged. -/
 public theorem transformsWithinCells_rewindInput {k : ℕ} (d : Tapes k Symbol input)
     {cells : Fin k → Finset ℤ} (hcells : ∀ i, d.workTapePos i ∈ cells i) :
     ((rewindInput Symbol).extendTapes (noTapes k)).TransformsWithinCells d

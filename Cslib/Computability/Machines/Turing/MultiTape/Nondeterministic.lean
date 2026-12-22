@@ -142,8 +142,8 @@ def time (p : ntm.RunPath input) : ℕ := p.length
 
 end RunPath
 
-/-- `ntm.RunsWithinCells c c' t cells` means that `ntm` can go from `c` to `c'` in at most `t` steps
-while the head of each work tape `i` stays within `cells i`. -/
+/-- `ntm` runs from `c` to `c'` in at most `t` steps, with the head of each work tape `i` staying
+within `cells i`. -/
 abbrev RunsWithinCells (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State input)
     (t : ℕ) (cells : Fin k → Finset ℤ) : Prop :=
   (ntm.stepRel input).ReachesWithin c c' t {c | ∀ i, c.workTapePos i ∈ cells i}
