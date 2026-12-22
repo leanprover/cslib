@@ -117,10 +117,10 @@ lemma runsWithinCells_scan {l : ℕ} {t' : ℤ → Option Symbol}
 end RewindWork
 
 open RewindWork in
-/-- Started on a tape holding a word `w` with the head at a cell `p ≤ w.length`, `rewindWork`
-halts after `p + 2` steps with the head back at cell `0`. The tape `t'` it leaves is the word with
-`write` applied to the cells `0, …, p - 1`, and nothing else changes. The head stays within the
-cells `-1, …, p`. -/
+/-- **The run of the one-tape machine that rewinds its head.** Started with the tape holding a word
+`w` and the head at a position `p ≤ w.length`, the machine halts after `p + 2` steps with the head
+back at position `0`, `write` applied to the cells `0, …, p - 1` and nothing else changed. The
+head stays within `[-1, p]`. -/
 public theorem transformsWithinCells_rewindWork (write : Option (Option Symbol))
     (ip : Fin (input.length + 2)) (out : List Symbol) {w : List Symbol} {p : ℕ}
     (hp : p ≤ w.length) {t' : ℤ → Option Symbol}

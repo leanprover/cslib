@@ -44,9 +44,10 @@ public def forwardWork (Symbol : Type*) : MultiTapeTM 1 Symbol Unit :=
     | some _ => ⟨0, fun _ => (none, 1), none, some ()⟩
     | none => ⟨0, fun _ => (none, 0), none, none⟩
 
-/-- Started on a tape holding a word `w` with the head at a cell `p ≤ w.length`, `forwardWork`
-halts after `w.length - p + 1` steps with the head at cell `w.length`, just past the word, and
-changes nothing else. The head stays within the cells `p, …, w.length`. -/
+/-- **The run of the machine that moves to the end of the word.** Started with the tape holding a
+word `w` and the head at a cell `p ≤ w.length`, the machine halts after `w.length - p + 1` steps
+with the head on the frontier `w.length` and nothing else changed. The head stays within
+`[p, w.length]`. -/
 public theorem transformsWithinCells_forwardWork (inpos : Fin (input.length + 2)) (w : List Symbol)
     (out : List Symbol) {p : ℕ} (hp : p ≤ w.length) :
     (forwardWork Symbol).TransformsWithinCells ⟨inpos, fun _ => tapeOfList w, fun _ => p, out⟩

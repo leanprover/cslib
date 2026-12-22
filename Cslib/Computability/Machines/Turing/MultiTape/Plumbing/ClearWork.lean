@@ -47,7 +47,7 @@ public noncomputable def clearWork (Symbol : Type*) :
   (forwardWork Symbol).seq (rewindWork Symbol (some none))
 
 /-- **The machine that clears its work tape** replaces the word on it by the empty word, in at most
-`3 * (w.length + 1)` steps and with its head within the cells `-1, …, w.length`. -/
+`3 * (w.length + 1)` steps and with its head within `[-1, w.length]`. -/
 public theorem transformsTapes_clearWork (w : List Symbol) :
     TransformsTapes (clearWork Symbol) (fun _ ws => ws 0 = w)
       (fun _ _ ws' emitted => ws' = (fun _ => []) ∧ emitted = [])
@@ -66,7 +66,7 @@ public theorem transformsTapes_clearWork (w : List Symbol) :
 
 /-- **The machine that clears a work tape**, placed on tape `i` of a `k`-tape machine, replaces the
 word on that tape by the empty word and leaves every other tape unchanged, in at most
-`3 * (w.length + 1)` steps, with the head of tape `i` within the cells `-1, …, w.length`. -/
+`3 * (w.length + 1)` steps, with the head of tape `i` within `[-1, w.length]`. -/
 public theorem transformsTapes_clearWork_tapeEmb (i : Fin k) (w : List Symbol) :
     TransformsTapes ((clearWork Symbol).extendTapes (tapeEmb i)) (fun _ ws => ws i = w)
       (fun _ ws ws' emitted => ws' = Function.update ws i [] ∧ emitted = [])
