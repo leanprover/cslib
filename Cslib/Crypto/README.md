@@ -39,6 +39,8 @@ the common-bound and asymptotic theorems (`advantage_hybrid_le`, `negligible_hyb
 `Indistinguishable.hybrid`) are `ℕ`-indexed. Both averaging interfaces keep the sampling range
 independent of the number of hops; unused indices reject in both mixtures, so applications can
 sample a padded power-of-two range exactly with fair coins.
+[`Experiment/Statistical`](Experiment/Statistical.lean) identifies Boolean advantage with statistical
+distance, so a statistical approximation can be one hop of a computational argument.
 
 ## Pseudorandom generators
 
