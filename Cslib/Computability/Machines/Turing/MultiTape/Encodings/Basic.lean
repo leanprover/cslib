@@ -8,10 +8,6 @@ module
 
 public import Cslib.Computability.Encoding.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
-public import Mathlib.Analysis.Normed.Group.Basic
-public import Mathlib.Data.EReal.Inv
-public import Mathlib.Topology.Algebra.InfiniteSum.Order
-public import Mathlib.Topology.MetricSpace.Bounded
 
 /-!
 # Machines on encoded values
