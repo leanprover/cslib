@@ -9,7 +9,6 @@ module
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.RewindInput
 
 import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.Sequential
-import Cslib.Foundations.Data.Fin.Tuple
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Basic.Finite.Sum
 
