@@ -209,18 +209,18 @@ other tapes stay at cell `0`. -/
 public theorem TransformsTapes.tapeEmb {tm : MultiTapeTM 1 Symbol State}
     {P : (input : List Symbol) → (Fin 1 → List Symbol) → Prop}
     {Q : (input : List Symbol) → (Fin 1 → List Symbol) → (Fin 1 → List Symbol) →
-      List Symbol → Prop} {t : ℕ} {S : Fin 1 → Finset ℤ}
-    (h : TransformsTapes tm P Q t S) (i : Fin k) :
+      List Symbol → Prop} {t : ℕ} {cells : Fin 1 → Finset ℤ}
+    (h : TransformsTapes tm P Q t cells) (i : Fin k) :
     TransformsTapes (tm.extendTapes (MultiTapeTM.tapeEmb i))
       (fun input ws => P input fun _ => ws i)
       (fun input ws ws' emitted =>
         ∃ v, Q input (fun _ => ws i) v emitted ∧ ws' = Function.update ws i (v 0))
-      t (Function.update (fun _ => {0}) i (S 0)) := by
+      t (Function.update (fun _ => {0}) i (cells 0)) := by
   intro input ws out hP
   obtain ⟨v, emitted, hQ, h⟩ := h input (fun _ => ws i) out hP
   refine ⟨Function.update ws i (v 0), emitted, ⟨v, hQ, rfl⟩,
     .extendTapes _ ?_ (fun l hl => ?_) fun l hl => ?_⟩
-  · rw [eq_const_of_unique v, eq_const_of_unique S] at h
+  · rw [eq_const_of_unique v, eq_const_of_unique cells] at h
     simpa [Tapes.restrict, Tapes.words, ← Function.const_def] using h
   · simp [Tapes.words, Function.update_of_ne (show l ≠ i by simpa using hl)]
   · simp [Function.update_of_ne (show l ≠ i by simpa using hl)]

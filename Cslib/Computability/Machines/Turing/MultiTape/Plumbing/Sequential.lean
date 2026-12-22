@@ -66,13 +66,13 @@ theorem transformsTapes_seq
     {P₀ P₁ : (input : List Symbol) → (Fin k → List Symbol) → Prop}
     {Q₀ Q₁ : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
       List Symbol → Prop}
-    {t₀ t₁ : ℕ} {S : Fin k → Finset ℤ}
-    (h₀ : TransformsTapes tm₀ P₀ Q₀ t₀ S) (h₁ : TransformsTapes tm₁ P₁ Q₁ t₁ S)
+    {t₀ t₁ : ℕ} {cells : Fin k → Finset ℤ}
+    (h₀ : TransformsTapes tm₀ P₀ Q₀ t₀ cells) (h₁ : TransformsTapes tm₁ P₁ Q₁ t₁ cells)
     (hmid : ∀ input ws ws' e, P₀ input ws → Q₀ input ws ws' e → P₁ input ws') :
     TransformsTapes (tm₀.seq tm₁) P₀
       (fun input ws ws'' e => ∃ ws' e₀ e₁, Q₀ input ws ws' e₀ ∧ Q₁ input ws' ws'' e₁ ∧
         e = e₀ ++ e₁)
-      (t₀ + t₁) S := by
+      (t₀ + t₁) cells := by
   intro input ws out hP₀
   obtain ⟨ws', e₀, hQ₀, r₀⟩ := h₀ input ws out hP₀
   obtain ⟨ws'', e₁, hQ₁, r₁⟩ := h₁ input ws' (out ++ e₀) (hmid input ws ws' e₀ hP₀ hQ₀)

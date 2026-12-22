@@ -19,11 +19,11 @@ individual cells, head positions or the set of tapes a machine has touched.
 Tapes are described by *equalities*: `Tapes.words input ws out` are the tapes whose work tape `i`
 holds exactly the word `ws i` (contents `tapeOfList (ws i)`, head at the start), with the input
 head at the start of the input and output `out`. A specification
-`TransformsTapes tm P Q t S` says: started on word-holding tapes satisfying `P`, the machine
+`TransformsTapes tm P Q t cells` says: started on word-holding tapes satisfying `P`, the machine
 transforms them (`Turing.MultiTapeTM.TransformsWithinCells`) into the *normal form*
 `Tapes.words input ws' (out ++ emitted)` (every head reset to its initial position, tapes blank
 outside their words, the word `emitted` appended to the output it was handed), with the new words
-related to the old ones by `Q`, in at most `t` steps and with its heads within the cells `S`.
+related to the old ones by `Q`, in at most `t` steps and with its heads within `cells`.
 Requiring this normal form is what lets specifications compose by rewriting: the halting
 configuration of one machine is already a valid start for the next, so which words survived a step
 is read off the equation, not re-established cell by cell.
@@ -56,21 +56,21 @@ namespace MultiTapeTM
 
 open MultiTapeNTM
 
-/-- `TransformsTapes tm P Q t S`: started in its initial state on tapes holding words `ws` that
+/-- `TransformsTapes tm P Q t cells`: started in its initial state on tapes holding words `ws` that
 satisfy the precondition `P`, the machine halts after at most `t` steps on tapes holding words
 `ws'`, having appended `emitted` to the output it was handed, with `Q input ws ws' emitted`. Its
-heads stay within the cells `S`.
+heads stay within `cells`.
 
 The bounds do not depend on the data; a specification whose bounds do is a *family*
-`∀ j, TransformsTapes tm (P j) (Q j) (t j) (S j)` over one fixed machine. -/
+`∀ j, TransformsTapes tm (P j) (Q j) (t j) (cells j)` over one fixed machine. -/
 def TransformsTapes (tm : MultiTapeTM k Symbol State)
     (P : (input : List Symbol) → (Fin k → List Symbol) → Prop)
     (Q : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
       List Symbol → Prop)
-    (t : ℕ) (S : Fin k → Finset ℤ) : Prop :=
+    (t : ℕ) (cells : Fin k → Finset ℤ) : Prop :=
   ∀ (input : List Symbol) (ws : Fin k → List Symbol) (out : List Symbol), P input ws →
     ∃ ws' emitted, Q input ws ws' emitted ∧
-      tm.TransformsWithinCells (.words input ws out) (.words input ws' (out ++ emitted)) t S
+      tm.TransformsWithinCells (.words input ws out) (.words input ws' (out ++ emitted)) t cells
 
 /-- A `TransformsTapes` statement can be read with a stronger precondition, a weaker postcondition
 and larger bounds. -/
@@ -78,14 +78,14 @@ theorem TransformsTapes.imp {tm : MultiTapeTM k Symbol State}
     {P P' : (input : List Symbol) → (Fin k → List Symbol) → Prop}
     {Q Q' : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
       List Symbol → Prop}
-    {t t' : ℕ} {S S' : Fin k → Finset ℤ} (h : TransformsTapes tm P Q t S)
+    {t t' : ℕ} {cells cells' : Fin k → Finset ℤ} (h : TransformsTapes tm P Q t cells)
     (hP : ∀ input ws, P' input ws → P input ws)
     (hQ : ∀ input ws ws' emitted, P' input ws → Q input ws ws' emitted → Q' input ws ws' emitted)
-    (ht : t ≤ t') (hS : S ≤ S') :
-    TransformsTapes tm P' Q' t' S' := by
+    (ht : t ≤ t') (hcells : cells ≤ cells') :
+    TransformsTapes tm P' Q' t' cells' := by
   intro input ws out hP'
   obtain ⟨ws', emitted, hQ'', h⟩ := h input ws out (hP input ws hP')
-  exact ⟨ws', emitted, hQ input ws ws' emitted hP' hQ'', h.mono ht hS⟩
+  exact ⟨ws', emitted, hQ input ws ws' emitted hP' hQ'', h.mono ht hcells⟩
 
 section Nop
 
