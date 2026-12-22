@@ -97,6 +97,7 @@ public import Cslib.Computability.Distributed.FLP.PseudoConsensus
 public import Cslib.Computability.Distributed.FLP.ZeroConsensus
 public import Cslib.Computability.Encoding.Basic
 public import Cslib.Computability.Encoding.Delimit
+public import Cslib.Computability.FunctionAlgebras.Cobham.Defs
 public import Cslib.Computability.Languages.Congruences.Basic
 public import Cslib.Computability.Languages.Congruences.BuchiCongruence
 public import Cslib.Computability.Languages.Congruences.MyhillCongruence
