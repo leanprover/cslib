@@ -6,7 +6,7 @@ Authors: Christian Reitwiessner
 
 module
 
-public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.TransformsTapes
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithinCells
 
 /-!
 # Tidy computations
@@ -16,9 +16,10 @@ to their initial position.
 This means tidy computations can easily be iterated and when applied to a subset of work tapes,
 a combinator can run a tidy machine as a subroutine and rely on nothing but the word it emits.
 
-A tidy computation is defined as a `Turing.MultiTapeTM.TransformsTapes` from blank work tapes to
-blank work tapes, so the lemmas about tape transformations apply to it directly. The three
-notions below add tidiness to `Turing.MultiTapeTM.ComputesInTimeAndSpace`,
+A tidy computation is defined with `Turing.MultiTapeTM.TransformsWithinCells`: the machine
+transforms its initial tapes into the same tapes with `output` on the output tape, within cells
+whose total number is at most the space bound. The three notions below add tidiness to
+`Turing.MultiTapeTM.ComputesInTimeAndSpace`,
 `Turing.MultiTapeTM.ComputesFunInTimeAndSpace` and `Turing.MultiTapeTM.ComputableInTimeAndSpace`.
 
 ## Main definitions
@@ -29,11 +30,6 @@ notions below add tidiness to `Turing.MultiTapeTM.ComputesInTimeAndSpace`,
   finitely many states computes a function tidily.
 * `Turing.MultiTapeTM.ComputableTidilyInTimeAndSpaceOfLength`: the same, with bounds on the length
   of the encoded input.
-
-## Main results
-
-* `Turing.MultiTapeTM.computesTidily_iff`: a tidy computation is a single run path between
-  `Turing.MultiTapeTM.wordsCfg` configurations within the time and space bounds.
 -/
 
 @[expose] public section
@@ -47,29 +43,17 @@ variable {k : ℕ} {Symbol State : Type*} {tm : MultiTapeTM k Symbol State} {t s
 /-- `ComputesTidilyInTimeAndSpace tm input output t s`: started on `input` with blank work tapes,
 `tm` halts within `t` steps and `s` work-tape cells, having emitted `output`, with every work tape
 blank and every head back at its starting cell. -/
-abbrev ComputesTidilyInTimeAndSpace (tm : MultiTapeTM k Symbol State)
+def ComputesTidilyInTimeAndSpace (tm : MultiTapeTM k Symbol State)
     (input output : List Symbol) (t s : ℕ) : Prop :=
-  TransformsTapes tm (fun inp ws => inp = input ∧ ws = fun _ => [])
-    (fun _ _ ws' emitted => ws' = (fun _ => []) ∧ emitted = output) t s
-
-/-- A tidy computation is a single run path between `Turing.MultiTapeTM.wordsCfg` configurations
-with blank work tapes, which emits the output, within the time and space bounds. -/
-theorem computesTidily_iff {input output : List Symbol} :
-    tm.ComputesTidilyInTimeAndSpace input output t s ↔
-      ∃ p : tm.RunPath input, p.head = wordsCfg input (some tm.q₀) (fun _ => []) [] ∧
-        p.last = wordsCfg input none (fun _ => []) output ∧ p.time ≤ t ∧ p.space ≤ s := by
-  rw [ComputesTidilyInTimeAndSpace, transformsTapes_iff_nil_output]
-  refine ⟨fun h => ?_, fun hp inp ws ⟨hinp, hws⟩ => ?_⟩
-  · obtain ⟨_, _, ⟨rfl, rfl⟩, hp⟩ := h input (fun _ => []) ⟨rfl, rfl⟩
-    exact hp
-  · subst hinp hws
-    exact ⟨fun _ => [], output, ⟨rfl, rfl⟩, hp⟩
+  ∃ cells, ∑ i, (cells i).card ≤ s ∧
+    tm.TransformsWithinCells (.init k input) { Tapes.init k input with output := output } t cells
 
 /-- Resource bounds can be weakened. -/
 theorem ComputesTidilyInTimeAndSpace.mono {input output : List Symbol} {t' s' : ℕ}
     (h : tm.ComputesTidilyInTimeAndSpace input output t s) (ht : t ≤ t') (hs : s ≤ s') :
     tm.ComputesTidilyInTimeAndSpace input output t' s' :=
-  TransformsTapes.mono h ht hs
+  let ⟨cells, hcells, h⟩ := h
+  ⟨cells, hcells.trans hs, h.mono ht le_rfl⟩
 
 /-! ### Tidily computing a function -/
 
