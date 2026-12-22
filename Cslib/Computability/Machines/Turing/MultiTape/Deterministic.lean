@@ -208,7 +208,7 @@ lemma step_iff {c c' : Cfg k Symbol State input} : tm.Step c c' ↔ tm.step c = 
   unfold step
   exact (ExistsUnique.choose_eq_iff _).symm
 
-/-- A configuration `c` steps to `c'` in the step relation if and only if `tm.step c = c'`. -/
+/-- `stepRel` relates `c` to `c'` exactly when `step c = c'`. -/
 lemma mem_stepRel_iff {c c' : Cfg k Symbol State input} :
     (c, c') ∈ tm.stepRel input ↔ tm.step c = c' :=
   step_iff

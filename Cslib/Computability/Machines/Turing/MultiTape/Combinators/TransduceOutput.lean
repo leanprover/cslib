@@ -204,9 +204,8 @@ private lemma exists_runsWithinCells_step {m l : ℕ} (hemit : ∀ q b, (tr.emit
   · rw [hout, List.length_append, List.length_tail]
     omega
 
-/-- A run of `tm` with its heads within `cells` is simulated with the heads within `cells`, paying
-at most `max 1 m` steps per step of `tm` plus `l` final steps. The number of output symbols added
-also bounds the overhead. -/
+/-- A run of `tm` is simulated within the same cells, with the time bounds of
+`exists_runsWithinCells_step` added up over its steps. -/
 private lemma exists_runsWithinCells {m l : ℕ} (hemit : ∀ q b, (tr.emit q b).length ≤ m)
     (hfinal : ∀ q, (tr.finalOut q).length ≤ l) (p : tm.RunPath input)
     (hp : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ cells i) :
