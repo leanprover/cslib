@@ -7,7 +7,13 @@ Authors: Fabrizio Montesi, Kenny Lau
 module -- shake: keep-downstream
 
 public import Cslib.Init
-public import Mathlib.Analysis.Normed.Field.Lemmas
+public import Mathlib.Algebra.Order.Ring.Unbundled.Rat
+public import Mathlib.Algebra.Ring.Rat
+public import Mathlib.Data.Finset.Max
+public import Mathlib.Data.Finset.Preimage
+public import Mathlib.Order.SuccPred.Nat
+public import Lean.Elab.ConfigEval
+public import Qq
 
 /-! Computable chacterization of infinite types. -/
 
@@ -50,7 +56,7 @@ open Finset in
 /-- Construct a fresh element from an embedding of `ℕ` using `Nat.find`. -/
 @[implicit_reducible]
 def HasFresh.ofNatEmbed {α : Type u} [DecidableEq α] (e : ℕ ↪ α) : HasFresh α where
-  fresh s := e (Nat.find (p := fun n ↦ e n ∉ s) ⟨(s.preimage e e.2.injOn).max.succ,
+  fresh s := e (Nat.find (p := fun n ↦ e n ∉ s) ⟨(s.preimage e e.injective.injOn).max.succ,
     fun h ↦ not_lt_of_ge (le_max <| mem_preimage.2 h) (WithBot.lt_succ _)⟩)
   fresh_notMem s := Nat.find_spec (p := fun n ↦ e n ∉ s) _
 

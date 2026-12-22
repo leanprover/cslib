@@ -7,7 +7,8 @@ Authors: Maximiliano Onofre Martínez
 module
 
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBeta
-public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.Properties
+
+import Cslib.Foundations.Relation.Attr
 
 /-! # Call-by-Name Evaluation -/
 

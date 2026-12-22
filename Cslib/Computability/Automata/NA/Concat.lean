@@ -7,7 +7,8 @@ Authors: Ching-Tsun Chou
 module
 
 public import Cslib.Computability.Automata.NA.Total
-public import Cslib.Foundations.Data.OmegaSequence.Temporal
+
+import Cslib.Foundations.Data.OmegaSequence.Temporal
 
 /-! # Concatenation of nondeterministic automata. -/
 
@@ -161,9 +162,13 @@ variable {na1 : FinAcc State1 Symbol} {na2 : FinAcc State2 Symbol}
 
 /-- `finConcat na1 na2` is total. -/
 instance : (finConcat na1 na2).Total where
-  total s x := match s with
-    | inl _ => ⟨inl none, by grind [finConcat, concat, NA.totalize, LTS.totalize]⟩
-    | inr _ => ⟨inr none, by grind [finConcat, concat, NA.totalize, LTS.totalize]⟩
+  total
+    | inl s, x =>
+      have ⟨t, ht⟩ := LTS.Total.total (lts := na1.toLTS.totalize) s x
+      ⟨inl t, ht⟩
+    | inr s, x =>
+      have ⟨t, ht⟩ := LTS.Total.total (lts := na2.toLTS.totalize) s x
+      ⟨inr t, ht⟩
 
 /-- `finConcat na1 na2` accepts the concatenation of the languages of `na1` and `na2`. -/
 theorem finConcat_language_eq [Inhabited Symbol] :

@@ -7,6 +7,7 @@ module
 
 public import Cslib.Computability.URM.Basic
 public import Cslib.Computability.URM.Execution
+public import Batteries.Tactic.SeqFocus
 
 /-! # Straight-Line Programs
 
@@ -88,7 +89,7 @@ theorem straight_line_halts_from_regs {p : Program} (hsl : p.IsStraightLine) (r 
   intro s hpc_le
   generalize hrem : p.length - s.pc = remaining
   induction remaining using Nat.strong_induction_on generalizing s with
-  | h n ih =>
+  | ind n ih =>
   by_cases hhalted : p.length ≤ s.pc
   · grind
   · have jmp : ¬p[s.pc].IsJump := by apply hsl; grind

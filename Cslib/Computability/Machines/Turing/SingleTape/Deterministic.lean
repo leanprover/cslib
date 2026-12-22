@@ -10,6 +10,7 @@ public import Cslib.Foundations.Data.BiTape
 public import Cslib.Foundations.Data.Polynomial.Monotone
 public import Cslib.Foundations.Relation.RelatesInSteps
 public import Mathlib.Order.PartialSups
+public import Aesop
 
 /-!
 # Single-Tape Turing Machines
@@ -182,7 +183,12 @@ lemma Cfg.spaceUsed_step {tm : SingleTapeTM Symbol} (cfg cfg' : tm.Cfg)
     generalize hM : tm.tr q tape.head = result at hstep
     obtain ⟨⟨wr, dir⟩, q''⟩ := result
     cases hstep; cases dir with
-    | none => simp [Cfg.spaceUsed, BiTape.optionMove, BiTape.spaceUsed_write, hM]
+    | none =>
+      simp [Cfg.spaceUsed, BiTape.optionMove];
+      split
+      · simp
+      · #adaptation_note /-- See lean4#16668 -/
+        lia -filterFacts
     | some d => simpa [Cfg.spaceUsed, BiTape.optionMove, BiTape.spaceUsed_write, hM] using
         BiTape.spaceUsed_move (tape.write wr) d
 

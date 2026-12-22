@@ -39,6 +39,10 @@ requires every path of at least `t` steps to end in a halted configuration.
 * `Step`: the one-step relation on configurations
 * `RunPath`: finite relation series of steps
 * `ComputationPath`: a run path starting at the initial configuration
+* `Adapter`, `Follows`: a machine follows another when it performs each of its transitions,
+  reading and acting through an adapter
+* `Follows.step`, `Follows.runningStepHom`, `Follows.stepHom`: a configuration map that agrees with
+  the adapter maps steps to steps, so it is a homomorphism of step relations and maps run paths
 * `RunsInTime`: every computation path of at least the given length ends in a halted
   configuration
 
@@ -66,6 +70,30 @@ lemma mem_or_mem_of_mem_smash {p q : RelSeries r} {h : p.last = q.head} {a : α}
   obtain ⟨j, rfl⟩ := ha
   refine Fin.addCases (m := p.length) (n := q.length + 1) (fun j => .inl ⟨j.castSucc, ?_⟩)
     (fun j => .inr ⟨j, ?_⟩) j <;> simp [smash]
+
+/-- Construct a path from segments where every element satisfies a property `Q`, by induction on
+the number of segments. The boundary invariant `Boundary i b t` holds after `i` segments, when the
+path ends at `b` and has total length `t`. Each new segment must preserve `Q` throughout and
+establish the next boundary invariant with its length added to `t`. -/
+lemma exists_of_segments {n : ℕ} {start : α}
+    {Boundary : Fin (n + 1) → α → ℕ → Prop} {Q : α → Prop}
+    (hstart : Boundary 0 start 0) (hQ : Q start)
+    (step : ∀ i : Fin n, ∀ b t, Boundary i.castSucc b t → ∃ q : RelSeries r, q.head = b ∧
+      Boundary i.succ q.last (t + q.length) ∧ ∀ x ∈ q, Q x) :
+    ∃ p : RelSeries r, p.head = start ∧ Boundary (Fin.last n) p.last p.length ∧
+      ∀ x ∈ p, Q x := by
+  suffices ∀ i, ∃ p : RelSeries r, p.head = start ∧ Boundary i p.last p.length ∧
+      ∀ x ∈ p, Q x from
+    this (Fin.last n)
+  intro i
+  induction i using Fin.induction with
+  | zero =>
+    exact ⟨.singleton _ start, rfl, hstart, fun _ ⟨_, h⟩ => h ▸ hQ⟩
+  | succ i ih =>
+    obtain ⟨p, hh, hp, hm⟩ := ih
+    obtain ⟨q, hq, hpq, hmq⟩ := step i _ _ hp
+    exact ⟨p.smash q hq.symm, by simpa using hh, by simpa using hpq,
+      fun x hx => (mem_or_mem_of_mem_smash hx).elim (hm x) (hmq x)⟩
 
 end RelSeries
 
@@ -195,6 +223,92 @@ def RunsInTime (ntm : MultiTapeNTM k Symbol State) (input : List Symbol) (t : �
 lemma RunsInTime.mono {input : List Symbol} {t t' : ℕ}
     (h : ntm.RunsInTime input t) (ht : t ≤ t') : ntm.RunsInTime input t' :=
   fun p hp ↦ h p (ht.trans hp)
+
+/-! ### Following a machine -/
+
+/-- How a machine with `k'` work tapes and states `State'` performs the transitions of a machine
+with `k` work tapes and states `State`. A transition turns the symbols under the heads into an
+action, so the outer machine translates both ends: `read` computes the symbols the inner machine
+reads from those under the outer heads, and `action` turns the inner action into an outer one,
+which may also depend on the outer symbols. -/
+structure Adapter (k k' : ℕ) (Symbol State State' : Type*) where
+  /-- the symbols the inner machine reads -/
+  read : HeadSymbols k' Symbol → HeadSymbols k Symbol
+  /-- the outer action performing an inner action -/
+  action : HeadSymbols k' Symbol → Action k Symbol State → Action k' Symbol State'
+
+/-- The adapter that relabels the states through `φ` and reads and acts on the same tapes. -/
+@[simps]
+def Adapter.mapState {State' : Type*} (φ : Option State → Option State') :
+    Adapter k k Symbol State State' :=
+  ⟨id, fun _ a => { a with state := φ a.state }⟩
+
+/-- `ntm'` follows `ntm` through `adapter`, in state `state q` while `ntm` is in state `q`: whatever
+`ntm` may do in `q` on what `adapter` reads, `ntm'` may do the adapted action in `state q`. -/
+def Follows {k' : ℕ} {State' : Type*} (ntm' : MultiTapeNTM k' Symbol State')
+    (ntm : MultiTapeNTM k Symbol State) (state : State → State')
+    (adapter : Adapter k k' Symbol State State') : Prop :=
+  ∀ q heads action,
+    ntm.Tr q (adapter.read heads).inputSymbol (adapter.read heads).workTapeSymbols action →
+      ntm'.Tr (state q) heads.inputSymbol heads.workTapeSymbols (adapter.action heads action)
+
+namespace Follows
+
+variable {k' : ℕ} {State' : Type*} {input' : List Symbol} {ntm' : MultiTapeNTM k' Symbol State'}
+  {state : State → State'} {adapter : Adapter k k' Symbol State State'}
+
+/-- **A follower mirrors a step.** If `ntm'` follows `ntm`, and the map `f` relabels the state of
+`c` through `state`, reads through `adapter` what `c` reads, and carries the action of a step from
+`c` to its adaptation, then `f` maps the step to a step of `ntm'`. -/
+lemma step (h : ntm'.Follows ntm state adapter)
+    (f : Cfg k Symbol State input → Cfg k' Symbol State' input') {c c' : Cfg k Symbol State input}
+    (hstep : ntm.Step c c') (hstate : c.state.map state = (f c).state)
+    (hread : adapter.read (f c).headSymbols = c.headSymbols)
+    (haction : ∀ action, action.apply c = c' →
+      (adapter.action (f c).headSymbols action).apply (f c) = f c') :
+    ntm'.Step (f c) (f c') := by
+  rcases hq : c.state with _ | q
+  · rw [(step_of_halt hq).mp hstep]
+    exact (step_of_halt (show (f c).state = none by rw [← hstate, hq]; rfl)).mpr rfl
+  · simp only [Step, hq, Option.map_some] at hstep hstate
+    obtain ⟨action, hTr, rfl⟩ := hstep
+    rw [Step, ← hstate]
+    exact ⟨_, h q _ action (by rwa [hread]), (haction action rfl).symm⟩
+
+/-- **A follower mirrors the running steps.** If `ntm'` follows `ntm`, and `f` sends a configuration
+in state `q` to one in state `state q`, from which `adapter` reads what the configuration reads and
+on which each adapted action acts as the action acts on the configuration, then `f` maps each
+running step of `ntm` to a step of `ntm'`. -/
+def runningStepHom (h : ntm'.Follows ntm state adapter)
+    (f : Cfg k Symbol State input → Cfg k' Symbol State' input')
+    (hstate : ∀ c q, c.state = some q → (f c).state = some (state q))
+    (hread : ∀ c, adapter.read (f c).headSymbols = c.headSymbols)
+    (haction : ∀ c action,
+      (adapter.action (f c).headSymbols action).apply (f c) = f (action.apply c)) :
+    (ntm.runningStepRel input).Hom (ntm'.stepRel input') :=
+  ⟨f, fun {c _} ⟨hrunning, hstep⟩ ↦ (Option.ne_none_iff_exists'.mp hrunning).elim fun q hq ↦
+    h.step f hstep (by rw [hq, hstate c q hq]; rfl) (hread c) fun action h ↦ h ▸ haction c action⟩
+
+/-- **A follower mirrors the steps.** As `runningStepHom`, for an `f` that relabels every state
+through `state`, so that it also keeps halted configurations halted. -/
+def stepHom (h : ntm'.Follows ntm state adapter)
+    (f : Cfg k Symbol State input → Cfg k' Symbol State' input')
+    (hstate : ∀ c, c.state.map state = (f c).state)
+    (hread : ∀ c, adapter.read (f c).headSymbols = c.headSymbols)
+    (haction : ∀ c action,
+      (adapter.action (f c).headSymbols action).apply (f c) = f (action.apply c)) :
+    (ntm.stepRel input).Hom (ntm'.stepRel input') :=
+  ⟨f, fun hstep ↦ h.step f hstep (hstate _) (hread _) fun action h ↦ h ▸ haction _ action⟩
+
+end Follows
+
+/-- A machine never reads its output tape, so prepending a word to the output preserves steps. -/
+@[simps! apply]
+def prependOutputHom (ntm : MultiTapeNTM k Symbol State) (pre : List Symbol) :
+    (ntm.stepRel input).Hom (ntm.stepRel input) :=
+  Follows.stepHom (state := id) (adapter := .mapState id) (fun _ _ _ h => h) (·.prependOutput pre)
+    (fun _ => Option.map_id_apply) (fun _ => rfl) fun _ _ =>
+      Cfg.ext rfl rfl rfl rfl (by simp [Action.apply])
 
 end MultiTapeNTM
 

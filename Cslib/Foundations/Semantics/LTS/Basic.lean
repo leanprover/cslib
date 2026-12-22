@@ -7,8 +7,8 @@ Authors: Fabrizio Montesi
 module
 
 public import Cslib.Foundations.Relation.Defs
-public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.Order.SetNotation
+
+import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Labelled Transition System (LTS)
@@ -41,7 +41,7 @@ different ways.
 
 - `LTS.finiteState_imageFinite`: every finite-state LTS is also image-finite.
 
-- `LTS.finiteState_finitelyBranching`: every finite-state LTS is also finitely-branching, if the
+- `LTS.FinitelyBranching.of_finite`: every finite-state LTS is also finitely-branching, if the
 type of labels is finite.
 
 ## References
@@ -323,60 +323,6 @@ theorem Deterministic.eq_of_mTr {lts : LTS State Label} [lts.Deterministic]
 def imageMultistep (s : State) (μs : List Label) : Set State :=
   { s' : State | lts.MTr s μs s' }
 
-/-- The `μ`-image of a set of states `S` is the union of all `μ`-images of the states in `S`. -/
-@[scoped grind =]
-def setImage (S : Set State) (μ : Label) : Set State :=
-  ⋃ s ∈ S, lts.image s μ
-
-/-- The `μs`-image of a set of states `S`, where `μs` is a list of labels, is the union of all
-`μs`-images of the states in `S`. -/
-@[scoped grind =]
-def setImageMultistep (S : Set State) (μs : List Label) : Set State :=
-  ⋃ s ∈ S, lts.imageMultistep s μs
-
-/-- Characterisation of `setImage` wrt `Tr`. -/
-@[scoped grind =]
-theorem mem_setImage {lts : LTS State Label} :
-  s' ∈ lts.setImage S μ ↔ ∃ s ∈ S, lts.Tr s μ s' := by
-  simp only [setImage, Set.mem_iUnion, exists_prop]
-  grind
-
-theorem tr_setImage {lts : LTS State Label} (hs : s ∈ S) (htr : lts.Tr s μ s') :
-  s' ∈ lts.setImage S μ := by grind
-
-/-- Characterisation of `setImageMultistep` with `MTr`. -/
-@[scoped grind =]
-theorem mem_setImageMultistep {lts : LTS State Label} :
-  s' ∈ lts.setImageMultistep S μs ↔ ∃ s ∈ S, lts.MTr s μs s' := by
-  simp only [setImageMultistep, Set.mem_iUnion, exists_prop]
-  grind
-
-@[scoped grind <=]
-theorem mTr_setImage {lts : LTS State Label} (hs : s ∈ S) (htr : lts.MTr s μs s') :
-  s' ∈ lts.setImageMultistep S μs := by grind
-
-/-- The image of the empty set is always the empty set. -/
-@[scoped grind =]
-theorem setImage_empty (lts : LTS State Label) : lts.setImage ∅ μ = ∅ := by grind
-
-@[scoped grind =]
-lemma setImageMultistep_setImage_head (lts : LTS State Label) :
-  lts.setImageMultistep S (μ :: μs) = lts.setImageMultistep (lts.setImage S μ ) μs := by grind
-
-/-- Characterisation of `setImageMultistep` as `List.foldl` on `setImage`. -/
-@[scoped grind _=_]
-theorem setImageMultistep_foldl_setImage (lts : LTS State Label) :
-  lts.setImageMultistep = List.foldl lts.setImage := by
-  ext S μs s'
-  induction μs generalizing S <;> grind
-
-/-- Characterisation of membership in `List.foldl lts.setImage` with `MTr`. -/
-@[scoped grind =]
-theorem mem_foldl_setImage (lts : LTS State Label) :
-  s' ∈ List.foldl lts.setImage S μs ↔ ∃ s ∈ S, lts.MTr s μs s' := by
-  rw [← setImageMultistep_foldl_setImage]
-  exact mem_setImageMultistep
-
 /-- An lts is image-finite if all images of its states are finite. -/
 abbrev ImageFinite := ∀ s μ, Finite (lts.image s μ)
 
@@ -422,6 +368,25 @@ def HasOutLabel (s : State) (μ : Label) : Prop :=
 
 /-- The set of outgoing labels of a state. -/
 def outgoingLabels (s : State) := { μ | lts.HasOutLabel s μ }
+
+/-- An LTS is total iff every state has a `μ`-derivative for every label `μ`. -/
+class Total (lts : LTS State Label) where
+  /-- The condition of being total. -/
+  total s μ : ∃ s', lts.Tr s μ s'
+
+/-- An LTS is functional iff it is deterministic and total, that is, its transitions are the graph
+of a function. -/
+class abbrev Functional (lts : LTS State Label) : Prop := lts.Deterministic, lts.Total
+
+/-- An LTS is functional iff every state has exactly one `μ`-derivative for every label `μ`. -/
+theorem functional_iff {lts : LTS State Label} :
+    lts.Functional ↔ ∀ s μ, ∃! s', lts.Tr s μ s' := by
+  refine ⟨fun _ s μ => ?_, fun h => ?_⟩
+  · obtain ⟨s', htr⟩ := Total.total (lts := lts) s μ
+    exact ⟨s', htr, fun _ htr' => Deterministic.eq_of_tr htr' htr⟩
+  · have : lts.Deterministic := ⟨fun s μ _ _ h₁ h₂ => (h s μ).unique h₁ h₂⟩
+    have : lts.Total := ⟨fun s μ => (h s μ).exists⟩
+    infer_instance
 
 /-- An LTS is finitely branching if it is image-finite and all states have finite sets of
 outgoing labels. -/

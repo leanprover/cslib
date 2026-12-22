@@ -7,16 +7,19 @@ Authors: Fabrizio Montesi, Thomas Waring, Chris Henson
 module
 
 public import Cslib.Init
-public import Mathlib.Data.Set.CoeSort
-public import Mathlib.Logic.Relation
+public import Mathlib.Tactic.Linter.Style
 
 /-! # Relations: Definitions
+
+Additional properties and constructions relating to unbundled relations, extending
+`Mathlib.Logic.Relation`. Many of these definitions have more general equivalents for relation
+algebras --- see `Cslib.Foundations.RelationAlgebra.SpecialElements`.
 
 ## References
 
 * [*Term Rewriting and All That*][Baader1998]
 * [*Simple Laws about Nonprominent Properties of Binary Relations*][Burghardt2018]
-
+* [*Applied Combinatorics*][KellerTrotter2017]
 -/
 
 @[expose] public section
@@ -136,6 +139,28 @@ class LeftEuclidean (r : α → α → Prop) where
 /-- A relation `r` is serial if every element is `Reducible`, i.e. `Relator.LeftTotal`. -/
 class Serial (r : α → α → Prop) where
   serial : Relator.LeftTotal r
+
+/-! ### Relations and sets in the underlying types -/
+
+/-- The set of successors of an element `a` in a relation `r`. -/
+abbrev successors (r : α → β → Prop) (a : α) : Set β := {b | r a b}
+
+/-- The set of predecessors of an element `b` in a relation `r`. -/
+abbrev predecessors (r : α → β → Prop) (b : β) : Set α := {a | r a b}
+
+/-- The restriction of a relation `r` to a set `s`. -/
+def restrict (r : α → α → Prop) (s : Set α) : α → α → Prop :=
+  fun a b ↦ a ∈ s ∧ b ∈ s ∧ r a b
+
+/-! ### Interval order -/
+
+/-- Fishburn's theorem (see sections 6.6 and 6.7 of [KellerTrotter2017]) shows that
+the definition below is a sufficient and necessary condition for a relation `r` to have
+a representation by closed intervals on the real line such that `r i1 i2` iff the right
+endpoint of `i1` is less than the left endpoint of `i2`. -/
+def IsIntervalOrder (r : α → α → Prop) : Prop :=
+  IsStrictOrder α r ∧
+  ∀ a1 b1 a2 b2, r a1 b1 ∧ r a2 b2 → r a1 b2 ∨ r a2 b1
 
 end Relation
 

@@ -6,8 +6,10 @@ Authors: Christian Reitwiessner, Samuel Schlesinger
 
 module
 
+public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.WordsCfg
-public import Cslib.Computability.Machines.Turing.MultiTape.TapeLemmas
+
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Machines as transformers of tape words
@@ -119,7 +121,7 @@ theorem transformsTapes_iff_nil_output {tm : MultiTapeTM k Symbol State}
     obtain ⟨ws', emitted, hQ, p, hhead, hlast, htime, hspace⟩ := h input ws hP
     -- the run with output `out` is the run without it, mapped by prepending `out`
     exact ⟨ws', emitted, hQ, p.map (tm.prependOutputHom out), by simp [hhead], by simp [hlast],
-      htime, (RunPath.space_map_eq _ _ fun _ _ => rfl).trans_le hspace⟩
+      htime, hspace⟩
 
 section Nop
 
