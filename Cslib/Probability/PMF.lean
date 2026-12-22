@@ -31,7 +31,9 @@ Original sampler copyright (c) 2024 Josha Dekker. All rights reserved.
 
 - `Cslib.Probability.PMF.tsum_toReal`: real-valued masses sum to one
 - `Cslib.Probability.PMF.bind_apply_toReal_tsum`: the law of total probability for a kernel
-
+- `Cslib.Probability.PMF.monad_pure_eq_pure`, `monad_bind_eq_bind`: monad notation unfolds to
+  `PMF.pure` and `PMF.bind`, so `simp` reaches Mathlib's lemmas from programs written in `do`
+  notation
 - `Cslib.Probability.PMF.bind_pair_apply`: the "pairing" bind at `(a, b)` equals `p a * f a b`
 - `Cslib.Probability.PMF.bind_pair_tsum_fst`: marginalizing over the first component
 - `Cslib.Probability.PMF.uniformOfFintype_map_equiv`:
@@ -50,6 +52,19 @@ open ENNReal
 
 universe u v
 variable {α : Type u} {β : Type v}
+
+/-! ### Monad notation
+
+Programs are written with `pure`, `>>=`, and `<$>`, while Mathlib states its lemmas for
+`PMF.pure`, `PMF.bind`, and `PMF.map`. Use `open scoped Cslib.Probability.PMF` to
+let `simp` rewrite the notation into those forms and simplify `PMF.pure_map`. -/
+
+@[scoped simp] theorem monad_pure_eq_pure (a : α) : (pure a : PMF α) = PMF.pure a := rfl
+
+@[scoped simp] theorem monad_bind_eq_bind {β : Type u} (p : PMF α) (f : α → PMF β) :
+    p >>= f = p.bind f := rfl
+
+attribute [scoped simp] _root_.PMF.monad_map_eq_map _root_.PMF.pure_map
 
 /-- Uniform probability mass function on a nonempty finite set. -/
 noncomputable def uniformOfFinset (s : Finset α) (hs : s.Nonempty) : PMF α := by
