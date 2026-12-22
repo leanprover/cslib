@@ -17,6 +17,7 @@ import CslibTests.DiffieHellman
 import CslibTests.Encoding
 import CslibTests.FreeMonad
 import CslibTests.GrindLint
+import CslibTests.Guessing
 import CslibTests.HML
 import CslibTests.HasFresh
 import CslibTests.HasSubstitution

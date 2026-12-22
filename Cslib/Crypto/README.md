@@ -26,6 +26,12 @@ real-valued bounds at natural security parameters, with zero, addition, multipli
 finite sums, eventual comparison, and polynomial-loss bounds. Changing finitely many values
 preserves negligibility.
 
+[`Experiment`](Experiment.lean) records the Boolean output distribution for a fixed adversary and
+security parameter. Its success probability is the chance of returning true. The adversary's advantage
+is the absolute difference of these probabilities in two experiments. The
+[guessing example](../../CslibTests/Guessing.lean) proves that every independent guess of a
+uniform `n`-bit string succeeds with probability `2⁻ⁿ`, which is negligible.
+
 ## Pseudorandom generators
 
 [`Primitives/PRG`](Primitives/PRG) formalizes Boneh and Shoup's Attack Game 3.1 using
