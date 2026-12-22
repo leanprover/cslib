@@ -38,6 +38,7 @@ import CslibTests.PFunctor
 import CslibTests.PFunctorFree
 import CslibTests.PRG
 import CslibTests.PetriNetEOS
+import CslibTests.PetriNetEOSEquivalence
 import CslibTests.Query
 import CslibTests.QueryComplexity
 import CslibTests.Reduction

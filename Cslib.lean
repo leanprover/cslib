@@ -314,6 +314,7 @@ public import Cslib.Languages.Mech.Common.Expr.Notation
 public import Cslib.Languages.Mech.Common.GlobalStore
 public import Cslib.Languages.Mech.Common.LocalStore
 public import Cslib.Languages.PetriNet.EOS.Basic
+public import Cslib.Languages.PetriNet.EOS.Equivalence
 public import Cslib.Languages.PetriNet.EOS.Semantics
 public import Cslib.Languages.StatefulProcesses.Basic
 public import Cslib.Languages.StatefulProcesses.Network
