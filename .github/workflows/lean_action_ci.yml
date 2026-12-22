@@ -17,12 +17,12 @@ jobs:
           # Also fetch the parents of the PR merge commit, to diff against the base branch.
           fetch-depth: 2
       - name: Install cvc5 (Boole-sandbox only)
-        # The Boole examples check their verification conditions with cvc5. 1.3.2 is the version
-        # that lean-cvc5 pins (through StrataBoole and lean-smt).
+        # The Boole examples check their verification conditions with cvc5. The expected outputs
+        # are recorded with the latest cvc5 release; bump the version here when updating them.
         if: github.base_ref == 'Boole-sandbox' || github.ref_name == 'Boole-sandbox'
         run: |
           curl -fsSL -o "$RUNNER_TEMP/cvc5.zip" \
-            https://github.com/cvc5/cvc5/releases/download/cvc5-1.3.2/cvc5-Linux-x86_64-static.zip
+            https://github.com/cvc5/cvc5/releases/download/cvc5-1.5.0/cvc5-Linux-x86_64-static.zip
           unzip -q "$RUNNER_TEMP/cvc5.zip" -d "$RUNNER_TEMP/cvc5"
           dirname "$(find "$RUNNER_TEMP/cvc5" -type f -name cvc5 -path '*/bin/*' | head -1)" >> "$GITHUB_PATH"
       - uses: leanprover/lean-action@v1

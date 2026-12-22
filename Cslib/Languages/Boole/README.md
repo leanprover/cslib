@@ -27,10 +27,12 @@ In addition:
   bindings at runtime. This requires passing `--load-dynlib` to Lean (see below).
 - After `lake build`, you likely already have a suitable `cvc5` binary under
   `.lake/packages/cvc5`; `scripts/boole-smt.sh` can help run Lean with the right setup.
-- The expected outputs recorded in the examples (`#guard_msgs`) were produced with **cvc5 1.3.2**,
-  the version pinned by `lean-cvc5` (through StrataBoole and lean-smt) and installed by CI. Other
-  versions may give different results: e.g. with cvc5 1.4.2 an obligation in
-  `choose_operator.lean` that 1.3.2 reports as `unknown` is reported as `fail`.
+- The expected outputs recorded in the examples (`#guard_msgs`) are produced with the **latest cvc5
+  release** (currently 1.5.0), which is the version CI installs. Older versions may give different
+  results: e.g. cvc5 1.3.2 reports an obligation in `choose_operator.lean` as `unknown` instead of
+  `fail`. Note that the binary vendored under `.lake/packages/cvc5` is the one pinned by `lean-cvc5`
+  (through StrataBoole and lean-smt), currently 1.3.2, so install a recent `cvc5` and put it on your
+  `PATH`; `scripts/boole-smt.sh` uses the vendored binary only when there is no `cvc5` on `PATH`.
 
 ## Build Instructions
 
