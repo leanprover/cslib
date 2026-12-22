@@ -77,12 +77,12 @@ theorem out_some_in_some {ocq : Option (State × Nat)} {μs : List Label} :
       grind
 
 /-- For an invalid configuration, no run can recover into a valid configuration. -/
-@[scoped grind =]
+@[simp]
 theorem in_none_out_none {μs : List Label} : ocflts.toFLTS.mtr none μs = none := by
   induction μs using List.reverseRecOn with
   | nil => simp only [FLTS.mtr_nil_eq]
   | append_singleton head tail ih =>
-    simp only [FLTS.mtr_concat_eq]
+    simp only [FLTS.mtr_concat_eq, ih]
     grind
 
 /-- Helper definition for definining reaching & effect.
@@ -178,7 +178,7 @@ theorem monotonicity (q q' : State) (c c' : Nat) (μs : List Label) :
         ∀ c, ocflts.toFLTS.mtr (some (q, c)) (head :: tail) =
         ocflts.toFLTS.mtr (ocflts.toFLTS.tr (some (q, c)) head) tail := by intro _ ; rfl
       have validhead : ∃ q1 c1, ocflts.toFLTS.tr (some (q, c)) head = some (q1, c1) := by
-        grind [cons_run_c c, ocflts.out_some_in_some validrun]
+        grind [cons_run_c c, ocflts.out_some_in_some validrun, ocflts.in_none_out_none]
       choose q1 c1 validhead using validhead
       specialize ih q1 c1
       grind
