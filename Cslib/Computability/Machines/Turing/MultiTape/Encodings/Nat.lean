@@ -7,9 +7,8 @@ Authors: Christian Reitwiessner
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant
-public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
-public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.HeadCases
+public import Cslib.Computability.Encoding.Basic
 
 /-!
 # Complexity of basic operations on natural numbers

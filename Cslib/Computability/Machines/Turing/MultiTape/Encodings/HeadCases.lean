@@ -6,9 +6,7 @@ Authors: Christian Reitwiessner
 
 module
 
-public import Cslib.Computability.Encoding.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Combinators.TransduceOutput
-import Mathlib.Tactic.DeriveFintype
 
 /-!
 # Complexity of operations on the first bit of a Boolean word
