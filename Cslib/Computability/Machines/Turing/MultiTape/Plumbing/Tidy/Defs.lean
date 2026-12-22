@@ -6,7 +6,7 @@ Authors: Christian Reitwiessner
 
 module
 
-public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithin
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithinCells
 
 /-!
 # Tidy computations
@@ -16,9 +16,10 @@ to their initial position.
 This means tidy computations can easily be iterated and when applied to a subset of work tapes,
 a combinator can run a tidy machine as a subroutine and rely on nothing but the word it emits.
 
-A tidy computation is a `Turing.MultiTapeTM.TransformsWithinCells` from the initial tapes to the
-same tapes with the output, within cells that respect the space bound. The three notions below add
-tidiness to `Turing.MultiTapeTM.ComputesInTimeAndSpace`,
+A tidy computation is defined with `Turing.MultiTapeTM.TransformsWithinCells`: the machine
+transforms its initial tapes into the same tapes with `output` on the output tape, within cells
+whose total number is at most the space bound. The three notions below add tidiness to
+`Turing.MultiTapeTM.ComputesInTimeAndSpace`,
 `Turing.MultiTapeTM.ComputesFunInTimeAndSpace` and `Turing.MultiTapeTM.ComputableInTimeAndSpace`.
 
 ## Main definitions

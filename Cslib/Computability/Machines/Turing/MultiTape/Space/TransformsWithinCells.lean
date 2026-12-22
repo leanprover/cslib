@@ -11,21 +11,27 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 /-!
 # Transforming tapes within given cells
 
-`MultiTapeTM.TransformsWithinCells tm d d' t S` is the run of a whole machine: from its initial
-state on the tapes `d` to a halted configuration on the tapes `d'`, with the head of each work tape
-`i` within the cells `S i`, where `Tapes` is a configuration without its state. The space of a run
-is counted once, from `S`. The combinators come with a rule for it, such as
-`TransformsWithinCells.seq` and `TransformsWithinCells.extendTapes`.
+A complete run of a machine starts in the initial state and ends in a halted configuration, so
+its two ends are described by their tapes alone (`Tapes`, a configuration without its state). This
+file defines `MultiTapeTM.TransformsWithinCells tm d d' t S`: started on the tapes `d`, the machine
+`tm` halts on the tapes `d'` after at most `t` steps, and the head of each work tape `i` stays
+within the cells `S i`.
+
+The bound on the heads is a set of cells for each work tape. The number of cells only appears in
+`computesInTimeAndSpace_iff_transformsWithinCells`, so the runs of combined machines compose
+without arithmetic on space bounds, as in `TransformsWithinCells.seq` and
+`TransformsWithinCells.extendTapes`.
 
 ## Main definitions
 
-* `Turing.MultiTapeTM.TransformsWithinCells`: a run from the initial state to a halted
-  configuration.
+* `Turing.MultiTapeTM.TransformsWithinCells`: a run from the initial state on given tapes to a
+  halted configuration on given tapes, with the work heads within given cells.
 
-## Main results
+## Main statements
 
-* `Turing.MultiTapeTM.computesInTimeAndSpace_iff_transformsWithinCells`: computing in time `t` and
-  space `s` is transforming the initial tapes in `t` steps within at most `s` cells.
+* `Turing.MultiTapeTM.computesInTimeAndSpace_iff_transformsWithinCells`: a machine computes in time
+  `t` and space `s` if and only if it transforms its initial tapes in at most `t` steps within at
+  most `s` cells.
 -/
 
 @[expose] public section
@@ -38,8 +44,9 @@ namespace MultiTapeTM
 
 variable {tm : MultiTapeTM k Symbol State} {t t' : ℕ} {S : Fin k → Finset ℤ}
 
-/-- `tm` transforms the tapes `d` into the tapes `d'`: it runs from its initial state on `d` to a
-halted configuration on `d'` in at most `t` steps, with its heads within `S`. -/
+/-- `tm.TransformsWithinCells d d' t S` means that `tm`, started in its initial state on the tapes
+`d`, halts on the tapes `d'` after at most `t` steps, with the head of each work tape `i` staying
+within `S i`. -/
 def TransformsWithinCells (tm : MultiTapeTM k Symbol State) (d d' : Tapes k Symbol input) (t : ℕ)
     (S : Fin k → Finset ℤ) : Prop :=
   tm.RunsWithinCells (d.cfg (some tm.q₀)) (d'.cfg none) t S
@@ -48,12 +55,13 @@ namespace TransformsWithinCells
 
 variable {d d' : Tapes k Symbol input}
 
-/-- The time bound and the cells of a transformation can be increased. -/
+/-- The time bound and the cells can both be enlarged. -/
 lemma mono {S' : Fin k → Finset ℤ} (h : tm.TransformsWithinCells d d' t S) (ht : t ≤ t')
     (hS : S ≤ S') : tm.TransformsWithinCells d d' t' S' :=
   SetRel.ReachesWithin.mono h ht fun _ hc i => hS i (hc i)
 
-/-- A machine never reads its output, so a transformation can start with a word already on it. -/
+/-- A machine never reads its output tape, so a transformation still holds with a word `pre`
+prepended to the output at both ends. -/
 lemma prependOutput (h : tm.TransformsWithinCells d d' t S) (pre : List Symbol) :
     tm.TransformsWithinCells { d with output := pre ++ d.output }
       { d' with output := pre ++ d'.output } t S :=
@@ -61,8 +69,9 @@ lemma prependOutput (h : tm.TransformsWithinCells d d' t S) (pre : List Symbol) 
 
 end TransformsWithinCells
 
-/-- A machine computes `output` from `input` in time `t` and space `s` exactly when it transforms
-its initial tapes into tapes with that output in at most `t` steps, within at most `s` cells. -/
+/-- A machine computes `output` from `input` in time `t` and space `s` if and only if it transforms
+its initial tapes into tapes with that output in at most `t` steps, with its heads within cells
+whose total number is at most `s`. -/
 theorem computesInTimeAndSpace_iff_transformsWithinCells {output : List Symbol} {t s : ℕ} :
     tm.ComputesInTimeAndSpace input output t s ↔
       ∃ d' S, tm.TransformsWithinCells (.init k input) d' t S ∧ d'.output = output ∧

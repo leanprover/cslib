@@ -7,7 +7,7 @@ Authors: Christian Reitwiessner, Aviv Bar Natan
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.WordsCfg
-public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithin
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithinCells
 
 /-!
 # A machine that moves to the end of a word
@@ -44,10 +44,9 @@ public def forwardWork (Symbol : Type*) : MultiTapeTM 1 Symbol Unit :=
     | some _ => ⟨0, fun _ => (none, 1), none, some ()⟩
     | none => ⟨0, fun _ => (none, 0), none, none⟩
 
-/-- **The run of the machine that moves to the end of the word.** Started on a tape holding a
-word `w` with the head at a cell `p ≤ w.length`, the machine halts after `w.length - p + 1` steps
-with the head on the frontier `w.length` and nothing else changed. Its head stays within the cells
-`p, …, w.length`. -/
+/-- Started on a tape holding a word `w` with the head at a cell `p ≤ w.length`, `forwardWork`
+halts after `w.length - p + 1` steps with the head at cell `w.length`, just past the word, and
+changes nothing else. The head stays within the cells `p, …, w.length`. -/
 public theorem transformsWithinCells_forwardWork (inpos : Fin (input.length + 2)) (w : List Symbol)
     (out : List Symbol) {p : ℕ} (hp : p ≤ w.length) :
     (forwardWork Symbol).TransformsWithinCells ⟨inpos, fun _ => tapeOfList w, fun _ => p, out⟩

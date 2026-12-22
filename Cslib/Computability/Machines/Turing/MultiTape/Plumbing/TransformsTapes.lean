@@ -7,7 +7,7 @@ Authors: Christian Reitwiessner, Samuel Schlesinger, Aviv Bar Natan
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.WordsCfg
-public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithin
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithinCells
 
 /-!
 # Machines as transformers of tape words
@@ -24,7 +24,6 @@ transforms them (`Turing.MultiTapeTM.TransformsWithinCells`) into the *normal fo
 `Tapes.words input ws' (out ++ emitted)` (every head reset to its initial position, tapes blank
 outside their words, the word `emitted` appended to the output it was handed), with the new words
 related to the old ones by `Q`, in at most `t` steps and with its heads within the cells `S`.
-Specifications compose by the rules for transformations.
 Requiring this normal form is what lets specifications compose by rewriting: the halting
 configuration of one machine is already a valid start for the next, so which words survived a step
 is read off the equation, not re-established cell by cell.

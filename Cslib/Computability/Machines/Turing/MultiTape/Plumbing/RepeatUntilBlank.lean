@@ -55,10 +55,9 @@ lemma step_check (ws : Fin k → List Symbol) (out : List Symbol) :
     simp [repeatUntilBlank, combine, adaptedTr, blankTest, Cfg.workTapeSymbols, tapeOfList_zero,
       Tapes.words, Tapes.cfg, Action.apply, SignType.cast, h]
 
-/-- One round of the loop. If `tm` transforms words satisfying `P` within `t` steps and the cells
-`S`, then from `tm`'s initial state on such words `w` the loop runs in at most `t + 1` steps within
-`S` to the words `w'` that `tm` leaves: the running steps of `tm`, and then reading tape `i`,
-which halts the loop if `w' i` is empty and otherwise starts the next round. -/
+/-- One round of the loop. Started in the initial state of `tm` on words `w` satisfying `P`, the
+loop reaches the words `w'` that `tm` leaves in at most `t + 1` steps within `S`. The extra step
+reads tape `i`: it halts the loop if `w' i` is empty and starts the next round otherwise. -/
 lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Prop}
     {Q : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
       List Symbol → Prop} {t : ℕ} {S : Fin k → Finset ℤ}
@@ -81,8 +80,8 @@ so far. If each round `n < rounds` takes `P n` to `P (n + 1)` and leaves tape `i
 the round after that takes `P rounds` to `R` and empties tape `i`, then `repeatUntilBlank i tm`
 takes `P 0` to `R`.
 
-Each of the `rounds + 1` rounds takes at most `t + 1` steps, and the heads stay within the cells
-of a round. -/
+Each of the `rounds + 1` rounds takes at most `t + 1` steps. Every round keeps the heads within
+`S`, so the whole loop does. -/
 public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k Symbol State}
     {P : ℕ → (input : List Symbol) → (Fin k → List Symbol) → List Symbol → Prop}
     {R : (input : List Symbol) → (Fin k → List Symbol) → List Symbol → Prop} {rounds t : ℕ}
