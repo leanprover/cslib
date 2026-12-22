@@ -7,7 +7,7 @@ Authors: Christian Reitwiessner, Aviv Bar Natan
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.TransformsTapes
-public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithin
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithinCells
 public import Mathlib.Data.Fintype.Inv
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -38,8 +38,9 @@ maps to a run path of the larger machine.
 ## Main results
 
 * `Turing.MultiTapeTM.space_map_embedHom_le`: the space bound for a mapped path.
-* `Turing.MultiTapeTM.TransformsWithinCells.extendTapes`: a transformation of some of the tapes, run
-  inside the machine with extended tapes.
+* `Turing.MultiTapeTM.TransformsWithinCells.extendTapes`: a transformation by `tm` of the tapes
+  selected by `e` gives a transformation by `tm.extendTapes e` that leaves the other tapes
+  unchanged.
 * `Turing.MultiTapeTM.oneTapeCfg`: the one-tape view of a configuration.
 * `Turing.MultiTapeTM.runFrom_tapeEmb`: the run of a one-tape machine placed on work tape `i`.
 * `Turing.MultiTapeTM.TransformsTapes.tapeEmb`: a one-tape specification, read on tape `i`.
@@ -49,7 +50,7 @@ namespace Turing
 
 variable {k k' : ℕ} {Symbol State : Type*} {input : List Symbol}
 
-/-- The tapes selected by `e`. -/
+/-- The work tapes of `d` at the indices `e j`, with the same input head and output. -/
 @[expose, simps -fullyApplied]
 public def Tapes.restrict (e : Fin k ↪ Fin k') (d : Tapes k' Symbol input) :
     Tapes k Symbol input :=
@@ -173,8 +174,8 @@ agrees with the adapter defining `extendTapes`. -/
       refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> simp only [Action.apply, embed] <;>
         cases partialInv e l <;> simp
 
-/-- The tapes of `D` selected by `e`, embedded into tapes and heads that are those of `D` elsewhere,
-are `D`. -/
+/-- Restricting `D` along `e` and embedding the result back gives `D`, provided that the tapes and
+heads used outside the range of `e` are those of `D`. -/
 public lemma embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
     (q : Option State) {tapes : Fin k' → ℤ → Option Symbol} {heads : Fin k' → ℤ}
     (h : ∀ l ∉ Set.range e, D.workTapes l = tapes l ∧ D.workTapePos l = heads l) :
@@ -182,9 +183,9 @@ public lemma embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
   refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> by_cases hl : l ∈ Set.range e <;>
     first | simp [hl, h l hl] | (obtain ⟨j, rfl⟩ := hl; simp)
 
-/-- **A machine on some of the tapes.** If `tm` transforms the tapes of `D` selected by `e` into
-those of `D'`, and `D'` is `D` on the other tapes, then `tm.extendTapes e` transforms `D` into
-`D'`. -/
+/-- If `tm` transforms the restriction of `D` along `e` into the restriction of `D'`, and `D'`
+agrees with `D` on the tapes outside the range of `e`, then `tm.extendTapes e` transforms `D` into
+`D'`. The heads of the other tapes do not move, so `T` only has to contain their positions. -/
 public theorem TransformsWithinCells.extendTapes {tm : MultiTapeTM k Symbol State}
     (e : Fin k ↪ Fin k') {D D' : Tapes k' Symbol input} {t : ℕ} {T : Fin k' → Finset ℤ}
     (h : tm.TransformsWithinCells (D.restrict e) (D'.restrict e) t fun j => T (e j))

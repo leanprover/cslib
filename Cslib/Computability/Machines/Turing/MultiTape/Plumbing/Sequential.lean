@@ -7,7 +7,7 @@ Authors: Christian Reitwiessner, Samuel Schlesinger, Aviv Bar Natan
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.TransformsTapes
-public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithin
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithinCells
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
@@ -27,8 +27,8 @@ second.
 ## Main results
 
 * `Turing.MultiTapeTM.seq`: the composed machine.
-* `Turing.MultiTapeTM.TransformsWithinCells.seq`: transformations of tapes compose, the times
-  adding.
+* `Turing.MultiTapeTM.TransformsWithinCells.seq`: transformations of tapes compose, and their
+  times add up.
 * `Turing.MultiTapeTM.exists_runPath_seq`: run paths compose, and the composed path visits only
   cells that the two paths visit.
 * `Turing.MultiTapeTM.transformsTapes_seq`: transformations compose, bounds adding.
@@ -51,10 +51,9 @@ noncomputable abbrev seq (tm₀ : MultiTapeTM k Symbol State₀) (tm₁ : MultiT
 
 variable {tm₀ : MultiTapeTM k Symbol State₀} {tm₁ : MultiTapeTM k Symbol State₁}
 
-/-- **Sequential composition of transformations.** If `tm₀` transforms `d` into `d'` and `tm₁`
-transforms `d'` into `d''`, then `seq` transforms `d` into `d''`: it takes the running steps of
-`tm₀`, whose halted configuration becomes the start of `tm₁`, then the steps of `tm₁`. The times
-add. -/
+/-- If `tm₀` transforms `d` into `d'` and `tm₁` transforms `d'` into `d''`, both within the cells
+`S`, then `tm₀.seq tm₁` transforms `d` into `d''` within `S`, in at most the sum of the two
+times. -/
 theorem TransformsWithinCells.seq {d d' d'' : Tapes k Symbol input} {t₀ t₁ : ℕ}
     {S : Fin k → Finset ℤ} (h₀ : tm₀.TransformsWithinCells d d' t₀ S)
     (h₁ : tm₁.TransformsWithinCells d' d'' t₁ S) :

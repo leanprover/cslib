@@ -7,7 +7,7 @@ Authors: Christian Reitwiessner
 module
 
 public import Cslib.Computability.Automata.DA.Transducer
-public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithin
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithinCells
 import Mathlib.Data.Set.Finite.List
 
 /-!

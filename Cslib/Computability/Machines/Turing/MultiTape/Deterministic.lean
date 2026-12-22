@@ -168,8 +168,8 @@ lemma follows_combine_right : (combine tm₀ tm₁ next₀ next₁ q₀).Follows
   fun _ _ _ h => tr_iff.mp h ▸ rfl
 
 /-- If `next₀` keeps the live states of `tm₀` in `tm₀`, the combined machine mirrors the running
-steps of `tm₀`, its states relabeled along `next₀`. The step of a halted configuration to itself is
-mapped to a point. -/
+steps of `tm₀`, its states relabeled along `next₀`. The target is `SetRel.id ∪ stepRel` because a
+halted configuration of `tm₀` may become a running configuration of the combined machine. -/
 @[simps! apply]
 noncomputable def combineLeftHom {input : List Symbol} (h : ∀ q, next₀ (some q) = some (.inl q)) :
     (tm₀.stepRel input).Hom (SetRel.id ∪ (combine tm₀ tm₁ next₀ next₁ q₀).stepRel input) :=
@@ -208,7 +208,7 @@ lemma step_iff {c c' : Cfg k Symbol State input} : tm.Step c c' ↔ tm.step c = 
   unfold step
   exact (ExistsUnique.choose_eq_iff _).symm
 
-/-- The step relation relates `c` to `c'` exactly when `step c = c'`. -/
+/-- `c` steps to `c'` in the step relation if and only if `tm.step c = c'`. -/
 lemma mem_stepRel_iff {c c' : Cfg k Symbol State input} :
     (c, c') ∈ tm.stepRel input ↔ tm.step c = c' :=
   step_iff
