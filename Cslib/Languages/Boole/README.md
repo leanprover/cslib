@@ -3,8 +3,9 @@
 **Boole** is an intermediate language for program verification in Lean. It extends the Strata/Core
 intermediate language and serves as a research playground for experimenting with new verification
 features. Boole is developed in [strata-org/Strata-Boole](https://github.com/strata-org/Strata-Boole).
-This directory contains example algorithms expressed in Boole and verified using different
-pipelines.
+The example algorithms, expressed in Boole and verified using different pipelines, are in the
+[`BooleExamples`](../../../BooleExamples) directory at the root of this branch (Lean library
+`BooleExamples`). They are kept outside `Cslib/` because they are not part of the CSLib library.
 
 ## Prerequisites
 
@@ -26,6 +27,12 @@ In addition:
   bindings at runtime. This requires passing `--load-dynlib` to Lean (see below).
 - After `lake build`, you likely already have a suitable `cvc5` binary under
   `.lake/packages/cvc5`; `scripts/boole-smt.sh` can help run Lean with the right setup.
+- The expected outputs recorded in the examples (`#guard_msgs`) are produced with the **latest cvc5
+  release** (currently 1.5.0), which is the version CI installs. Older versions may give different
+  results: e.g. cvc5 1.3.2 reports an obligation in `choose_operator.lean` as `unknown` instead of
+  `fail`. Note that the binary vendored under `.lake/packages/cvc5` is the one pinned by `lean-cvc5`
+  (through StrataBoole and lean-smt), currently 1.3.2, so install a recent `cvc5` and put it on your
+  `PATH`; `scripts/boole-smt.sh` uses the vendored binary only when there is no `cvc5` on `PATH`.
 
 ## Build Instructions
 
@@ -44,7 +51,7 @@ lake exe cache get && lake build
 Some files will fail to build if you don't have `cvc5` installed on your machine. However, you can
 resolve those failures by commenting out commands of the form `#eval Strata.Boole.verify <program>`.
 
-After a successful build, you should be able to open any file in this directory and have Lean
+After a successful build, you should be able to open any file in `BooleExamples` and have Lean
 automatically elaborate the code and attempt to verify the stated properties (some may fail if
 features are still under development).
 
@@ -135,7 +142,7 @@ If you are using the cvc5 binary vendored via Lake (under `.lake/packages/cvc5`)
 to run a Boole file with the right environment is:
 
 ```bash
-./scripts/boole-smt.sh Cslib/Languages/Boole/examples/MaxExample.lean
+./scripts/boole-smt.sh BooleExamples/MaxExample.lean
 ```
 
 (Manual setup is also possible; the exact `cvc5` binary path is platform-dependent.)
@@ -209,7 +216,7 @@ bindings. For convenience, `scripts/boole-smt.sh` attempts to set up `PATH` and 
 automatically:
 
 ```bash
-./scripts/boole-smt.sh Cslib/Languages/Boole/examples/MaxExample.lean
+./scripts/boole-smt.sh BooleExamples/MaxExample.lean
 ```
 
 VS Code note: the `--load-dynlib` requirement is not VS Code-specific; it applies to any way of
@@ -217,4 +224,4 @@ running Lean that loads and executes `Smt` code. If you want this to work in the
 your Lean server to start with that extra argument (and ensure `cvc5` is on `PATH`, e.g. by starting
 VS Code from a shell where it is set).
 
-The full example is available in [`MaxExample.lean`](examples/MaxExample.lean).
+The full example is available in [`MaxExample.lean`](../../../BooleExamples/MaxExample.lean).

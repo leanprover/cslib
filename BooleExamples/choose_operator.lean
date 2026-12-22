@@ -140,6 +140,6 @@ spec {
 /-- info:
 Obligation: test_no_precond_ensures_0_3419
 Property: assert
-Result: ❓ unknown-/
+Result: ❌ fail-/
 #guard_msgs in
 #eval Strata.Boole.verify "cvc5" chooseFnNoPrecondSeed (options := .quiet)
