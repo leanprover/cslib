@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Christian Reitwiessner
 -/
 
-import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id
 import Cslib.Computability.Machines.Turing.MultiTape.Encodings.List
 import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Nat
 import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Prod

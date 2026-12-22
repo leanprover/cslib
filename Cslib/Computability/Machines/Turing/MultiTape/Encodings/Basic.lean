@@ -7,7 +7,7 @@ Authors: Christian Reitwiessner
 module
 
 public import Cslib.Computability.Encoding.Basic
-public import Cslib.Computability.Machines.Turing.MultiTape.Transducer
+public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 
 /-!
 # Machines on encoded values
