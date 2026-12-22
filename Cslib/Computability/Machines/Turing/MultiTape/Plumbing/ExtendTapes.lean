@@ -50,7 +50,8 @@ namespace Turing
 
 variable {k k' : ℕ} {Symbol State : Type*} {input : List Symbol}
 
-/-- The work tapes of `d` at the indices `e j`, with the same input head and output. -/
+/-- The restriction of the tapes `d` along an embedding `e` of tape indices: work tape `j` of the
+result is work tape `e j` of `d`. The input head and the output are unchanged. -/
 @[expose, simps -fullyApplied]
 public def Tapes.restrict (e : Fin k ↪ Fin k') (d : Tapes k' Symbol input) :
     Tapes k Symbol input :=
@@ -174,8 +175,8 @@ agrees with the adapter defining `extendTapes`. -/
       refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> simp only [Action.apply, embed] <;>
         cases partialInv e l <;> simp
 
-/-- Restricting `D` along `e` and embedding the result back gives `D`, provided that the tapes and
-heads used outside the range of `e` are those of `D`. -/
+/-- Restricting tapes along an embedding of tape indices and embedding the result back gives the
+original tapes, provided that the remaining tapes and heads are taken from the original. -/
 public lemma embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
     (q : Option State) {tapes : Fin k' → ℤ → Option Symbol} {heads : Fin k' → ℤ}
     (h : ∀ l ∉ Set.range e, D.workTapes l = tapes l ∧ D.workTapePos l = heads l) :
@@ -183,19 +184,19 @@ public lemma embed_restrict (e : Fin k ↪ Fin k') (D : Tapes k' Symbol input)
   refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> by_cases hl : l ∈ Set.range e <;>
     first | simp [hl, h l hl] | (obtain ⟨j, rfl⟩ := hl; simp)
 
-/-- If `tm` transforms the restriction of `D` along `e` into the restriction of `D'`, and `D'`
-agrees with `D` on the tapes outside the range of `e`, then `tm.extendTapes e` transforms `D` into
-`D'`. The heads of the other tapes do not move, so `T` only has to contain their positions. -/
+/-- If a machine `tm` transforms the tapes selected by an embedding `e`, then `tm.extendTapes e`
+transforms the whole tapes `D` into `D'`, provided that `D'` agrees with `D` on the other tapes.
+The heads of the other tapes do not move, so `cells` only has to contain their positions. -/
 public theorem TransformsWithinCells.extendTapes {tm : MultiTapeTM k Symbol State}
-    (e : Fin k ↪ Fin k') {D D' : Tapes k' Symbol input} {t : ℕ} {T : Fin k' → Finset ℤ}
-    (h : tm.TransformsWithinCells (D.restrict e) (D'.restrict e) t fun j => T (e j))
+    (e : Fin k ↪ Fin k') {D D' : Tapes k' Symbol input} {t : ℕ} {cells : Fin k' → Finset ℤ}
+    (h : tm.TransformsWithinCells (D.restrict e) (D'.restrict e) t fun j => cells (e j))
     (hD : ∀ l ∉ Set.range e, D'.workTapes l = D.workTapes l ∧ D'.workTapePos l = D.workTapePos l)
-    (hT : ∀ l ∉ Set.range e, D.workTapePos l ∈ T l) :
-    (tm.extendTapes e).TransformsWithinCells D D' t T := by
+    (hcells : ∀ l ∉ Set.range e, D.workTapePos l ∈ cells l) :
+    (tm.extendTapes e).TransformsWithinCells D D' t cells := by
   have h' := h.map (embedHom tm e D.workTapes D.workTapePos)
-    (u := {c | ∀ l, c.workTapePos l ∈ T l}) fun _ hc l =>
+    (u := {c | ∀ l, c.workTapePos l ∈ cells l}) fun _ hc l =>
     (em (l ∈ Set.range e)).elim (fun ⟨j, hj⟩ => hj ▸ by simpa using hc j)
-      fun hl => by simpa [hl] using hT l hl
+      fun hl => by simpa [hl] using hcells l hl
   rwa [embedHom_apply, embedHom_apply, embed_restrict e D' _ hD,
     embed_restrict e D _ fun _ _ => ⟨rfl, rfl⟩] at h'
 
