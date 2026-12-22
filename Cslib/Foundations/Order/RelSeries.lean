@@ -54,7 +54,7 @@ lemma exists_of_id_union (p : RelSeries (SetRel.id ∪ r)) :
     · exact ⟨q, by simp [hh], by simp [hl], by simp; lia⟩
     · exact ⟨q.snoc x (hl ▸ hx), by simp [hh], by simp, by simp; lia⟩
 
-/-- A relation series stays within `s` if all its members lie in `s`. -/
+/-- A relation series stays within a set `s` if all its members lie in `s`. -/
 def StaysWithin (p : RelSeries r) (s : Set α) : Prop :=
   ∀ a ∈ p, a ∈ s
 
@@ -91,8 +91,8 @@ lemma mono (h : r.Reaches a b m) (hn : m ≤ n) : r.Reaches a b n :=
   let ⟨p, hh, hl, hm⟩ := h
   ⟨p, hh, hl, hm.trans hn⟩
 
-/-- Suppose that for every step of `r` from `x` to `y`, either `f x` steps to `f y` in `r'` or
-`f x = f y`. Then `f` preserves reachability, with the same step bound. -/
+/-- Let `f` be a map such that for every step of `r` from `x` to `y`, either `f x` steps to `f y`
+in `r'` or `f x = f y`. Then `f` preserves reachability, with the same step bound. -/
 lemma mapRefl (f : r.Hom (SetRel.id ∪ r')) (h : r.Reaches a b n) : r'.Reaches (f a) (f b) n :=
   let ⟨p, hh, hl, hn⟩ := h
   let ⟨q, hqh, hql, hqn⟩ := (p.map f).exists_of_id_union

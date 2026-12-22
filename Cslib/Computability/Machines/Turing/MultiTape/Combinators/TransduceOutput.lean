@@ -133,7 +133,7 @@ private def cfg (c : Cfg k Symbol State input) :
 
 section Steps
 
-variable {e : Cfg k Symbol (Control State StateT Symbol n) input} {S : Fin k → Finset ℤ}
+variable {e : Cfg k Symbol (Control State StateT Symbol n) input} {cells : Fin k → Finset ℤ}
 
 /-- With a nonempty pending word, the machine emits its first symbol. -/
 private lemma step_of_pending {s : Option State} {qT : StateT} {b : Symbol} {w : List Symbol}
@@ -158,25 +158,26 @@ private lemma step_of_running {q : State} {qT : StateT} {h0 : [].length ≤ n}
 
 /-- Emitting the pending word `w` takes `w.length` steps and changes nothing else. -/
 private lemma runsWithinCells_pending {s : Option State} {qT : StateT} {w : List Symbol}
-    {hw : w.length ≤ n} (he : e.state = nextState s qT w hw) (hS : ∀ i, e.workTapePos i ∈ S i) :
+    {hw : w.length ≤ n} (he : e.state = nextState s qT w hw)
+    (hcells : ∀ i, e.workTapePos i ∈ cells i) :
     (tm.transduceOutput tr n).RunsWithinCells e
-      { e with state := nextState s qT [] (by simp), output := e.output ++ w } w.length S := by
+      { e with state := nextState s qT [] (by simp), output := e.output ++ w } w.length cells := by
   induction w generalizing e with
-  | nil => simpa [← he] using SetRel.ReachesWithin.refl hS
+  | nil => simpa [← he] using SetRel.ReachesWithin.refl hcells
   | cons b w ih =>
     simpa using SetRel.ReachesWithin.head (mem_stepRel_iff.mpr (step_of_pending tr (tm := tm) he))
-      hS (ih rfl hS)
+      hcells (ih rfl hcells)
 
 end Steps
 
-variable {S : Fin k → Finset ℤ}
+variable {cells : Fin k → Finset ℤ}
 
 /-- A step of `tm` is simulated in at most `max 1 m` steps, plus `l` steps if `tm` halts. It also
 takes at most one step plus the number of symbols added to the output. -/
 private lemma exists_runsWithinCells_step {m l : ℕ} (hemit : ∀ q b, (tr.emit q b).length ≤ m)
     (hfinal : ∀ q, (tr.finalOut q).length ≤ l) {c : Cfg k Symbol State input} (hc : ¬c.Halted)
-    (hS : ∀ i, c.workTapePos i ∈ S i) (hS' : ∀ i, (tm.step c).workTapePos i ∈ S i) :
-    ∃ u, (tm.transduceOutput tr (m + l)).RunsWithinCells (cfg tr c) (cfg tr (tm.step c)) u S ∧
+    (hcells : ∀ i, c.workTapePos i ∈ cells i) (hcells' : ∀ i, (tm.step c).workTapePos i ∈ cells i) :
+    ∃ u, (tm.transduceOutput tr (m + l)).RunsWithinCells (cfg tr c) (cfg tr (tm.step c)) u cells ∧
       u ≤ max 1 m + (if (tm.step c).Halted then l else 0) ∧
       u + (cfg (n := m + l) tr c).output.length ≤
         1 + (cfg (n := m + l) tr (tm.step c)).output.length := by
@@ -192,10 +193,10 @@ private lemma exists_runsWithinCells_step {m l : ℕ} (hemit : ∀ q b, (tr.emit
   have hout : (cfg (n := m + l) tr (a.apply c)).output =
       (cfg (n := m + l) tr c).output ++ w := by
     simp [cfg, c, Action.apply, transduced_append, w]
-  rw [show tm.step c = a.apply c from step_of_state rfl] at hS' ⊢
+  rw [show tm.step c = a.apply c from step_of_state rfl] at hcells' ⊢
   refine ⟨w.tail.length + 1, ?_, ?_, ?_⟩
-  · convert SetRel.ReachesWithin.head (mem_stepRel_iff.mpr hs) hS
-      (runsWithinCells_pending tr (tm := tm) rfl hS') using 1
+  · convert SetRel.ReachesWithin.head (mem_stepRel_iff.mpr hs) hcells
+      (runsWithinCells_pending tr (tm := tm) rfl hcells') using 1
     ext <;> simp [cfg, nextState, Action.apply, transduced_append, Cslib.FLTS.mtr_append_eq,
       ← List.take_one, ← List.drop_one, w, c]
   · simp only [List.length_tail, Cfg.Halted, Action.apply_state, ← Option.isNone_iff_eq_none]
@@ -203,13 +204,13 @@ private lemma exists_runsWithinCells_step {m l : ℕ} (hemit : ∀ q b, (tr.emit
   · rw [hout, List.length_append, List.length_tail]
     omega
 
-/-- A run of `tm` with its heads within `S` is simulated with the heads within `S`, paying at most
-`max 1 m` steps per step of `tm` plus `l` final steps. The number of output symbols added also
-bounds the overhead. -/
+/-- A run of `tm` with its heads within `cells` is simulated with the heads within `cells`, paying
+at most `max 1 m` steps per step of `tm` plus `l` final steps. The number of output symbols added
+also bounds the overhead. -/
 private lemma exists_runsWithinCells {m l : ℕ} (hemit : ∀ q b, (tr.emit q b).length ≤ m)
     (hfinal : ∀ q, (tr.finalOut q).length ≤ l) (p : tm.RunPath input)
-    (hp : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ S i) :
-    ∃ u, (tm.transduceOutput tr (m + l)).RunsWithinCells (cfg tr p.head) (cfg tr p.last) u S ∧
+    (hp : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ cells i) :
+    ∃ u, (tm.transduceOutput tr (m + l)).RunsWithinCells (cfg tr p.head) (cfg tr p.last) u cells ∧
       u ≤ max 1 m * p.length + (if p.last.Halted then l else 0) ∧
       u + (cfg (n := m + l) tr p.head).output.length ≤
         p.length + (cfg (n := m + l) tr p.last).output.length := by
@@ -244,13 +245,13 @@ private theorem ComputesInTimeAndSpace.transduceOutput_min
     {out : List Symbol} {t s : ℕ} (h : tm.ComputesInTimeAndSpace input out t s) :
     (tm.transduceOutput tr (m + l)).ComputesInTimeAndSpace input (tr.eval out)
       (min (max 1 m * t + l) (t + (tr.eval out).length)) s := by
-  obtain ⟨d', S, hd, rfl, hs⟩ := computesInTimeAndSpace_iff_transformsWithinCells.mp h
+  obtain ⟨d', cells, hd, rfl, hs⟩ := computesInTimeAndSpace_iff_transformsWithinCells.mp h
   obtain ⟨p, hh, hl, ht, hp⟩ := SetRel.reachesWithin_iff.mp hd
   obtain ⟨u, hrun, hu, hout⟩ := exists_runsWithinCells tr hemit hfinal p hp
   rw [hh, hl] at hrun hout
   rw [hl] at hu
   refine computesInTimeAndSpace_iff_transformsWithinCells.mpr
-    ⟨{ d' with output := tr.eval d'.output }, S, hrun.mono (le_min ?_ ?_) subset_rfl, rfl, hs⟩
+    ⟨{ d' with output := tr.eval d'.output }, cells, hrun.mono (le_min ?_ ?_) subset_rfl, rfl, hs⟩
   · grw [hu, ht]
     simp [Cfg.Halted, Tapes.cfg]
   · grw [← ht]

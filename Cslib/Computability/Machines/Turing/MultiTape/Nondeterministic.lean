@@ -142,11 +142,11 @@ def time (p : ntm.RunPath input) : ℕ := p.length
 
 end RunPath
 
-/-- `ntm.RunsWithinCells c c' t S` means that `ntm` can go from `c` to `c'` in at most `t` steps
-while the head of each work tape `i` stays within `S i`. -/
+/-- `ntm.RunsWithinCells c c' t cells` means that `ntm` can go from `c` to `c'` in at most `t` steps
+while the head of each work tape `i` stays within `cells i`. -/
 abbrev RunsWithinCells (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State input)
-    (t : ℕ) (S : Fin k → Finset ℤ) : Prop :=
-  (ntm.stepRel input).ReachesWithin c c' t {c | ∀ i, c.workTapePos i ∈ S i}
+    (t : ℕ) (cells : Fin k → Finset ℤ) : Prop :=
+  (ntm.stepRel input).ReachesWithin c c' t {c | ∀ i, c.workTapePos i ∈ cells i}
 
 /-- A run path starting at the initial configuration for `input`. -/
 structure ComputationPath (ntm : MultiTapeNTM k Symbol State) (input : List Symbol)

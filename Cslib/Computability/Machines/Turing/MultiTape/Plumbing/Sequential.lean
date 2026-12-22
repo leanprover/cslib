@@ -48,13 +48,13 @@ noncomputable abbrev seq (tm₀ : MultiTapeTM k Symbol State₀) (tm₁ : MultiT
 
 variable {tm₀ : MultiTapeTM k Symbol State₀} {tm₁ : MultiTapeTM k Symbol State₁}
 
-/-- If `tm₀` transforms `d` into `d'` and `tm₁` transforms `d'` into `d''`, both within the cells
-`S`, then `tm₀.seq tm₁` transforms `d` into `d''` within `S`, in at most the sum of the two
-times. -/
+/-- If one machine transforms tapes `d` into `d'` and a second one transforms `d'` into `d''`, both
+within the same cells, then their sequential composition transforms `d` into `d''` within those
+cells, in at most the sum of the two times. -/
 theorem TransformsWithinCells.seq {d d' d'' : Tapes k Symbol input} {t₀ t₁ : ℕ}
-    {S : Fin k → Finset ℤ} (h₀ : tm₀.TransformsWithinCells d d' t₀ S)
-    (h₁ : tm₁.TransformsWithinCells d' d'' t₁ S) :
-    (tm₀.seq tm₁).TransformsWithinCells d d'' (t₀ + t₁) S :=
+    {cells : Fin k → Finset ℤ} (h₀ : tm₀.TransformsWithinCells d d' t₀ cells)
+    (h₁ : tm₁.TransformsWithinCells d' d'' t₁ cells) :
+    (tm₀.seq tm₁).TransformsWithinCells d d'' (t₀ + t₁) cells :=
   (h₀.mapRefl (combineLeftHom (handOver_some _)) fun _ h => h).trans
     (h₁.map combineRightHom fun _ h => h)
 

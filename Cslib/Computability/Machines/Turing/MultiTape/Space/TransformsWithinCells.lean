@@ -13,9 +13,9 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 
 A complete run of a machine starts in the initial state and ends in a halted configuration, so
 its two ends are described by their tapes alone (`Tapes`, a configuration without its state). This
-file defines `MultiTapeTM.TransformsWithinCells tm d d' t S`: started on the tapes `d`, the machine
-`tm` halts on the tapes `d'` after at most `t` steps, and the head of each work tape `i` stays
-within the cells `S i`.
+file defines `MultiTapeTM.TransformsWithinCells tm d d' t cells`: started on the tapes `d`, the
+machine `tm` halts on the tapes `d'` after at most `t` steps, and the head of each work tape `i`
+stays within `cells i`.
 
 The bound on the heads is a set of cells for each work tape. The number of cells only appears in
 `computesInTimeAndSpace_iff_transformsWithinCells`, so the runs of combined machines compose
@@ -42,29 +42,29 @@ variable {k : ℕ} {Symbol State : Type*} {input : List Symbol}
 
 namespace MultiTapeTM
 
-variable {tm : MultiTapeTM k Symbol State} {t t' : ℕ} {S : Fin k → Finset ℤ}
+variable {tm : MultiTapeTM k Symbol State} {t t' : ℕ} {cells : Fin k → Finset ℤ}
 
-/-- `tm.TransformsWithinCells d d' t S` means that `tm`, started in its initial state on the tapes
-`d`, halts on the tapes `d'` after at most `t` steps, with the head of each work tape `i` staying
-within `S i`. -/
+/-- `tm.TransformsWithinCells d d' t cells` means that `tm`, started in its initial state on the
+tapes `d`, halts on the tapes `d'` after at most `t` steps, with the head of each work tape `i`
+staying within `cells i`. -/
 def TransformsWithinCells (tm : MultiTapeTM k Symbol State) (d d' : Tapes k Symbol input) (t : ℕ)
-    (S : Fin k → Finset ℤ) : Prop :=
-  tm.RunsWithinCells (d.cfg (some tm.q₀)) (d'.cfg none) t S
+    (cells : Fin k → Finset ℤ) : Prop :=
+  tm.RunsWithinCells (d.cfg (some tm.q₀)) (d'.cfg none) t cells
 
 namespace TransformsWithinCells
 
 variable {d d' : Tapes k Symbol input}
 
 /-- The time bound and the cells can both be enlarged. -/
-lemma mono {S' : Fin k → Finset ℤ} (h : tm.TransformsWithinCells d d' t S) (ht : t ≤ t')
-    (hS : S ≤ S') : tm.TransformsWithinCells d d' t' S' :=
-  SetRel.ReachesWithin.mono h ht fun _ hc i => hS i (hc i)
+lemma mono {cells' : Fin k → Finset ℤ} (h : tm.TransformsWithinCells d d' t cells) (ht : t ≤ t')
+    (hcells : cells ≤ cells') : tm.TransformsWithinCells d d' t' cells' :=
+  SetRel.ReachesWithin.mono h ht fun _ hc i => hcells i (hc i)
 
 /-- A machine never reads its output tape, so a transformation still holds with a word `pre`
 prepended to the output at both ends. -/
-lemma prependOutput (h : tm.TransformsWithinCells d d' t S) (pre : List Symbol) :
+lemma prependOutput (h : tm.TransformsWithinCells d d' t cells) (pre : List Symbol) :
     tm.TransformsWithinCells { d with output := pre ++ d.output }
-      { d' with output := pre ++ d'.output } t S :=
+      { d' with output := pre ++ d'.output } t cells :=
   SetRel.ReachesWithin.map (tm.prependOutputHom pre) h fun _ hd => hd
 
 end TransformsWithinCells
@@ -74,17 +74,17 @@ its initial tapes into tapes with that output in at most `t` steps, with its hea
 whose total number is at most `s`. -/
 theorem computesInTimeAndSpace_iff_transformsWithinCells {output : List Symbol} {t s : ℕ} :
     tm.ComputesInTimeAndSpace input output t s ↔
-      ∃ d' S, tm.TransformsWithinCells (.init k input) d' t S ∧ d'.output = output ∧
-        ∑ i, (S i).card ≤ s := by
+      ∃ d' cells, tm.TransformsWithinCells (.init k input) d' t cells ∧ d'.output = output ∧
+        ∑ i, (cells i).card ≤ s := by
   rw [computesInTimeAndSpace_iff_exists_runPath]
   constructor
   · rintro ⟨p, hh, hl, rfl, ht, hs⟩
     exact ⟨p.last.tapes, p.visitedByTapeHead, SetRel.reachesWithin_iff.mpr ⟨p, hh,
       Cfg.ext hl rfl rfl rfl rfl, ht, fun c hc i => p.mem_visitedByTapeHead.mpr ⟨c, hc, rfl⟩⟩,
       rfl, hs⟩
-  · rintro ⟨d', S, h, rfl, hs⟩
-    obtain ⟨(p : tm.RunPath input), hh, hl, ht, hS⟩ := SetRel.reachesWithin_iff.mp h
-    exact ⟨p, hh, by rw [hl]; rfl, by rw [hl]; rfl, ht, (p.space_le_sum_card hS).trans hs⟩
+  · rintro ⟨d', cells, h, rfl, hs⟩
+    obtain ⟨(p : tm.RunPath input), hh, hl, ht, hcells⟩ := SetRel.reachesWithin_iff.mp h
+    exact ⟨p, hh, by rw [hl]; rfl, by rw [hl]; rfl, ht, (p.space_le_sum_card hcells).trans hs⟩
 
 end MultiTapeTM
 

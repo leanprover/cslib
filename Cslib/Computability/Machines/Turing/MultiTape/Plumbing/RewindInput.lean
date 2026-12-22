@@ -86,10 +86,10 @@ lemma step_eq {c : Cfg 0 Symbol RewindState input} {q : RewindState} (hc : c.sta
 
 /-- From `walk` at position `j ≤ input.length` the machine halts with the input head at position `1`
 after `j + 1` steps. -/
-lemma runsWithinCells_walk {S : Fin 0 → Finset ℤ} {j : ℕ} (p : Fin (input.length + 2))
+lemma runsWithinCells_walk {cells : Fin 0 → Finset ℤ} {j : ℕ} (p : Fin (input.length + 2))
     (hj : p.val = j) (hp : j ≤ input.length) :
     (rewindInput Symbol).RunsWithinCells ⟨some .walk, p, tapes, heads, out⟩
-      ⟨none, 1, tapes, heads, out⟩ (j + 1) S := by
+      ⟨none, 1, tapes, heads, out⟩ (j + 1) cells := by
   induction j generalizing p with
   | zero =>
     obtain rfl : p = 0 := Fin.ext hj
@@ -110,13 +110,13 @@ end Rewind
 rewinding machine halts after `p - 1 + 2` steps, where `p` is the position of the input head. The
 input head ends at position `1`; the work tapes, their heads and the output are unchanged. -/
 public theorem transformsWithinCells_rewindInput {k : ℕ} (d : Tapes k Symbol input)
-    {S : Fin k → Finset ℤ} (hS : ∀ i, d.workTapePos i ∈ S i) :
+    {cells : Fin k → Finset ℤ} (hcells : ∀ i, d.workTapePos i ∈ cells i) :
     ((rewindInput Symbol).extendTapes (noTapes k)).TransformsWithinCells d
-      { d with inputPos := 1 } (d.inputPos.val - 1 + 2) S := by
+      { d with inputPos := 1 } (d.inputPos.val - 1 + 2) cells := by
   refine .extendTapes (noTapes k) (.head (mem_stepRel_iff.mpr ?_) nofun <|
     Rewind.runsWithinCells_walk (moveInputPos d.inputPos .neg) (by grind [SignType.cast])
       (by omega))
-    (fun _ _ => ⟨rfl, rfl⟩) fun l _ => hS l
+    (fun _ _ => ⟨rfl, rfl⟩) fun l _ => hcells l
   rw [Rewind.step_eq rfl]
   simp only [rewindInput, tr_ofTr, rewindInputTransition]
   rfl
