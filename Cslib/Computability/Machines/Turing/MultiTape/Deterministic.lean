@@ -6,7 +6,7 @@ Authors: Christian Reitwiessner, Samuel Schlesinger, Aviv Bar Natan
 
 module
 
-public import Cslib.Computability.Machines.Turing.MultiTape.Space
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.Basic
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
@@ -168,11 +168,12 @@ lemma follows_combine_right : (combine tm₀ tm₁ next₀ next₁ q₀).Follows
   fun _ _ _ h => tr_iff.mp h ▸ rfl
 
 /-- If `next₀` keeps the live states of `tm₀` in `tm₀`, the combined machine mirrors the running
-steps of `tm₀`, its states relabeled along `next₀`. -/
+steps of `tm₀`, its states relabeled along `next₀`. The target is `SetRel.id ∪ stepRel` because a
+halted configuration of `tm₀` may become a running configuration of the combined machine. -/
 @[simps! apply]
 noncomputable def combineLeftHom {input : List Symbol} (h : ∀ q, next₀ (some q) = some (.inl q)) :
-    (tm₀.runningStepRel input).Hom ((combine tm₀ tm₁ next₀ next₁ q₀).stepRel input) :=
-  follows_combine_left.runningStepHom (Cfg.mapState next₀) (fun _ _ hq => by simp [hq, h])
+    (tm₀.stepRel input).Hom (SetRel.id ∪ (combine tm₀ tm₁ next₀ next₁ q₀).stepRel input) :=
+  follows_combine_left.stepReflHom (Cfg.mapState next₀) (fun _ _ hq => by simp [hq, h])
     (fun _ => rfl) fun _ _ => rfl
 
 /-- If the steps of `tm₁` stay in `tm₁`, the combined machine mirrors them. -/
@@ -206,6 +207,11 @@ noncomputable def step (cfg : Cfg k Symbol State input) : Cfg k Symbol State inp
 lemma step_iff {c c' : Cfg k Symbol State input} : tm.Step c c' ↔ tm.step c = c' := by
   unfold step
   exact (ExistsUnique.choose_eq_iff _).symm
+
+/-- `stepRel` relates `c` to `c'` exactly when `step c = c'`. -/
+lemma mem_stepRel_iff {c c' : Cfg k Symbol State input} :
+    (c, c') ∈ tm.stepRel input ↔ tm.step c = c' :=
+  step_iff
 
 /-- A running configuration takes the action selected by the transition function. -/
 lemma step_of_state {cfg : Cfg k Symbol State input} {q : State} (h : cfg.state = some q) :
