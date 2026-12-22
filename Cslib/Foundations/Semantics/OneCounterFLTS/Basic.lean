@@ -7,7 +7,8 @@ Authors: Ido Ram & Roi Tiefenbrunn
 module
 
 public import Cslib.Init
-public import Mathlib.Basic.Sign.Basic
+public import Mathlib.Basic.Sign.Defs
+public import Mathlib.Algebra.Ring.Int.Defs
 public import Cslib.Foundations.Semantics.FLTS.Basic
 
 /-! # One Counter Functional Labelled Transition System (OneCounterFLTS)
