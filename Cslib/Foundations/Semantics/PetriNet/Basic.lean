@@ -157,8 +157,7 @@ def IsDead (net : WeightedNet P T)
 `m'` is the marking computed by `net.firingResult m t`. -/
 def Fires (net : WeightedNet P T)
     (m : Marking P) (t : T) (m' : Marking P) : Prop :=
-  net.Enabled m t ∧
-    ∀ p, m' p = net.firingResult m t p
+  net.Enabled m t ∧ ∀ p, m' p = net.firingResult m t p
 
 /-- The target of a valid firing is the marking computed by
 `firingResult`. -/
@@ -181,8 +180,7 @@ theorem enabled_iff_fires_firingResult
 /-- Firing a transition from a marking has a unique result. -/
 theorem fires_is_deterministic {net : WeightedNet P T}
     {m m₁ m₂ : Marking P} {t : T}
-    (h₁ : net.Fires m t m₁)
-    (h₂ : net.Fires m t m₂) : m₁ = m₂ := by
+    (h₁ : net.Fires m t m₁) (h₂ : net.Fires m t m₂) : m₁ = m₂ := by
   exact h₁.eq_firingResult.trans h₂.eq_firingResult.symm
 
 end WeightedNet
