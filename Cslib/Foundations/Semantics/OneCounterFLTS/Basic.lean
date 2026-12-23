@@ -71,8 +71,7 @@ then at no point in the run an invalid configuration was met.
 theorem out_some_in_some
     {ocq : Option (State × Nat)} {μs : List Label} (h : (ocflts.toFLTS.mtr ocq μs).isSome)
     : ocq.isSome := by
-  have singlestep : ∀ ocq q' c' μ, ocflts.toFLTS.tr ocq μ = some (q', c') → ocq.isSome := by
-    cases ocq <;> grind
+  have singlestep : ∀ ocq μ, (ocflts.toFLTS.tr ocq μ).isSome → ocq.isSome := by cases ocq <;> grind
   induction μs using List.reverseRecOn
     <;> grind [Option.isSome_iff_exists, FLTS.mtr_nil_eq, FLTS.mtr_concat_eq]
 
@@ -176,12 +175,13 @@ theorem effect_bound (q q' : State) (c c' : Nat) (μs : List Label)
 
 /-- A greater initial counter value cannot limit the validity of runs -/
 @[scoped grind .]
-theorem monotonicity (q q' : State) (c c' : Nat) (μs : List Label)
-    : ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c')
-      → ∀ C ≥ c, ocflts.toFLTS.mtr (some (q, C)) μs = some (q', c' + (C - c)) := by
-  intro validrun C Cq
-  induction μs generalizing q c C with
-  | nil => simp only [FLTS.mtr_nil_eq, Option.some.injEq, Prod.mk.injEq, ge_iff_le] at *; grind
+theorem monotonicity
+    (q q' : State) (c c' : Nat) (μs : List Label)
+    (h : ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c'))
+    : ∀ d : Nat, ocflts.toFLTS.mtr (some (q, c + d)) μs = some (q', c' + d) := by
+  intro d
+  induction μs generalizing q c d with
+  | nil => simp at *; grind
   | cons head tail ih =>
     have cons_run_c
         : ∀ c,
