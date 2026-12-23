@@ -42,9 +42,9 @@ def WeightedNet.Reachable (net : WeightedNet P T) (src tgt : Marking P) : Prop :
 
 /-- A multistep transition of the marking LTS is exactly a weighted P/T net firing
 sequence with the same source, transition list, and target. -/
-theorem WeightedNet.markingLTS_mTr_iff (net : WeightedNet P T)
+theorem WeightedNet.toMarkingLTS_mTr_iff (net : WeightedNet P T)
     {src tgt : Marking P} {ts : List T} :
-    net.markingLTS.MTr src ts tgt ↔ net.FiresSequence src ts tgt := by
+    net.toMarkingLTS.MTr src ts tgt ↔ net.FiresSequence src ts tgt := by
   constructor
   · intro h
     induction h with
@@ -56,13 +56,13 @@ theorem WeightedNet.markingLTS_mTr_iff (net : WeightedNet P T)
     | cons head _ ih => exact Cslib.LTS.MTr.stepL head ih
 
 /-- Reachability in the marking LTS is exactly weighted P/T net reachability. -/
-theorem WeightedNet.markingLTS_canReach_iff
+theorem WeightedNet.toMarkingLTS_canReach_iff
     (net : WeightedNet P T) {src tgt : Marking P} :
-    net.markingLTS.CanReach src tgt ↔ net.Reachable src tgt := by
+    net.toMarkingLTS.CanReach src tgt ↔ net.Reachable src tgt := by
   constructor
   · rintro ⟨ts, hts⟩
-    exact ⟨ts, net.markingLTS_mTr_iff.mp hts⟩
+    exact ⟨ts, net.toMarkingLTS_mTr_iff.mp hts⟩
   · rintro ⟨ts, hts⟩
-    exact ⟨ts, net.markingLTS_mTr_iff.mpr hts⟩
+    exact ⟨ts, net.toMarkingLTS_mTr_iff.mpr hts⟩
 
 end Cslib.PetriNet

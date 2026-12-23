@@ -25,22 +25,22 @@ variable {P T : Type*}
 /-- The semantics of `net` is a labelled transition system over all
 markings. Transitions of the weighted P/T net are the labels of the transition
 system. -/
-def WeightedNet.markingLTS (net : WeightedNet P T) :
+def WeightedNet.toMarkingLTS (net : WeightedNet P T) :
     Cslib.LTS (Marking P) T where
   Tr := net.Fires
 
 /-- A transition of the semantics is exactly a firing of the weighted P/T net. -/
 @[simp]
-theorem WeightedNet.markingLTS_tr_iff (net : WeightedNet P T)
+theorem WeightedNet.toMarkingLTS_tr_iff (net : WeightedNet P T)
     (src : Marking P) (t : T) (tgt : Marking P) :
-    net.markingLTS.Tr src t tgt ↔ net.Fires src t tgt :=
+    net.toMarkingLTS.Tr src t tgt ↔ net.Fires src t tgt :=
   Iff.rfl
 
 /-- A transition is enabled at a marking exactly when the marking LTS has an
 outgoing edge carrying that transition as its label. -/
-theorem WeightedNet.markingLTS_enabled_iff_exists_tr
+theorem WeightedNet.toMarkingLTS_enabled_iff_exists_tr
     (net : WeightedNet P T) (m : Marking P) (t : T) :
-    net.Enabled m t ↔ ∃ m', net.markingLTS.Tr m t m' := by
+    net.Enabled m t ↔ ∃ m', net.toMarkingLTS.Tr m t m' := by
   constructor
   · intro henabled
     exact ⟨net.firingResult m t, (net.enabled_iff_fires_firingResult m t).mp henabled⟩
@@ -48,14 +48,14 @@ theorem WeightedNet.markingLTS_enabled_iff_exists_tr
     exact hfires.1
 
 /-- The marking LTS has at most one successor for each marking and transition. -/
-instance (net : WeightedNet P T) : net.markingLTS.Deterministic where
+instance (net : WeightedNet P T) : net.toMarkingLTS.Deterministic where
   deterministic _ _ _ _ h₁ h₂ := net.fires_is_deterministic h₁ h₂
 
 /-- A marking is dead in the weighted P/T net exactly when it is terminal in the
 marking LTS. -/
-theorem WeightedNet.isDead_iff_markingLTS_isTerminal
+theorem WeightedNet.isDead_iff_toMarkingLTS_isTerminal
     (net : WeightedNet P T) (m : Marking P) :
-    net.IsDead m ↔ net.markingLTS.IsTerminal m := by
+    net.IsDead m ↔ net.toMarkingLTS.IsTerminal m := by
   constructor
   · intro hterminal t m' hfires
     exact hterminal t hfires.1
