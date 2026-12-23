@@ -103,13 +103,15 @@ structure WeightedNet (P : Type*) (T : Type*) where
 It is the state of a net: the distribution of tokens across its places. -/
 abbrev Marking (P : Type*) := P → ℕ
 
+namespace WeightedNet
+
 variable {P T : Type*}
 
 /-! ## Enabledness and firing -/
 
 /-- A transition `t` is enabled when every place `p` contains at least the number of
 tokens required by `pre p t`. -/
-def WeightedNet.Enabled (net : WeightedNet P T)
+def Enabled (net : WeightedNet P T)
     (m : Marking P) (t : T) : Prop :=
   ∀ p, net.pre p t ≤ m p
 
@@ -123,12 +125,12 @@ If `t` is not enabled, natural-number subtraction may truncate values to zero,
 so the result may not represent a valid firing.
 The relation `net.Fires src t tgt` additionally requires enabledness, in which
 case no truncation occurs. -/
-def WeightedNet.firingResult (net : WeightedNet P T)
+def firingResult (net : WeightedNet P T)
     (src : Marking P) (t : T) : Marking P := fun p =>
   src p - net.pre p t + net.post p t
 
 @[simp]
-theorem WeightedNet.firingResult_apply
+theorem firingResult_apply
     (net : WeightedNet P T) (src : Marking P) (t : T) (p : P) :
     net.firingResult src t p = src p - net.pre p t + net.post p t :=
   rfl
@@ -136,16 +138,16 @@ theorem WeightedNet.firingResult_apply
 /-- For an enabled transition, adding tokens to the source adds the same
 tokens to the firing result.
 note: this is not true if the transition is not enabled. -/
-theorem WeightedNet.firingResult_add {net : WeightedNet P T} {m : Marking P} {t : T}
+theorem firingResult_add {net : WeightedNet P T} {m : Marking P} {t : T}
     (h : net.Enabled m t) (d : Marking P) :
     net.firingResult (m + d) t = net.firingResult m t + d := by
   funext p
   have henabled := h p
-  simp only [Pi.add_apply, WeightedNet.firingResult_apply]
+  simp only [Pi.add_apply, firingResult_apply]
   omega
 
 /-- A marking `m` is dead when no transition is enabled in `m`. -/
-def WeightedNet.IsDead (net : WeightedNet P T)
+def IsDead (net : WeightedNet P T)
     (m : Marking P) : Prop :=
   ∀ t, ¬net.Enabled m t
 
@@ -153,21 +155,21 @@ def WeightedNet.IsDead (net : WeightedNet P T)
 
 `net.Fires m t m'` means that `t` is enabled at `m` and
 `m'` is the marking computed by `net.firingResult m t`. -/
-def WeightedNet.Fires (net : WeightedNet P T)
+def Fires (net : WeightedNet P T)
     (m : Marking P) (t : T) (m' : Marking P) : Prop :=
   net.Enabled m t ∧
     ∀ p, m' p = net.firingResult m t p
 
 /-- The target of a valid firing is the marking computed by
 `firingResult`. -/
-theorem WeightedNet.Fires.eq_firingResult
+theorem Fires.eq_firingResult
     {net : WeightedNet P T} {m m' : Marking P} {t : T}
     (h : net.Fires m t m') : m' = net.firingResult m t := by
   funext p
   exact h.right p
 
 /-- A transition is enabled exactly when it can fire to its computed result. -/
-theorem WeightedNet.enabled_iff_fires_firingResult
+theorem enabled_iff_fires_firingResult
     (net : WeightedNet P T) (m : Marking P) (t : T) :
     net.Enabled m t ↔ net.Fires m t (net.firingResult m t) := by
   constructor
@@ -177,10 +179,12 @@ theorem WeightedNet.enabled_iff_fires_firingResult
     exact henabled
 
 /-- Firing a transition from a marking has a unique result. -/
-theorem WeightedNet.fires_is_deterministic {net : WeightedNet P T}
+theorem fires_is_deterministic {net : WeightedNet P T}
     {m m₁ m₂ : Marking P} {t : T}
     (h₁ : net.Fires m t m₁)
     (h₂ : net.Fires m t m₂) : m₁ = m₂ := by
   exact h₁.eq_firingResult.trans h₂.eq_firingResult.symm
+
+end WeightedNet
 
 end Cslib.PetriNet
