@@ -148,9 +148,7 @@ theorem infinite_graph_ramsey :
 
 variable {X C : Type*} [Infinite X] [Finite C] {R : C → X → X → Prop}
 
-/-- Given a finite family of relations over an infinite set covering every ordered pair of distinct
-points, for one of these relations there exists an infinite sequence of distinct points such that
-each point is related to every subsequent point. -/
+/-- Given a finite family of relations covering an infinite set, for one of these relations there exists an infinite sequence such that each point in the sequence is related to all subsequent points. -/
 theorem infinite_graph_ramsey_of_finite_cover (cover : Pairwise fun x y ↦ ∃ b, R b x y) :
     ∃ b, ∃ f : ℕ ↪ X, ∀ ⦃i j⦄, i < j → R b (f i) (f j) := by
   obtain ⟨x, y, hxy⟩ := exists_pair_ne X
