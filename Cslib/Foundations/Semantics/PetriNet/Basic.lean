@@ -7,7 +7,7 @@ Authors: Franck Cassez
 module
 
 public import Cslib.Init
-public import Mathlib.Algebra.Group.Pi.Basic
+public import Mathlib.Algebra.Notation.Pi.Defs
 
 /-!
 # Weighted P/T nets
