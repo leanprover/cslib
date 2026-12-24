@@ -146,30 +146,34 @@ theorem concat_effect (q : State) (μs1 μs2 : List Label)
 
 /-- Valid OneCounterFLTS.mtr resulting configuration includes `reaching` -/
 @[scoped grind .]
-theorem mtr_valid_reaching (q q' : State) (c c' : Nat) (μs : List Label)
-    : ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c') → ocflts.reaching q μs = q' := by
-  intro some
+theorem mtr_valid_reaching
+    (q q' : State) (c c' : Nat) (μs : List Label)
+    (h : ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c'))
+    : ocflts.reaching q μs = q' := by
   induction μs using List.reverseRecOn generalizing q' c' with
-  | nil => simp only [FLTS.mtr_nil_eq] at some; grind
+  | nil => simp only [FLTS.mtr_nil_eq] at h; grind
   | append_singleton head tail ih =>
-    simp only [FLTS.mtr_concat_eq] at some
+    simp only [FLTS.mtr_concat_eq] at h
     grind
 
 /-- Valid OneCounterFLTS.mtr resulting configuration includes `effect` -/
 @[scoped grind .]
-theorem mtr_valid_effect (q q' : State) (c c' : Nat) (μs : List Label)
-    : ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c') → c' = c + (ocflts.effect q μs) := by
-  intro validrun
+theorem mtr_valid_effect
+    (q q' : State) (c c' : Nat) (μs : List Label)
+    (h : ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c'))
+    : c' = c + (ocflts.effect q μs) := by
   induction μs using List.reverseRecOn generalizing q' c' with
   | nil => simp at *; grind
   | append_singleton head tail ih =>
-    simp only [FLTS.mtr_concat_eq] at validrun
+    simp only [FLTS.mtr_concat_eq] at h
     grind
 
 /-- In a valid run, the overall effect cannot be lower than the initial counter value -/
 @[scoped grind .]
-theorem effect_bound (q q' : State) (c c' : Nat) (μs : List Label)
-    : ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c') → (ocflts.effect q μs) ≥ -c := by
+theorem effect_bound
+    (q : State) (c : Nat) (μs : List Label) (h : (ocflts.toFLTS.mtr (some (q, c)) μs).isSome)
+    : -c ≤ (ocflts.effect q μs) := by
+  simp [Option.isSome_iff_exists] at h
   have := ocflts.mtr_valid_effect
   grind
 
@@ -178,8 +182,8 @@ theorem effect_bound (q q' : State) (c c' : Nat) (μs : List Label)
 theorem monotonicity
     (q q' : State) (c c' : Nat) (μs : List Label)
     (h : ocflts.toFLTS.mtr (some (q, c)) μs = some (q', c'))
-    : ∀ d : Nat, ocflts.toFLTS.mtr (some (q, c + d)) μs = some (q', c' + d) := by
-  intro d
+    (d : Nat)
+    : ocflts.toFLTS.mtr (some (q, c + d)) μs = some (q', c' + d) := by
   induction μs generalizing q c d with
   | nil => simp at *; grind
   | cons head tail ih =>
