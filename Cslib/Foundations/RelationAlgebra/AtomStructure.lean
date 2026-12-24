@@ -249,6 +249,7 @@ end
 
 variable [LawfulAtomStructure A]
 
+set_option linter.tacticAnalysis.mergeWithGrind false in
 instance : RelationAlgebra (ComplexAlgebra A) where
   mul_assoc a b c := by ext p; grind [A.assoc, A.assoc_symm]
   one_mul x := by ext t; grind [A.id_cycle_left, A.exists_id_cycle_left t]
