@@ -89,6 +89,256 @@ theorem exists_id_cycle_left (r : α) : ∃ s ∈ A.id, (s, r, r) ∈ A.cycles :
 
 end AtomStructure
 
+/-- TODO -/
+structure AtomStructure.Hom {α β : Type*} (A : AtomStructure α) (B : AtomStructure β) where
+  /-- TODO -/
+  toFun : α → β
+  map_conv' (a : α) : toFun (A.conv a) = B.conv (toFun a)
+  map_mem_id' {a : α} : a ∈ A.id → toFun a ∈ B.id
+  map_cycles' {r s t : α} : (r, s, t) ∈ A.cycles → (toFun r, toFun s, toFun t) ∈ B.cycles
+
+/-- TODO -/
+structure AtomStructure.BoundedHom {α β : Type*} (A : AtomStructure α) (B : AtomStructure β)
+    extends A.Hom B where
+  mem_id_of_map' {a : α} : toFun a ∈ B.id → a ∈ A.id
+  exists_cycle' {r s : β} {t : α} : (r, s, toFun t) ∈ B.cycles →
+    ∃ r' s', toFun r' = r ∧ toFun s' = s ∧ (r', s', t) ∈ A.cycles
+
+/-- TODO -/
+structure AtomStructure.Equiv {α β : Type*} (A : AtomStructure α) (B : AtomStructure β)
+    extends α ≃ β where
+  map_conv' (a : α) : toFun (A.conv a) = B.conv (toFun a)
+  map_mem_id' {a : α} : toFun a ∈ B.id ↔ a ∈ A.id
+  map_cycles' {r s t : α} : (toFun r, toFun s, toFun t) ∈ B.cycles ↔ (r, s, t) ∈ A.cycles
+
+attribute [nolint docBlame] AtomStructure.BoundedHom.toHom AtomStructure.Equiv.toEquiv
+
+namespace AtomStructure
+
+variable {α β γ : Type*} {A : AtomStructure α} {B : AtomStructure β} {C : AtomStructure γ}
+
+namespace Hom
+
+instance : FunLike (A.Hom B) α β where
+  coe := toFun
+  coe_injective f g h := by cases f; cases g; congr
+
+@[ext]
+theorem ext {f g : A.Hom B} (h : ∀ a, f a = g a) : f = g := DFunLike.ext _ _ h
+
+@[simp]
+theorem map_conv (f : A.Hom B) (a : α) : f (A.conv a) = B.conv (f a) := f.map_conv' a
+
+theorem map_mem_id (f : A.Hom B) {a : α} (h : a ∈ A.id) : f a ∈ B.id := f.map_mem_id' h
+
+theorem map_cycles (f : A.Hom B) {r s t : α} (h : (r, s, t) ∈ A.cycles) :
+    (f r, f s, f t) ∈ B.cycles :=
+  f.map_cycles' h
+
+/-- TODO -/
+protected def id (A : AtomStructure α) : A.Hom A where
+  toFun a := a
+  map_conv' _ := rfl
+  map_mem_id' h := h
+  map_cycles' h := h
+
+/-- TODO -/
+def comp (g : B.Hom C) (f : A.Hom B) : A.Hom C where
+  toFun := g ∘ f
+  map_conv' a := (congrArg g (f.map_conv a)).trans (g.map_conv (f a))
+  map_mem_id' h := g.map_mem_id (f.map_mem_id h)
+  map_cycles' h := g.map_cycles (f.map_cycles h)
+
+@[simp]
+theorem id_apply (a : α) : Hom.id A a = a := rfl
+
+@[simp]
+theorem comp_apply (g : B.Hom C) (f : A.Hom B) (a : α) : g.comp f a = g (f a) := rfl
+
+end Hom
+
+namespace BoundedHom
+
+instance : FunLike (A.BoundedHom B) α β where
+  coe f := f.toFun
+  coe_injective f g h := by
+    obtain ⟨⟨_, _, _, _⟩, _, _⟩ := f
+    obtain ⟨⟨_, _, _, _⟩, _, _⟩ := g
+    congr
+
+@[ext]
+theorem ext {f g : A.BoundedHom B} (h : ∀ a, f a = g a) : f = g := DFunLike.ext _ _ h
+
+@[simp]
+theorem coe_toHom (f : A.BoundedHom B) : ⇑f.toHom = f := rfl
+
+@[simp]
+theorem map_conv (f : A.BoundedHom B) (a : α) : f (A.conv a) = B.conv (f a) := f.map_conv' a
+
+theorem map_mem_id (f : A.BoundedHom B) {a : α} (h : a ∈ A.id) : f a ∈ B.id := f.map_mem_id' h
+
+@[simp]
+theorem map_mem_id_iff (f : A.BoundedHom B) {a : α} : f a ∈ B.id ↔ a ∈ A.id :=
+  ⟨f.mem_id_of_map', f.map_mem_id'⟩
+
+theorem map_cycles (f : A.BoundedHom B) {r s t : α} (h : (r, s, t) ∈ A.cycles) :
+    (f r, f s, f t) ∈ B.cycles :=
+  f.map_cycles' h
+
+theorem exists_cycle (f : A.BoundedHom B) {r s : β} {t : α} (h : (r, s, f t) ∈ B.cycles) :
+    ∃ r' s', f r' = r ∧ f s' = s ∧ (r', s', t) ∈ A.cycles :=
+  f.exists_cycle' h
+
+/-- TODO -/
+protected def id (A : AtomStructure α) : A.BoundedHom A where
+  __ := Hom.id A
+  mem_id_of_map' h := h
+  exists_cycle' h := ⟨_, _, rfl, rfl, h⟩
+
+/-- TODO -/
+def comp (g : B.BoundedHom C) (f : A.BoundedHom B) : A.BoundedHom C where
+  __ := g.toHom.comp f.toHom
+  mem_id_of_map' h := f.mem_id_of_map' (g.mem_id_of_map' h)
+  exists_cycle' h := by
+    obtain ⟨r', s', rfl, rfl, h'⟩ := g.exists_cycle h
+    obtain ⟨r'', s'', rfl, rfl, h''⟩ := f.exists_cycle h'
+    exact ⟨r'', s'', rfl, rfl, h''⟩
+
+@[simp]
+theorem id_apply (a : α) : BoundedHom.id A a = a := rfl
+
+@[simp]
+theorem comp_apply (g : B.BoundedHom C) (f : A.BoundedHom B) (a : α) : g.comp f a = g (f a) := rfl
+
+end BoundedHom
+
+namespace Equiv
+
+instance : EquivLike (A.Equiv B) α β where
+  coe e := e.toFun
+  inv e := e.invFun
+  left_inv e := e.left_inv
+  right_inv e := e.right_inv
+  coe_injective' e f h₁ h₂ := by
+    obtain ⟨⟨_, _, _, _⟩, _, _, _⟩ := e
+    obtain ⟨⟨_, _, _, _⟩, _, _, _⟩ := f
+    congr
+
+@[ext]
+theorem ext {e f : A.Equiv B} (h : ∀ a, e a = f a) : e = f := DFunLike.ext _ _ h
+
+@[simp]
+theorem map_conv (e : A.Equiv B) (a : α) : e (A.conv a) = B.conv (e a) := e.map_conv' a
+
+@[simp]
+theorem map_mem_id_iff (e : A.Equiv B) {a : α} : e a ∈ B.id ↔ a ∈ A.id := e.map_mem_id'
+
+@[simp]
+theorem map_cycles_iff (e : A.Equiv B) {r s t : α} :
+    (e r, e s, e t) ∈ B.cycles ↔ (r, s, t) ∈ A.cycles :=
+  e.map_cycles'
+
+/-- TODO -/
+protected def refl (A : AtomStructure α) : A.Equiv A where
+  toEquiv := _root_.Equiv.refl α
+  map_conv' _ := rfl
+  map_mem_id' := .rfl
+  map_cycles' := .rfl
+
+/-- TODO -/
+def symm (e : A.Equiv B) : B.Equiv A where
+  toEquiv := e.toEquiv.symm
+  map_conv' b := e.toEquiv.symm_apply_eq.mpr
+    ((e.map_conv' _).trans (congrArg B.conv (e.toEquiv.apply_symm_apply b))).symm
+  map_mem_id' {b} := by simpa using (e.map_mem_id' (a := e.toEquiv.symm b)).symm
+  map_cycles' {r s t} := by
+    simpa using (e.map_cycles' (r := e.toEquiv.symm r) (s := e.toEquiv.symm s)
+      (t := e.toEquiv.symm t)).symm
+
+@[simp]
+theorem apply_symm_apply (e : A.Equiv B) (b : β) : e (e.symm b) = b := e.right_inv b
+
+@[simp]
+theorem symm_apply_apply (e : A.Equiv B) (a : α) : e.symm (e a) = a := e.left_inv a
+
+/-- TODO -/
+def trans (e : A.Equiv B) (f : B.Equiv C) : A.Equiv C where
+  toEquiv := e.toEquiv.trans f.toEquiv
+  map_conv' a := (congrArg f.toFun (e.map_conv' a)).trans (f.map_conv' _)
+  map_mem_id' := f.map_mem_id'.trans e.map_mem_id'
+  map_cycles' := f.map_cycles'.trans e.map_cycles'
+
+/-- TODO -/
+def toBoundedHom (e : A.Equiv B) : A.BoundedHom B where
+  toFun := e.toFun
+  map_conv' := e.map_conv'
+  map_mem_id' := e.map_mem_id'.mpr
+  map_cycles' := e.map_cycles'.mpr
+  mem_id_of_map' := e.map_mem_id'.mp
+  exists_cycle' {r s t} h := by
+    have hr : e.toFun (e.invFun r) = r := e.right_inv r
+    have hs : e.toFun (e.invFun s) = s := e.right_inv s
+    exact ⟨e.invFun r, e.invFun s, hr, hs, e.map_cycles'.mp (by rw [hr, hs]; exact h)⟩
+
+@[simp]
+theorem coe_toBoundedHom (e : A.Equiv B) : ⇑e.toBoundedHom = e := rfl
+
+/-- TODO -/
+noncomputable def ofBijective (f : A.BoundedHom B) (hf : Function.Bijective f) : A.Equiv B where
+  toEquiv := _root_.Equiv.ofBijective f hf
+  map_conv' := f.map_conv
+  map_mem_id' := f.map_mem_id_iff
+  map_cycles' {r s t} := by
+    refine ⟨fun h => ?_, f.map_cycles⟩
+    obtain ⟨r', s', hr, hs, h⟩ := f.exists_cycle h
+    exact hf.1 hr ▸ hf.1 hs ▸ h
+
+@[simp]
+theorem ofBijective_apply (f : A.BoundedHom B) (hf : Function.Bijective f) (a : α) :
+    ofBijective f hf a = f a := rfl
+
+end Equiv
+
+theorem _root_.Cslib.RelationAlgebra.LawfulAtomStructure.of_equiv (e : A.Equiv B)
+    [LawfulAtomStructure B] : LawfulAtomStructure A where
+  assoc h₁ h₂ := by
+    obtain ⟨q', hq₁, hq₂⟩ := B.assoc (e.map_cycles_iff.mpr h₁) (e.map_cycles_iff.mpr h₂)
+    obtain ⟨q', rfl⟩ := EquivLike.surjective e q'
+    exact ⟨q', e.map_cycles_iff.mp hq₁, e.map_cycles_iff.mp hq₂⟩
+  id_cycle_right hs h := EquivLike.injective e
+    (B.id_cycle_right (e.map_mem_id_iff.mpr hs) (e.map_cycles_iff.mpr h))
+  exists_id_cycle_right r := by
+    obtain ⟨s, hs, h⟩ := B.exists_id_cycle_right (e r)
+    obtain ⟨s, rfl⟩ := EquivLike.surjective e s
+    exact ⟨s, e.map_mem_id_iff.mp hs, e.map_cycles_iff.mp h⟩
+  cycle_left h := e.map_cycles_iff.mp (by
+    rw [e.map_conv]
+    exact B.cycle_left (e.map_cycles_iff.mpr h))
+
+/-- TODO -/
+def pair (X : Type*) : AtomStructure (X × X) where
+  conv := Prod.swap
+  id := {(x, y) | x = y}
+  cycles := {((x, z), (z', y), (x', y')) | x = x' ∧ z = z' ∧ y = y'}
+
+@[simp]
+theorem pair_conv {X : Type*} (p : X × X) : (pair X).conv p = p.swap := rfl
+
+@[simp]
+theorem mem_pair_id {X : Type*} {x y : X} : (x, y) ∈ (pair X).id ↔ x = y := .rfl
+
+@[simp]
+theorem mem_pair_cycles {X : Type*} {x y z x' y' z' : X} :
+    ((x, z), (z', y), (x', y')) ∈ (pair X).cycles ↔ x = x' ∧ z = z' ∧ y = y' := .rfl
+
+instance (X : Type*) : LawfulAtomStructure (pair X) where
+  assoc := by simp +contextual [Prod.forall]
+  id_cycle_right := by simp +contextual [Prod.forall]
+  exists_id_cycle_right := by simp [Prod.forall]
+  cycle_left := by simp +contextual [Prod.forall]
+
+end AtomStructure
+
 /-- The complex relation algebra of an atom structure. "Complex" here means a subset of atoms. -/
 structure ComplexAlgebra {α : Type*} (A : AtomStructure α) where
   /-- The underlying set. -/
@@ -278,6 +528,69 @@ theorem singleton_mem_symmetricDiversityAtoms_iff :
 theorem singleton_mem_nonsymmetricDiversityAtoms_iff :
     {a} ∈ nonsymmetricDiversityAtoms (ComplexAlgebra A) ↔ A.conv a ≠ a := by
   simp [nonsymmetricDiversityAtoms]
+
+/-- TODO -/
+def comap {β : Type*} {B : AtomStructure β} [LawfulAtomStructure B] (f : A.BoundedHom B) :
+    RelationAlgebraHom (ComplexAlgebra B) (ComplexAlgebra A) where
+  toFun s := ⟨f ⁻¹' s⟩
+  map_sup' _ _ := rfl
+  map_inf' _ _ := rfl
+  map_top' := rfl
+  map_bot' := rfl
+  map_one' := by
+    ext a
+    exact f.map_mem_id_iff
+  map_mul' s t := by
+    ext a
+    simp only [mem_mk, Set.mem_preimage, SetLike.mem_coe, mem_mul]
+    grind [f.map_cycles, f.exists_cycle]
+  map_star' s := by
+    ext a
+    simp
+
+@[simp]
+theorem mem_comap {β : Type*} {B : AtomStructure β} [LawfulAtomStructure B] {f : A.BoundedHom B}
+    {s : ComplexAlgebra B} : a ∈ comap f s ↔ f a ∈ s := .rfl
+
+theorem comap_injective {β : Type*} {B : AtomStructure β} [LawfulAtomStructure B]
+    (f : A.BoundedHom B) (hf : Function.Surjective f) : Function.Injective (comap f) := by
+  intro s t h
+  ext b
+  obtain ⟨a, rfl⟩ := hf b
+  exact SetLike.ext_iff.mp h a
+
+@[simp]
+theorem comap_id : comap (AtomStructure.BoundedHom.id A) = RelationAlgebraHom.id _ := rfl
+
+theorem comap_comp {β γ : Type*} {B : AtomStructure β} {C : AtomStructure γ}
+    [LawfulAtomStructure B] [LawfulAtomStructure C] (g : B.BoundedHom C) (f : A.BoundedHom B) :
+    comap (g.comp f) = (comap f).comp (comap g) := rfl
+
+/-- TODO -/
+def comapEquiv {β : Type*} {B : AtomStructure β} [LawfulAtomStructure B] (e : A.Equiv B) :
+    RelationAlgebraEquiv (ComplexAlgebra B) (ComplexAlgebra A) :=
+  .ofHomInv (comap e.toBoundedHom) (comap e.symm.toBoundedHom)
+    (fun s => by ext a; exact iff_of_eq (congrArg (· ∈ s) (e.toEquiv.symm_apply_apply a)))
+    (fun s => by ext b; exact iff_of_eq (congrArg (· ∈ s) (e.toEquiv.apply_symm_apply b)))
+
+@[simp]
+theorem mem_comapEquiv {β : Type*} {B : AtomStructure β} [LawfulAtomStructure B] {e : A.Equiv B}
+    {s : ComplexAlgebra B} : a ∈ comapEquiv e s ↔ e a ∈ s := .rfl
+
+/-- TODO -/
+def pairEquiv (X : Type*) :
+    RelationAlgebraEquiv (ComplexAlgebra (AtomStructure.pair X)) (SetRel X X) where
+  toEquiv := equivSet _
+  map_rel_iff' := .rfl
+  map_mul' s t := by
+    ext ⟨x, y⟩
+    change (x, y) ∈ s * t ↔ ∃ z, (x, z) ∈ s ∧ (z, y) ∈ t
+    simp only [mem_mul, AtomStructure.mem_pair_cycles, Prod.exists]
+    grind
+  map_star' s := by
+    ext ⟨x, y⟩
+    change (x, y) ∈ star s ↔ (y, x) ∈ s
+    simp
 
 end ComplexAlgebra
 
