@@ -178,9 +178,14 @@ def finLoop (na : FinAcc State Symbol) : NA (Unit ⊕ Option State) Symbol :=
 
 /-- `finLoop na` is total, assuming that `na` has at least one start state. -/
 instance [h : Nonempty na.start] : na.finLoop.Total where
-  total s x := match s with
-    | inl _ => ⟨inr none, by simpa [finLoop, loop, NA.totalize, LTS.totalize] using h⟩
-    | inr _ => ⟨inr none, by grind [finLoop, loop, NA.totalize, LTS.totalize]⟩
+  total
+    | inl _, x =>
+      have ⟨s, hs⟩ := h
+      have ⟨t, ht⟩ := LTS.Total.total (lts := na.toLTS.totalize) (some s) x
+      ⟨inr t, some s, ht, s, hs, rfl⟩
+    | inr s, x =>
+      have ⟨t, ht⟩ := LTS.Total.total (lts := na.toLTS.totalize) s x
+      ⟨inr t, ht⟩
 
 /-- `finLoop na` accepts the Kleene star of the language of `na`, assuming that
 the latter is nonempty. -/
