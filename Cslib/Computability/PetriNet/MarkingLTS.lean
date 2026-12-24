@@ -18,27 +18,25 @@ are markings, its labels are net transitions, and its steps are valid firings.
 
 @[expose] public section
 
-namespace Cslib.PetriNet
+namespace Cslib.PetriNet.WeightedNet
 
 variable {P T : Type*} (net : WeightedNet P T) (m : Marking P) (t : T)
 
 /-- The semantics of `net` is a labelled transition system over all
 markings. Transitions of the weighted P/T net are the labels of the transition
 system. -/
-def WeightedNet.toMarkingLTS :
-    Cslib.LTS (Marking P) T where
+def toMarkingLTS : Cslib.LTS (Marking P) T where
   Tr := net.Fires
 
 /-- A transition of the semantics is exactly a firing of the weighted P/T net. -/
 @[simp]
-theorem WeightedNet.toMarkingLTS_tr_iff
-    (src : Marking P) (t : T) (tgt : Marking P) :
+theorem toMarkingLTS_tr_iff (src : Marking P) (t : T) (tgt : Marking P) :
     net.toMarkingLTS.Tr src t tgt ↔ net.Fires src t tgt :=
   Iff.rfl
 
 /-- A transition is enabled at a marking exactly when the marking LTS has an
 outgoing edge carrying that transition as its label. -/
-theorem WeightedNet.toMarkingLTS_enabled_iff_exists_tr :
+theorem toMarkingLTS_enabled_iff_exists_tr :
     net.Enabled m t ↔ ∃ m', net.toMarkingLTS.Tr m t m' := by
   constructor
   · intro henabled
@@ -52,7 +50,7 @@ instance : net.toMarkingLTS.Deterministic where
 
 /-- A marking is dead in the weighted P/T net exactly when it is terminal in the
 marking LTS. -/
-theorem WeightedNet.isDead_iff_toMarkingLTS_isTerminal :
+theorem isDead_iff_toMarkingLTS_isTerminal :
     net.IsDead m ↔ net.toMarkingLTS.IsTerminal m := by
   constructor
   · intro hterminal t m' hfires
@@ -61,4 +59,4 @@ theorem WeightedNet.isDead_iff_toMarkingLTS_isTerminal :
     exact hterminal t (net.firingResult m t)
       ((net.enabled_iff_fires_firingResult m t).mp henabled)
 
-end Cslib.PetriNet
+end Cslib.PetriNet.WeightedNet

@@ -15,11 +15,11 @@ public import Mathlib.Algebra.Notation.Pi.Defs
 Provides basic definitions for a weighted place/transition net (weighted P/T
 net for short)
 
-`N = (P, T, Pre, Post)`,
+`N = (P, T, pre, post)`,
 
 where `P` and `T` are the types of places and transitions, and
-`Pre, Post : P → T → ℕ` are the pre- and post-incidence functions.
-A zero value of `Pre` or `Post` denotes the absence of the corresponding arc;
+`pre, post : P → T → ℕ` are the pre- and post-incidence functions.
+A zero value of `pre` or `post` denotes the absence of the corresponding arc;
 it does not represent an existing arc of weight zero.
 
 A state of the net is given by a *marking*, which assigns a natural number of
@@ -27,16 +27,16 @@ tokens to each place, i.e. a function `P → ℕ`.
 
 The state of the net changes by *firing* transitions.
 
-If a marking contains at least `Pre p t` tokens in each place `p`, then the
+If a marking contains at least `pre p t` tokens in each place `p`, then the
 transition `t` is *enabled* and can *fire*.
 
-Firing a transition `t` consumes `Pre p t` tokens from each place `p` and
-produces `Post p t` tokens in each place `p`.
+Firing a transition `t` consumes `pre p t` tokens from each place `p` and
+produces `post p t` tokens in each place `p`.
 The result of firing a transition `t` at a marking `M` is the marking `M'`
 given by
 
 ```text
-forall p, M' p = M p - Pre p t + Post p t.
+forall p, M' p = M p - pre p t + post p t.
 ```
 
 This module contains only the one-step semantics of a net. Firing
@@ -58,15 +58,15 @@ The transition `t` consumes two tokens from `p₁` and produces one token in
 produces the marking `(x - 2, y + 1)`. It is not enabled at `(1, 0)`, because
 `p₁` does not contain enough tokens.
 
-This net corresponds to the tuple `(P, T, Pre, Post)` with:
+This net corresponds to the tuple `(P, T, pre, post)` with:
 
 - `P = {p₁, p₂}`
 - `T = {t}`
-- `Pre` and `Post` given by
+- `pre` and `post` given by
 
 ```text
-Pre p₁ t = 2      Post p₁ t = 0
-Pre p₂ t = 0      Post p₂ t = 1.
+pre p₁ t = 2      post p₁ t = 0
+pre p₂ t = 0      post p₂ t = 1.
 ```
 
 ## References
@@ -111,8 +111,7 @@ variable {P T : Type*} {net : WeightedNet P T} {m : Marking P} {t : T}
 
 /-- A transition `t` is enabled when every place `p` contains at least the number of
 tokens required by `pre p t`. -/
-def Enabled (net : WeightedNet P T)
-    (m : Marking P) (t : T) : Prop :=
+def Enabled (net : WeightedNet P T) (m : Marking P) (t : T) : Prop :=
   ∀ p, net.pre p t ≤ m p
 
 /-- The marking obtained by applying the token update of transition `t` to
@@ -125,21 +124,18 @@ If `t` is not enabled, natural-number subtraction may truncate values to zero,
 so the result may not represent a valid firing.
 The relation `net.Fires src t tgt` additionally requires enabledness, in which
 case no truncation occurs. -/
-def firingResult (net : WeightedNet P T)
-    (src : Marking P) (t : T) : Marking P := fun p =>
-  src p - net.pre p t + net.post p t
+def firingResult (net : WeightedNet P T) (src : Marking P) (t : T) : Marking P :=
+  fun p ↦ src p - net.pre p t + net.post p t
 
 @[simp]
-theorem firingResult_apply
-    (net : WeightedNet P T) (src : Marking P) (t : T) (p : P) :
+theorem firingResult_apply (net : WeightedNet P T) (src : Marking P) (t : T) (p : P) :
     net.firingResult src t p = src p - net.pre p t + net.post p t :=
   rfl
 
 /-- For an enabled transition, adding tokens to the source adds the same
 tokens to the firing result.
 note: this is not true if the transition is not enabled. -/
-theorem firingResult_add
-    (h : net.Enabled m t) (d : Marking P) :
+theorem firingResult_add (h : net.Enabled m t) (d : Marking P) :
     net.firingResult (m + d) t = net.firingResult m t + d := by
   funext p
   have henabled := h p
@@ -147,29 +143,25 @@ theorem firingResult_add
   omega
 
 /-- A marking `m` is dead when no transition is enabled in `m`. -/
-def IsDead (net : WeightedNet P T)
-    (m : Marking P) : Prop :=
+def IsDead (net : WeightedNet P T) (m : Marking P) : Prop :=
   ∀ t, ¬net.Enabled m t
 
 /-- The one-step firing relation of the `net`.
 
 `net.Fires m t m'` means that `t` is enabled at `m` and
 `m'` is the marking computed by `net.firingResult m t`. -/
-def Fires (net : WeightedNet P T)
-    (m : Marking P) (t : T) (m' : Marking P) : Prop :=
+def Fires (net : WeightedNet P T) (m : Marking P) (t : T) (m' : Marking P) : Prop :=
   net.Enabled m t ∧ ∀ p, m' p = net.firingResult m t p
 
 /-- The target of a valid firing is the marking computed by
 `firingResult`. -/
-theorem Fires.eq_firingResult
-    {m' : Marking P} {t : T}
+theorem Fires.eq_firingResult {m' : Marking P} {t : T}
     (h : net.Fires m t m') : m' = net.firingResult m t := by
   funext p
   exact h.right p
 
 /-- A transition is enabled exactly when it can fire to its computed result. -/
-theorem enabled_iff_fires_firingResult
-    (net : WeightedNet P T) (m : Marking P) (t : T) :
+theorem enabled_iff_fires_firingResult (net : WeightedNet P T) (m : Marking P) (t : T) :
     net.Enabled m t ↔ net.Fires m t (net.firingResult m t) := by
   constructor
   · intro henabled
@@ -178,8 +170,7 @@ theorem enabled_iff_fires_firingResult
     exact henabled
 
 /-- Firing a transition from a marking has a unique result. -/
-theorem fires_is_deterministic
-    {m₁ m₂ : Marking P} {t : T}
+theorem fires_is_deterministic {m₁ m₂ : Marking P} {t : T}
     (h₁ : net.Fires m t m₁) (h₂ : net.Fires m t m₂) : m₁ = m₂ := by
   exact h₁.eq_firingResult.trans h₂.eq_firingResult.symm
 
