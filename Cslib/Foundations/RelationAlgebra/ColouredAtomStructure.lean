@@ -8,7 +8,6 @@ module
 
 public import Cslib.Foundations.RelationAlgebra.AtomStructure
 public import Cslib.Foundations.RelationAlgebra.Representation
-import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
@@ -30,11 +29,11 @@ namespace Cslib.RelationAlgebra.Coloured
 variable {A : Type u} {C : Type*} (c : A → C)
 
 /-- TODO -/
-def Cycle : Option A → Option A → Option A → Prop
-  | none, b, d => b = d
-  | some a, none, d => some a = d
-  | some a, some b, none => a = b
-  | some a, some b, some d => ¬ (c a = c b ∧ c b = c d)
+inductive Cycle : Option A → Option A → Option A → Prop
+  | idLeft (a : Option A) : Cycle none a a
+  | idRight (a : Option A) : Cycle a none a
+  | idConv (a : Option A) : Cycle a a none
+  | diversity {a b d : A} : ¬ (c a = c b ∧ c b = c d) → Cycle (some a) (some b) (some d)
 
 /-- TODO -/
 def atoms : AtomStructure (Option A) where
@@ -46,18 +45,29 @@ def atoms : AtomStructure (Option A) where
 theorem mem_cycles {a b d : Option A} : (a, b, d) ∈ (atoms c).cycles ↔ Cycle c a b d := .rfl
 
 @[simp]
-theorem cycle_none_right (a b : Option A) : Cycle c a none b ↔ a = b := by
-  cases a <;> rfl
+theorem cycle_none_left (a b : Option A) : Cycle c none a b ↔ a = b :=
+  ⟨fun h => by cases h <;> rfl, fun h => h ▸ .idLeft a⟩
 
 @[simp]
-theorem cycle_none_last (a b : Option A) : Cycle c a b none ↔ a = b := by
-  cases a <;> cases b <;> simp [Cycle, eq_comm]
+theorem cycle_none_right (a b : Option A) : Cycle c a none b ↔ a = b :=
+  ⟨fun h => by cases h <;> rfl, fun h => h ▸ .idRight a⟩
+
+@[simp]
+theorem cycle_none_last (a b : Option A) : Cycle c a b none ↔ a = b :=
+  ⟨fun h => by cases h <;> rfl, fun h => h ▸ .idConv a⟩
+
+@[simp]
+theorem cycle_some (a b d : A) :
+    Cycle c (some a) (some b) (some d) ↔ ¬ (c a = c b ∧ c b = c d) :=
+  ⟨fun h => by cases h; assumption, .diversity⟩
 
 theorem Cycle.flip {c : A → C} {a b d} (h : Cycle c a b d) : Cycle c a d b := by
-  cases a <;> cases b <;> cases d <;> simp [Cycle] at * <;> grind
+  cases h <;> simp
+  grind
 
 theorem Cycle.swap {c : A → C} {a b d} (h : Cycle c a b d) : Cycle c b a d := by
-  cases a <;> cases b <;> cases d <;> simp [Cycle] at * <;> grind
+  cases h <;> simp
+  grind
 
 /-- TODO -/
 theorem lawful_atoms (hc : ∀ a b, ∃ d, c d ≠ c a ∧ c d ≠ c b) :
@@ -65,20 +75,20 @@ theorem lawful_atoms (hc : ∀ a b, ∃ d, c d ≠ c a ∧ c d ≠ c b) :
   assoc {r q p s t} h k := by
     simp only [mem_cycles] at *
     match r, s, t, p with
-    | none, s, t, p => exact ⟨s, (show q = p from h) ▸ k, rfl⟩
-    | some a, none, t, p => exact ⟨some a, (show t = q from k) ▸ h, rfl⟩
+    | none, s, t, p => exact ⟨s, (cycle_none_left c q p).mp h ▸ k, by simp⟩
+    | some a, none, t, p => exact ⟨some a, (cycle_none_left c t q).mp k ▸ h, by simp⟩
     | some a, some b, none, p =>
-      exact ⟨p, by simp, (show some b = q from k) ▸ h⟩
+      exact ⟨p, by simp, (cycle_none_right c _ q).mp k ▸ h⟩
     | some a, some b, some d, none =>
       have : some a = q := (cycle_none_last c _ _).mp h
-      exact ⟨some d, by simp, by subst q; simp only [Cycle] at *; grind⟩
+      exact ⟨some d, by simp, by subst q; simp only [cycle_some] at *; grind⟩
     | some a, some b, some d, some e =>
       obtain ⟨f, hf, hg⟩ := hc a d
-      exact ⟨some f, by simp [Cycle, hg], by simp only [Cycle]; grind⟩
+      exact ⟨some f, by simp [hg], by simp only [cycle_some]; grind⟩
   id_cycle_right {s r p} hs h := by
     obtain rfl : s = none := hs
     exact ((cycle_none_right c r p).mp h).symm
-  exists_id_cycle_right r := ⟨none, rfl, (cycle_none_right c r r).mpr rfl⟩
+  exists_id_cycle_right r := ⟨none, rfl, .idRight r⟩
   cycle_left h := Cycle.flip h
 
 /-- TODO -/
@@ -112,7 +122,7 @@ theorem block_mul_disjoint (b : C) : Disjoint (block c b * block c b) (block c b
   apply disjoint_iff.mpr
   apply le_bot_iff.mp
   rintro t ⟨⟨r, ⟨a, ha, rfl⟩, s, ⟨d, hd, rfl⟩, h⟩, e, he, rfl⟩
-  exact (h ⟨ha.trans hd.symm, hd.trans he.symm⟩).elim
+  exact ((cycle_some c a d e).mp h ⟨ha.trans hd.symm, hd.trans he.symm⟩).elim
 
 /-- TODO -/
 theorem block_cover [Fintype (Set.range c)] :
@@ -134,116 +144,16 @@ end FiniteColours
 
 /-! TODO -/
 
-section Rows
-
-variable {V : Type u} [LinearOrder V] (row : V → V → A)
-
-private def label (x y : V) : Option A :=
-  if x = y then none else some (row (max x y) (min x y))
-
-private theorem label_symm (x y : V) : label row x y = label row y x := by
-  simp only [label, eq_comm, max_comm, min_comm]
-
-private theorem label_lt {x y : V} (h : x < y) : label row x y = some (row y x) := by
-  simp [label, h.ne, max_eq_right h.le, min_eq_left h.le]
-
-private def Good (z : V) : Prop :=
-  ∀ x y, Cycle c (some (row z x)) (some (row z y)) (label row x y)
-
-private theorem consistent {x y z : V} (hx : Good c row x) (hy : Good c row y)
-    (hz : Good c row z) :
-    Cycle c (label row x y) (label row y z) (label row x z) := by
-  have apex {a b d : V} (hd : Good c row d) (ha : a ≤ d) (hb : b ≤ d) :
-      Cycle c (label row a d) (label row b d) (label row a b) := by
-    rcases ha.eq_or_lt with rfl | ha
-    · rw [label_symm row b a]; simp [label, Cycle]
-    rcases hb.eq_or_lt with rfl | hb
-    · simp [label]
-    rw [label_lt row ha, label_lt row hb]
-    exact hd a b
-  have : (x ≤ y ∧ z ≤ y) ∨ (y ≤ z ∧ x ≤ z) ∨ (y ≤ x ∧ z ≤ x) := by grind
-  rcases this with ⟨h, k⟩ | ⟨h, k⟩ | ⟨h, k⟩
-  · rw [label_symm row y z]
-    exact apex hy h k
-  · rw [label_symm row x y]
-    exact (apex hz h k).flip.swap
-  · rw [label_symm row x y, label_symm row x z]
-    exact (apex hx h k).flip
-
 /-- TODO -/
-private def Extends : Prop :=
-  ∀ (x y : V) (a b : A), Cycle c (some a) (some b) (label row x y) →
-    ∃ z, Good c row z ∧ x < z ∧ y < z ∧ row z x = a ∧ row z y = b
-
-private theorem exists_middle (h : Extends c row) (x y : {z // Good c row z})
-    {a b : Option A} (hab : Cycle c a b (label row x y)) :
-    ∃ z : {z // Good c row z}, label row x z = a ∧ label row z y = b := by
-  match a, b with
-  | none, b =>
-    exact ⟨x, by simp [label], (show b = _ from hab).symm⟩
-  | some a, none =>
-    exact ⟨y, (show some a = _ from hab).symm, by simp [label]⟩
-  | some a, some b =>
-    obtain ⟨z, hz, hx, hy, ha, hb⟩ := h x y a b hab
-    refine ⟨⟨z, hz⟩, (label_lt row hx).trans (congrArg some ha), ?_⟩
-    exact (label_symm row z y).trans ((label_lt row hy).trans (congrArg some hb))
-
-private def rowHom [LawfulAtomStructure (atoms c)] (h : Extends c row) :
-    RelationAlgebraHom (Algebra c) (SetRel {z // Good c row z} {z // Good c row z}) where
-  toFun s := {e | label row e.1 e.2 ∈ s}
-  map_sup' _ _ := rfl
-  map_inf' _ _ := rfl
-  map_top' := rfl
-  map_bot' := rfl
-  map_one' := by
-    ext ⟨x, y⟩
-    change label row x y = none ↔ x = y
-    simp [label, Subtype.ext_iff]
-  map_mul' s t := by
-    ext ⟨x, y⟩
-    constructor
-    · rintro ⟨a, ha, b, hb, hab⟩
-      obtain ⟨z, rfl, rfl⟩ := exists_middle c row h x y hab
-      exact ⟨z, ha, hb⟩
-    · rintro ⟨z, hx, hy⟩
-      exact ⟨_, hx, _, hy, consistent c row x.prop z.prop y.prop⟩
-  map_star' s := by
-    ext ⟨x, y⟩
-    change label row x y ∈ star s ↔ label row y x ∈ s
-    rw [star_trivial, label_symm row]
-
-private theorem good_of_request (x y z : V) (a b : A) (f : V → A)
-    (hf : Function.Injective (c ∘ f)) (ha : ∀ i, c (f i) ≠ c a) (hb : ∀ i, c (f i) ≠ c b)
-    (hr : ∀ i, row z i = if i = x then a else if i = y then b else f i)
-    (h : Cycle c (some a) (some b) (label row x y)) : Good c row z := by
-  intro i j
-  by_cases hij : i = j
-  · subst j; simp [label, Cycle]
-  by_cases hxy : i = x ∧ j = y
-  · obtain ⟨rfl, rfl⟩ := hxy
-    simpa [hr, Ne.symm hij] using h
-  by_cases hyx : i = y ∧ j = x
-  · obtain ⟨rfl, rfl⟩ := hyx
-    rw [label_symm row]
-    simpa [hr, hij] using h.swap
-  have ne : c (row z i) ≠ c (row z j) := by
-    have hne : c (f i) ≠ c (f j) := fun e => hij (hf e)
-    rw [hr, hr]
-    split_ifs <;> grind
-  simp [label, hij, Cycle, ne]
-
-end Rows
+private def ConsistentAt {V : Type u} [LT V] (l : V → V → Option A) (z : V) : Prop :=
+  ∀ x y, x < z → y < z → Cycle c (l x z) (l y z) (l x y)
 
 open Cardinal
 
 /-- TODO -/
 private theorem exists_filler [Infinite A] {V : Type u} (hv : #V = #A)
-    (colours : A ↪ Set.range c) (a b : A) :
+    {g : A → A} (hg : Function.Injective (c ∘ g)) (a b : A) :
     ∃ f : V → A, Function.Injective (c ∘ f) ∧ (∀ i, c (f i) ≠ c a) ∧ (∀ i, c (f i) ≠ c b) := by
-  let g := Set.rangeSplitting c ∘ colours
-  have hg : Function.Injective (c ∘ g) := by
-    rw [← Function.comp_assoc, Set.comp_rangeSplitting]
-    exact Subtype.val_injective.comp colours.injective
   let bad := (c ∘ g) ⁻¹' {c a, c b}
   have hb : bad.Finite := ((Set.finite_singleton _).insert _).preimage hg.injOn
   obtain ⟨e⟩ : Nonempty (V ≃ ↥(badᶜ)) := Cardinal.eq.mp <| hv.trans
@@ -253,43 +163,90 @@ private theorem exists_filler [Infinite A] {V : Type u} (hv : #V = #A)
   · exact fun i h => (e i).prop (Or.inr h)
 
 /-- TODO -/
-private theorem exists_rows [Infinite A] [LinearOrder A] (colours : A ↪ Set.range c) :
-    ∃ row : (ℕ ×ₗ A) → (ℕ ×ₗ A) → A, Extends c row := by
+private theorem exists_labelling [Infinite A] [LinearOrder A] {g : A → A}
+    (hg : Function.Injective (c ∘ g)) :
+    ∃ l : (ℕ ×ₗ A) → (ℕ ×ₗ A) → Option A, (∀ x y, l x y = l y x) ∧
+      (∀ x y, l x y = none ↔ x = y) ∧ ∀ x y a b, Cycle c (some a) (some b) (l x y) →
+        ∃ z : {z // ConsistentAt c l z}, l x z = some a ∧ l z y = some b := by
   let V := ℕ ×ₗ A
   have hv : #V = #A := by
     change #(ℕ × A) = #A
     simp [mk_prod]
   have mul := Cardinal.mul_eq_self (aleph0_le_mk A)
   obtain ⟨code⟩ : Nonempty (V × V × A × A ≃ A) := Cardinal.eq.mp (by simp [mk_prod, hv, mul])
-  choose f hf ha hb using exists_filler c hv colours
+  choose f hf ha hb using exists_filler c hv hg
   let row (z i : V) :=
     let (x, y, a, b) := code.symm (ofLex z).2
     if i = x then a else if i = y then b else f a b i
-  refine ⟨row, ?_⟩
+  let l (x y : V) := if x = y then none else some (if x < y then row y x else row x y)
+  have sym (x y : V) : l x y = l y x := by
+    unfold l
+    split_ifs <;> grind
+  have lt {x y : V} (h : x < y) : l x y = some (row y x) := by simp [l, h.ne, h]
+  refine ⟨l, sym, by simp [l], ?_⟩
   intro x y a b h
   let n := max (ofLex x).1 (ofLex y).1 + 1
   let z := toLex (n, code (x, y, a, b))
   have hr (i : V) : row z i = if i = x then a else if i = y then b else f a b i := by
     simp [row, z]
-  refine ⟨z, good_of_request c row x y z a b _ (hf a b) (ha a b) (hb a b) hr h,
-    Prod.Lex.lt_iff.mpr (.inl (Nat.lt_succ_of_le (le_max_left ..))),
-    Prod.Lex.lt_iff.mpr (.inl (Nat.lt_succ_of_le (le_max_right ..))), by simp [hr], ?_⟩
-  by_cases he : y = x
-  · subst y
-    simp [label, Cycle] at h
-    simp [hr, h]
-  · simp [hr, he]
+  have hx : x < z := Prod.Lex.lt_iff.mpr (.inl (Nat.lt_succ_of_le (le_max_left ..)))
+  have hy : y < z := Prod.Lex.lt_iff.mpr (.inl (Nat.lt_succ_of_le (le_max_right ..)))
+  refine ⟨⟨z, ?_⟩, by simp [lt hx, hr], ?_⟩
+  · intro i j hi hj
+    rw [lt hi, lt hj]
+    by_cases hij : i = j
+    · subst j; simp [l]
+    by_cases he : c (row z i) = c (row z j)
+    · have pair : i = x ∧ j = y ∨ i = y ∧ j = x := by
+        have hne : c (f a b i) ≠ c (f a b j) := fun e => hij (hf a b e)
+        grind
+      rcases pair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · simpa [hr, Ne.symm hij] using h
+      · rw [sym]
+        simpa [hr, hij] using h.swap
+    · simp [l, hij, he]
+  · rw [sym, lt hy, hr]
+    split
+    · subst y; simpa [l] using h
+    · simp
 
 /-- TODO -/
-theorem representable [Infinite A] [LawfulAtomStructure (atoms c)]
-    (colours : A ↪ Set.range c) : Representable (Algebra c) := by
+theorem representable_of_injective_comp [Infinite A] [LawfulAtomStructure (atoms c)]
+    {g : A → A} (hg : Function.Injective (c ∘ g)) : Representable (Algebra c) := by
   classical
   let _ : LinearOrder A := linearOrderOfSTO WellOrderingRel
-  obtain ⟨row, hr⟩ := exists_rows c colours
+  obtain ⟨l, sym, diag, extend⟩ := exists_labelling c hg
+  let X := {z // ConsistentAt c l z}
   let a := Classical.arbitrary A
   let x := toLex (0, a)
-  obtain ⟨z, hz, _⟩ := hr x x a a (by simp [label, Cycle])
-  have : Nonempty {z // Good c row z} := ⟨⟨z, hz⟩⟩
-  exact IsSimple.representable_of_hom (rowHom c row hr)
+  obtain ⟨z, _⟩ := extend x x a a (by simp [(diag x x).mpr rfl])
+  have : Nonempty X := ⟨z⟩
+  have apex (i j k : X) (hi : i < k) (hj : j < k) :
+      Cycle c (l i k) (l j k) (l i j) := k.prop i j hi hj
+  have refl (i j : X) : Cycle c (l i i) (l i j) (l i j) := by
+    simp [(diag i i).mpr rfl]
+  let f : (AtomStructure.pair X).BoundedHom (atoms c) :=
+    { toFun := fun p => l p.1 p.2
+      map_conv' := fun p => sym _ _
+      map_mem_id' := ((diag _ _).trans Subtype.ext_iff.symm).mpr
+      mem_id_of_map' := ((diag _ _).trans Subtype.ext_iff.symm).mp
+      map_cycles' := by
+        rintro ⟨x, z⟩ ⟨_, y⟩ ⟨_, _⟩ ⟨rfl, rfl, rfl⟩
+        change Cycle c (l x z) (l z y) (l x y)
+        grind [Cycle.flip, Cycle.swap]
+      exists_cycle' := by
+        rintro r s ⟨x, y⟩ h
+        match r, s with
+        | none, s =>
+          exact ⟨(x, x), (x, y), (diag x x).mpr rfl, ((cycle_none_left c s _).mp h).symm,
+            rfl, rfl, rfl⟩
+        | some a, none =>
+          exact ⟨(x, y), (y, y), ((cycle_none_right c _ _).mp h).symm, (diag y y).mpr rfl,
+            rfl, rfl, rfl⟩
+        | some a, some b =>
+          obtain ⟨z, hr, hs⟩ := extend x y a b h
+          exact ⟨(x, z), (z, y), hr, hs, rfl, rfl, rfl⟩ }
+  exact IsSimple.representable_of_hom ((ComplexAlgebra.pairEquiv X).toHom.comp
+    (ComplexAlgebra.comap f))
 
 end Cslib.RelationAlgebra.Coloured
