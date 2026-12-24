@@ -105,7 +105,7 @@ abbrev Marking (P : Type*) := P → ℕ
 
 namespace WeightedNet
 
-variable {P T : Type*}
+variable {P T : Type*} {net : WeightedNet P T} {m : Marking P} {t : T}
 
 /-! ## Enabledness and firing -/
 
@@ -138,7 +138,7 @@ theorem firingResult_apply
 /-- For an enabled transition, adding tokens to the source adds the same
 tokens to the firing result.
 note: this is not true if the transition is not enabled. -/
-theorem firingResult_add {net : WeightedNet P T} {m : Marking P} {t : T}
+theorem firingResult_add
     (h : net.Enabled m t) (d : Marking P) :
     net.firingResult (m + d) t = net.firingResult m t + d := by
   funext p
@@ -162,7 +162,7 @@ def Fires (net : WeightedNet P T)
 /-- The target of a valid firing is the marking computed by
 `firingResult`. -/
 theorem Fires.eq_firingResult
-    {net : WeightedNet P T} {m m' : Marking P} {t : T}
+    {m' : Marking P} {t : T}
     (h : net.Fires m t m') : m' = net.firingResult m t := by
   funext p
   exact h.right p
@@ -178,8 +178,8 @@ theorem enabled_iff_fires_firingResult
     exact henabled
 
 /-- Firing a transition from a marking has a unique result. -/
-theorem fires_is_deterministic {net : WeightedNet P T}
-    {m m₁ m₂ : Marking P} {t : T}
+theorem fires_is_deterministic
+    {m₁ m₂ : Marking P} {t : T}
     (h₁ : net.Fires m t m₁) (h₂ : net.Fires m t m₂) : m₁ = m₂ := by
   exact h₁.eq_firingResult.trans h₂.eq_firingResult.symm
 
