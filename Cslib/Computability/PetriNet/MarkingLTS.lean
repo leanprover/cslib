@@ -1,0 +1,62 @@
+/-
+Copyright (c) 2026 Franck Cassez. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Franck Cassez
+-/
+
+module
+
+public import Cslib.Foundations.Semantics.LTS.Basic
+public import Cslib.Computability.PetriNet.Basic
+
+/-!
+# Marking transition systems
+
+Provides the labelled transition system of a weighted P/T net. Its states
+are markings, its labels are net transitions, and its steps are valid firings.
+-/
+
+@[expose] public section
+
+namespace Cslib.PetriNet.WeightedNet
+
+variable {P T : Type*} (net : WeightedNet P T) (m : Marking P) (t : T)
+
+/-- The semantics of `net` is a labelled transition system over all
+markings. Transitions of the weighted P/T net are the labels of the transition
+system. -/
+def toMarkingLTS : Cslib.LTS (Marking P) T where
+  Tr := net.Fires
+
+/-- A transition of the semantics is exactly a firing of the weighted P/T net. -/
+@[simp]
+theorem toMarkingLTS_tr_iff (src : Marking P) (t : T) (tgt : Marking P) :
+    net.toMarkingLTS.Tr src t tgt ↔ net.Fires src t tgt :=
+  Iff.rfl
+
+/-- A transition is enabled at a marking exactly when the marking LTS has an
+outgoing edge carrying that transition as its label. -/
+theorem toMarkingLTS_enabled_iff_exists_tr :
+    net.Enabled m t ↔ ∃ m', net.toMarkingLTS.Tr m t m' := by
+  constructor
+  · intro henabled
+    exact ⟨net.firingResult m t, (net.enabled_iff_fires_firingResult m t).mp henabled⟩
+  · rintro ⟨_, hfires⟩
+    exact hfires.1
+
+/-- The marking LTS has at most one successor for each marking and transition. -/
+instance : net.toMarkingLTS.Deterministic where
+  deterministic _ _ _ _ h₁ h₂ := net.fires_is_deterministic h₁ h₂
+
+/-- A marking is dead in the weighted P/T net exactly when it is terminal in the
+marking LTS. -/
+theorem isDead_iff_toMarkingLTS_isTerminal :
+    net.IsDead m ↔ net.toMarkingLTS.IsTerminal m := by
+  constructor
+  · intro hterminal t m' hfires
+    exact hterminal t hfires.1
+  · intro hterminal t henabled
+    exact hterminal t (net.firingResult m t)
+      ((net.enabled_iff_fires_firingResult m t).mp henabled)
+
+end Cslib.PetriNet.WeightedNet
