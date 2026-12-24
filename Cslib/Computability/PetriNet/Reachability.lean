@@ -6,7 +6,7 @@ Authors: Franck Cassez
 
 module
 
-public import Cslib.Foundations.Semantics.PetriNet.MarkingLTS
+public import Cslib.Computability.PetriNet.MarkingLTS
 
 /-!
 # Petri net reachability

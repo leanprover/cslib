@@ -7,7 +7,7 @@ Authors: Franck Cassez
 module
 
 public import Cslib.Foundations.Semantics.LTS.Basic
-public import Cslib.Foundations.Semantics.PetriNet.Basic
+public import Cslib.Computability.PetriNet.Basic
 
 /-!
 # Marking transition systems

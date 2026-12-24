@@ -138,6 +138,9 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Transducer
 public import Cslib.Computability.Machines.Turing.SingleTape.Defs
 public import Cslib.Computability.Machines.Turing.SingleTape.Deterministic
 public import Cslib.Computability.Machines.Turing.SingleTape.NonDeterministic
+public import Cslib.Computability.PetriNet.Basic
+public import Cslib.Computability.PetriNet.MarkingLTS
+public import Cslib.Computability.PetriNet.Reachability
 public import Cslib.Computability.QueryComplexity.Defs
 public import Cslib.Computability.QueryComplexity.Measures
 public import Cslib.Computability.URM.Basic
@@ -255,9 +258,6 @@ public import Cslib.Foundations.Semantics.LTS.Termination
 public import Cslib.Foundations.Semantics.LTS.Total
 public import Cslib.Foundations.Semantics.LTS.TraceEq
 public import Cslib.Foundations.Semantics.LTS.Union
-public import Cslib.Foundations.Semantics.PetriNet.Basic
-public import Cslib.Foundations.Semantics.PetriNet.MarkingLTS
-public import Cslib.Foundations.Semantics.PetriNet.Reachability
 public import Cslib.Foundations.Syntax.Congruence
 public import Cslib.Foundations.Syntax.Context
 public import Cslib.Foundations.Syntax.HasAlphaEquiv
