@@ -127,7 +127,7 @@ private lemma sub_def {t s : Term} {n : Nat} :
 
 /-- Commutativity of incre. -/
 theorem incre_comm {i j k l t} :
-    (incre j (k + l + i) (incre i l t))=
+    (incre j (k + l + i) (incre i l t)) =
       (incre i l (incre j (k + l) t)) := by
   induction t generalizing l with grind [incre]
 
