@@ -123,15 +123,12 @@ def Term.dev : Term → Term
   | app t u => app t.dev u.dev
 
 /-- t.dev is a par reduction for t. -/
-theorem par_dev (t : Term) : t ⭢∥ t.dev :=
-  match t with
-  | var n => Par.var n
-  | abs t => Par.abs (par_dev t)
-  | app (abs t) u => Par.red (par_dev t) (par_dev u)
-  | app t u => match t with
-      | var n => Par.app (Par.var n) (par_dev u)
-      | abs t' => Par.red (par_dev t') (par_dev u)
-      | app t₁ t₂ => Par.app (par_dev (app t₁ t₂)) (par_dev u)
+theorem par_dev (t : Term) : t ⭢∥ t.dev := by
+  fun_induction dev t with
+  | case1 n => exact Par.var n
+  | case2 t ih => exact Par.abs ih
+  | case3 t s iht ihs => exact Par.red iht ihs
+  | case4 t u _ iht ihu => exact Par.app iht ihu
 
 /-- t.dev is max par reduction for t. -/
 theorem par_to_dev {t u} (h : t ⭢∥ u) : u ⭢∥ (t.dev) := by
