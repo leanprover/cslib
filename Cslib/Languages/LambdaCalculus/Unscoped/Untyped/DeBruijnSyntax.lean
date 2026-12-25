@@ -165,7 +165,7 @@ theorem incre_comm_zero {n s} :
 
 /-- Substitution under a lambda abstraction increments the substitution
 index and lifts the substituting term to avoid variable capture. -/
-@[simp] theorem abs_sub_zero {t : Term} {n : Nat} {s : Term} :
+@[simp] theorem abs_sub {t : Term} {n : Nat} {s : Term} :
     (abs t)[n := s] = abs (t[n + 1 := incre 1 0 s]) := by
   simp_all only [sub_def, subst, decre, incre_comm_zero]
 
@@ -272,7 +272,7 @@ theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
           incre 1 0 (s[k := u]) = (incre 1 0 s)[k + 1 := incre 1 0 u] := by
         simpa only [Nat.add_zero] using
           (sub_lift_zero (t := s) (n := k) (u := u) (i := 0)).symm
-      simpa only [abs_sub_zero, lift, ← incre_comm_zero, Nat.add_assoc, abs.injEq] using
+      simpa only [abs_sub, lift, ← incre_comm_zero, Nat.add_assoc, abs.injEq] using
         (ih (n := n) (m := m + 1) (u := incre 1 0 u) (s := incre 1 0 s))
   | app t₁ t₂ ih₁ ih₂ => simp only [app_sub, ih₁, ih₂]
 
