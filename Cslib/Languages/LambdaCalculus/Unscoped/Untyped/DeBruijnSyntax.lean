@@ -177,7 +177,7 @@ private lemma sub_incre_same {u r : Term} {m : Nat} :
 
 /-- Lifting by one at cutoff `i` commutes with substitution at or above `i`,
 provided the substitution index is incremented accordingly. -/
-@[simp] theorem sub_lift_zero {i : Nat} {t : Term} {n : Nat} {u : Term} :
+@[simp] theorem sub_lift {i : Nat} {t : Term} {n : Nat} {u : Term} :
     (incre 1 i t)[n + i + 1 := incre 1 i u] =
       incre 1 i (t[n + i := u]) := by
   induction t generalizing n u i with
@@ -205,7 +205,7 @@ theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
       have lift (k : Nat) :
           incre 1 0 (s[k := u]) = (incre 1 0 s)[k + 1 := incre 1 0 u] := by
         simpa only [Nat.add_zero] using
-          (sub_lift_zero (t := s) (n := k) (u := u) (i := 0)).symm
+          (sub_lift (t := s) (n := k) (u := u) (i := 0)).symm
       simpa only [abs_sub, lift, ← incre_comm_zero, Nat.add_assoc, abs.injEq] using
         (ih (n := n) (m := m + 1) (u := incre 1 0 u) (s := incre 1 0 s))
   | app t₁ t₂ ih₁ ih₂ => simp only [app_sub, ih₁, ih₂]
