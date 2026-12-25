@@ -151,7 +151,7 @@ private theorem fullInterpretation_isComplete_two_of_infinite [Infinite U] :
       (List.finRange n).foldr (fun i acc => e (x i, acc)) (Classical.arbitrary U)
     have hpair (p q : (Fin n → U) → U) :
         Synthesis (fullInterpretation (k := 2)) {p, q} {fun x => e (p x, q x)} 1 := by
-      simpa using (Synthesis.of_mem (Set.mem_insert p {q})).full_binary
+      simpa using (Synthesis.of_mem (Set.mem_insert_self p {q})).full_binary
         (Synthesis.of_mem (Set.mem_insert_of_mem p rfl)) (fun a b => e (a, b))
     have hencode := Synthesis.foldr (fun a b => e (a, b)) 1 hpair (List.finRange n)
       (Synthesis.full_const (s := inputs n) (Classical.arbitrary U))
