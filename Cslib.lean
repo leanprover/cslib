@@ -151,6 +151,8 @@ public import Cslib.Computability.Machines.WordRAM.Operations
 public import Cslib.Computability.PetriNet.Basic
 public import Cslib.Computability.PetriNet.MarkingLTS
 public import Cslib.Computability.PetriNet.Reachability
+public import Cslib.Computability.QueryComplexity.Bounds
+public import Cslib.Computability.QueryComplexity.DecisionTree
 public import Cslib.Computability.QueryComplexity.Defs
 public import Cslib.Computability.QueryComplexity.Measures
 public import Cslib.Computability.URM.Basic
