@@ -10,7 +10,7 @@ public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.BetaReduction
 /-!
 # Parallel β-reduction and complete developments
 
-This file defines parallel β-reduction on de Bruijn lambda terms.  Parallel reduction
+This file defines parallel β-reduction on de Bruijn lambda terms. Parallel reduction
 contracts β-redexes across a term in a syntax-directed way, and it is the key technical
 device used later to prove the Church–Rosser theorem.
 
@@ -45,7 +45,7 @@ open Term
 /-- Parallel β-reduction (syntax-directed). -/
 @[reduction_sys "∥"]
 inductive Par : Term → Term → Prop
-  | var (n) : Par (var  n) (var  n)
+  | var (n) : Par (var n) (var n)
   | abs {t t'} : Par t t' → Par (abs t) (abs t')
   | app {t t' u u'} : Par t t' → Par u u' →
       Par (app t u) (app t' u')
@@ -64,14 +64,14 @@ theorem beta_subset_par {a b} (h : a ⭢β b) : a ⭢∥ b := by
   induction h with
   | appL h ih => exact Par.app ih par_refl
   | appR h ih => exact Par.app par_refl ih
-  | abs h ih  => exact Par.abs ih
-  | red t s  => exact Par.red par_refl par_refl
+  | abs h ih => exact Par.abs ih
+  | red t s => exact Par.red par_refl par_refl
 
 /-- Simulation lemma: `Par ⊆ BetaStar`. -/
 theorem par_subset_betaStar {a b} (h : a ⭢∥ b) :
     a ↠β b := by
   induction h with
-  | var n => exact refl (var  n)
+  | var n => exact refl (var n)
   | app hpt hpu hbt hbu =>
       exact .trans
               (BetaStar.appL hbt) (BetaStar.appR hbu)
@@ -145,12 +145,12 @@ def Term.dev : Term → Term
 /-- t.dev is a par reduction for t. -/
 theorem par_dev (t : Term) : t ⭢∥ t.dev :=
   match t with
-  | var n     => Par.var n
-  | abs t     => Par.abs (par_dev t)
+  | var n => Par.var n
+  | abs t => Par.abs (par_dev t)
   | app (abs t) u => Par.red (par_dev t) (par_dev u)
   | app t u => match t with
-      | var n     => Par.app (Par.var n) (par_dev u)
-      | abs t'    => Par.red (par_dev t') (par_dev u)
+      | var n => Par.app (Par.var n) (par_dev u)
+      | abs t' => Par.red (par_dev t') (par_dev u)
       | app t₁ t₂ => Par.app (par_dev (app t₁ t₂)) (par_dev u)
 
 /-- t.dev is max par reduction for t. -/
