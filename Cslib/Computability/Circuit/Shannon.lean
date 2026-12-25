@@ -49,20 +49,34 @@ open Nat (card)
 universe v u
 variable {σ : Signature.{v}} {U : Type u}
 
+/-- Number of scalar functions of `n` arguments on a carrier of size `q`. Each of the
+`q ^ n` input tuples admits an independent choice of output. -/
+abbrev functionCount (q n : ℕ) : ℕ := q ^ (q ^ n)
+
+/-- Counting all functions on a finite carrier gives the denominator in Shannon's bound. -/
+theorem card_functions (U : Type*) [Finite U] (n : ℕ) :
+    card ((Fin n → U) → U) = functionCount (card U) n := by
+  simp [functionCount, Nat.card_fun]
+
+/-- The integer gate budget in the binary Shannon bound, rounded down.
+At zero inputs natural division gives zero. -/
+abbrev gateBudget (q n : ℕ) : ℕ := q ^ n / n
+
 /-- A finite counting bound yields a hard function without asymptotic assumptions. -/
-theorem exists_hard_function_of_card_lt [Finite σ.Op] [Finite U]
+theorem exists_hard_function_of_card_lt [Finite U]
     (I : Interpretation σ U) (n s : ℕ)
-    (h : (computableFunctions I n s).ncard < card U ^ (card U ^ n)) :
+    (h : (computableFunctions I n s).ncard < functionCount (card U) n) :
     ∃ f : (Fin n → U) → U, ∀ c : Circuit σ n 1, c.Computes I (single f) → s < c.size := by
   obtain ⟨f, _, hf⟩ := Set.exists_mem_notMem_of_ncard_lt_ncard
-    (s := computableFunctions I n s) (t := Set.univ) (by simpa [Nat.card_fun] using h)
+    (s := computableFunctions I n s) (t := Set.univ)
+    (by simpa only [Set.ncard_univ, card_functions] using h) (Set.toFinite _)
   exact ⟨f, fun c hc => lt_of_not_ge fun hs => hf ⟨c, hc, hs⟩⟩
 
 /-- A finite Shannon criterion for the full basis, valid simultaneously for every arity,
 input count, and gate budget. The factorial correction accounts for gate relabelings. -/
 theorem exists_hard_full_function [Finite U] (k n s : ℕ)
     (h : (s + 1) * fullBasisLineBound (card U) k n s ^ s * (n + s) <
-        card U ^ (card U ^ n) * s.factorial) :
+        functionCount (card U) n * s.factorial) :
     ∃ f : (Fin n → U) → U, ∀ c : Circuit (fullSignature k U) n 1,
       c.Computes fullInterpretation (single f) → s < c.size := by
   apply exists_hard_function_of_card_lt
@@ -152,8 +166,10 @@ signature whose operations have arity at most two: the fraction of functions com
 that budget tends to zero. -/
 theorem tendsto_card_computableFunctions_div [Finite σ.Op] [Finite U] [Nontrivial U]
     (I : Interpretation σ U) (arity_le : ∀ op, σ.Arity op ≤ 2) :
-    Tendsto (fun n : ℕ => ((computableFunctions I n (card U ^ n / n)).ncard : ℝ) /
-      (card U : ℝ) ^ (card U ^ n)) atTop (𝓝 0) := by
+    Tendsto (fun n =>
+      ((computableFunctions I n (gateBudget (card U) n)).ncard : ℝ) / functionCount (card U) n)
+      atTop (𝓝 0) := by
+  simp only [gateBudget, functionCount, Nat.cast_pow]
   have hq : (0 : ℝ) < card U := by exact_mod_cast Nat.card_pos
   have hbudget : Tendsto (fun n : ℕ => card U ^ n / n) atTop atTop :=
     tendsto_atTop_mono' atTop (Nat.eventually_add_one_le_pow_div Finite.one_lt_card)
@@ -178,6 +194,7 @@ theorem exists_hard_function [Finite U] [Nontrivial U]
   apply eventually_atTop.mp
   filter_upwards [(tendsto_card_computableFunctions_div fullInterpretation hfull).eventually
     (gt_mem_nhds one_pos), eventually_ge_atTop 1] with n hn hn0
+  simp only [gateBudget, functionCount, Nat.cast_pow] at hn
   rw [div_lt_one (pow_pos hq _)] at hn
   obtain ⟨f, hf⟩ := exists_hard_function_of_card_lt (fullInterpretation (k := 2) (Carrier := U))
     n (card U ^ n / n) (by exact_mod_cast hn)
