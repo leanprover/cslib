@@ -101,8 +101,7 @@ private lemma sub_def {t s : Term} {n : Nat} :
 @[simp] theorem incre_zero {l t} : incre 0 l t = t := by
   induction t generalizing l with grind [incre]
 
-/-- Decrement of increment with same bound is the same.
-Lemma for `var_sub_self` -/
+/-- Lowering cancels a shift by one at the same cutoff. -/
 @[simp] theorem decre_incre {l t} :
     decre 1 l (incre 1 l t) = t := by
   induction t generalizing l with grind [incre, decre]
@@ -121,7 +120,7 @@ Lemma for `var_sub_self` -/
     (var k)[n := s] = var (k - 1) := by
   grind [sub_def, subst, decre]
 
-/-- Increments elimination for same lower bound. -/
+/-- Two shifts at the same cutoff add up. -/
 @[simp] theorem incre_incre {i j n t} :
     (incre i n (incre j n t)) = (incre (i + j) n t) := by
   induction t generalizing i n with grind [incre]
@@ -176,6 +175,8 @@ private lemma sub_incre_same {u r : Term} {m : Nat} :
     (incre 1 m u)[m := r] = u := by
   simp_all only [sub_def, subst_zero_incre, decre_incre]
 
+/-- Lifting by one at cutoff `i` commutes with substitution at or above `i`,
+provided the substitution index is incremented accordingly. -/
 @[simp] theorem sub_lift_zero {i : Nat} {t : Term} {n : Nat} {u : Term} :
     (incre 1 i t)[n + i + 1 := incre 1 i u] =
       incre 1 i (t[n + i := u]) := by
@@ -193,6 +194,8 @@ private lemma sub_comm_var {k n m : Nat} {u s : Term} :
       (var k)[m := s][n + m := u] := by
   grind [sub_def, subst, decre, decre_incre, subst_zero_incre]
 
+/-- Two substitutions commute after adjusting the indices and the substituted terms.
+Substitution composition lemma for de Bruijn indices. -/
 theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
     t[n + m + 1 := incre 1 m u][m := s[n + m := u]] =
       t[m := s][n + m := u] := by
@@ -207,6 +210,8 @@ theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
         (ih (n := n) (m := m + 1) (u := incre 1 0 u) (s := incre 1 0 s))
   | app t₁ t₂ ih₁ ih₂ => simp only [app_sub, ih₁, ih₂]
 
+/-- Specialization of `sub_comm` to substitution at index `0` with a lifted term
+as the other substituent. -/
 theorem sub_sub_incre {t : Term} {n k : Nat} {u s : Term} :
     t[n + 1 := incre (1 + k) 0 u][0 := s[n := incre k 0 u]] =
       t[0 := s][n := incre k 0 u] := by
