@@ -1,0 +1,165 @@
+/-
+Copyright (c) 2026 Chris Anto Fröschl. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Chris Anto Fröschl
+-/
+
+module
+
+public import Cslib.Foundations.Relation.Attr
+public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquiv
+
+/-! # Named λ-terms up to α-equivalence
+
+The type `TermAlpha Var` of named λ-terms quotiented by α-equivalence, so that terms differing
+only in the names of bound variables are equal. Variables, application, abstraction and
+capture-avoiding substitution are lifted from raw terms, and β- and η-reduction are defined
+directly on the quotient.
+
+## Main definitions
+
+* `TermAlpha` : the quotient, with `⟦m⟧α` the class of `m` and `TermAlpha.var`, `app`, `abs`,
+  `subst` and `fv` lifted from raw terms.
+* `BetaAlpha`, `EtaAlpha` : β- and η-reduction on `TermAlpha`.
+-/
+
+@[expose] public section
+
+namespace Cslib
+
+universe u
+
+variable {Var : Type u} [DecidableEq Var] [HasFresh Var]
+
+namespace LambdaCalculus.Named.Untyped
+
+/-- α-equivalence as a `Setoid`: two raw terms are identified when they differ only in the names
+of their bound variables. -/
+def Term.alphaSetoid (Var : Type u) [DecidableEq Var] [HasFresh Var] : Setoid (Term Var) where
+  r := Term.AlphaEquiv
+  iseqv := ⟨Term.AlphaEquiv.refl, Term.AlphaEquiv.symm, Term.AlphaEquiv.trans⟩
+
+/-- Raw terms up to α-equivalence. -/
+def TermAlpha (Var : Type u) [DecidableEq Var] [HasFresh Var] : Type u :=
+  Quotient (Term.alphaSetoid Var)
+
+namespace TermAlpha
+
+/-- The α-equivalence class of a raw term. -/
+def mk (m : Term Var) : TermAlpha Var := Quotient.mk (Term.alphaSetoid Var) m
+
+@[inherit_doc] scoped notation "⟦" m "⟧α" => TermAlpha.mk m
+
+/-- Two raw terms have the same class iff they are α-equivalent. -/
+lemma mk_eq_mk {m n : Term Var} : (⟦m⟧α : TermAlpha Var) = ⟦n⟧α ↔ m =α n :=
+  Quotient.eq
+
+/-- Variables of `TermAlpha`. -/
+def var (x : Var) : TermAlpha Var := ⟦Term.var x⟧α
+
+/-- Application in `TermAlpha`, lifted from raw terms. -/
+def app : TermAlpha Var → TermAlpha Var → TermAlpha Var :=
+  Quotient.map₂ Term.app (fun _ _ h₁ _ _ h₂ => Term.AlphaEquiv.app h₁ h₂)
+
+/-- Abstraction in `TermAlpha`, lifted from raw terms. This operation is *not* injective. -/
+def abs (x : Var) : TermAlpha Var → TermAlpha Var :=
+  Quotient.map (Term.abs x) (fun _ _ h => Term.AlphaEquiv.abs_congr h)
+
+/-- Capture-avoiding substitution on `TermAlpha`, well defined because substitution respects
+α-equivalence (`Term.subst.preserve_AlphaEquiv`). -/
+def subst (M : TermAlpha Var) (x : Var) (N : TermAlpha Var) : TermAlpha Var :=
+  Quotient.map₂ (fun m n => m[x := n])
+    (fun _ _ h₁ _ _ h₂ => Term.subst.preserve_AlphaEquiv h₁ h₂) M N
+
+instance : HasSubstitution (TermAlpha Var) Var (TermAlpha Var) where
+  subst := subst
+
+/-- Free variables of a `TermAlpha`, well defined because α-equivalent terms have the same free
+variables (`Term.AlphaEquiv.same_fv`). -/
+def fv : TermAlpha Var → Finset Var :=
+  Quotient.lift Term.fv (fun _ _ h => Term.AlphaEquiv.same_fv h)
+
+/-- Application on classes is application on representatives. -/
+lemma app_mk (m n : Term Var) : app ⟦m⟧α ⟦n⟧α = ⟦Term.app m n⟧α := rfl
+
+/-- Abstraction on classes is abstraction on representatives. -/
+lemma abs_mk (x : Var) (m : Term Var) : abs x ⟦m⟧α = ⟦Term.abs x m⟧α := rfl
+
+/-- Substitution on classes is substitution on representatives. -/
+lemma subst_mk (m n : Term Var) (x : Var) :
+    ⟦m⟧α[x := ⟦n⟧α] = ⟦m[x := n]⟧α := rfl
+
+/-- The free variables of a class are those of its representatives. -/
+lemma fv_mk (m : Term Var) : (⟦m⟧α : TermAlpha Var).fv = m.fv := rfl
+
+/-- Induction principle for `TermAlpha`: every element is the class of a raw term. -/
+@[elab_as_elim, cases_eliminator]
+protected lemma ind {motive : TermAlpha Var → Prop} (h : ∀ m, motive ⟦m⟧α) (M) :
+    motive M := Quotient.ind h M
+
+/-- Substituting for a variable replaces it. -/
+lemma var_subst_self (x : Var) (M : TermAlpha Var) : (var x)[x := M] = M := by
+  cases M
+  cbv
+
+/-- Substitution leaves every other variable unchanged. -/
+lemma var_subst_of_ne {x y : Var} (hyx : y ≠ x) (M : TermAlpha Var) :
+    (var y)[x := M] = var y := by
+  cases M
+  simp [var, subst_mk, hyx]
+
+/-- Substitution distributes over application. -/
+lemma app_subst (M N P : TermAlpha Var) (x : Var) :
+    (app M N)[x := P] = app (M[x := P]) (N[x := P]) := by
+  cases M; cases N; cases P
+  simp [app_mk, subst_mk]
+
+/-- Substitution stops at an abstraction that binds the substituted variable. -/
+lemma abs_subst_self (x : Var) (M N : TermAlpha Var) : (abs x M)[x := N] = abs x M := by
+  cases M; cases N
+  simp [abs_mk, subst_mk]
+
+/-- Substitution goes under an abstraction whose bound variable is neither the substituted
+variable nor free in the substituted term. -/
+lemma abs_subst_of_ne {x y : Var} (hyx : y ≠ x) (M N : TermAlpha Var) (hy : y ∉ N.fv) :
+    (abs y M)[x := N] = abs y (M[x := N]) := by
+  cases M; cases N
+  simp_all [abs_mk, subst_mk, fv_mk]
+
+end TermAlpha
+
+/-- β-reduction on `TermAlpha`, with the usual rules. -/
+@[reduction_sys "βα"]
+inductive BetaAlpha : TermAlpha Var → TermAlpha Var → Prop where
+  /-- Contraction of a β-redex. -/
+  | red (x : Var) (M N : TermAlpha Var) :
+      BetaAlpha (TermAlpha.app (TermAlpha.abs x M) N) M[x := N]
+  /-- Congruence in the left argument of an application. -/
+  | appL {M N : TermAlpha Var} (Z : TermAlpha Var) :
+      BetaAlpha M N → BetaAlpha (TermAlpha.app M Z) (TermAlpha.app N Z)
+  /-- Congruence in the right argument of an application. -/
+  | appR {M N : TermAlpha Var} (Z : TermAlpha Var) :
+      BetaAlpha M N → BetaAlpha (TermAlpha.app Z M) (TermAlpha.app Z N)
+  /-- Congruence under an abstraction. -/
+  | abs {M N : TermAlpha Var} (x : Var) :
+      BetaAlpha M N → BetaAlpha (TermAlpha.abs x M) (TermAlpha.abs x N)
+
+/-- η-reduction on `TermAlpha`. -/
+@[reduction_sys "ηα"]
+inductive EtaAlpha : TermAlpha Var → TermAlpha Var → Prop where
+  /-- Contraction of an η-redex `λx. M x` with `x` not free in `M`. -/
+  | red (x : Var) (M : TermAlpha Var) (h : x ∉ M.fv) :
+      EtaAlpha (TermAlpha.abs x (TermAlpha.app M (TermAlpha.var x))) M
+  /-- Congruence in the left argument of an application. -/
+  | appL {M N : TermAlpha Var} (Z : TermAlpha Var) :
+      EtaAlpha M N → EtaAlpha (TermAlpha.app M Z) (TermAlpha.app N Z)
+  /-- Congruence in the right argument of an application. -/
+  | appR {M N : TermAlpha Var} (Z : TermAlpha Var) :
+      EtaAlpha M N → EtaAlpha (TermAlpha.app Z M) (TermAlpha.app Z N)
+  /-- Congruence under an abstraction. -/
+  | abs {M N : TermAlpha Var} (x : Var) :
+      EtaAlpha M N → EtaAlpha (TermAlpha.abs x M) (TermAlpha.abs x N)
+
+end LambdaCalculus.Named.Untyped
+
+end Cslib
