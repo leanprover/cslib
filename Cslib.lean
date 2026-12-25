@@ -150,6 +150,9 @@ public import Cslib.Computability.Machines.WordRAM.Execution
 public import Cslib.Computability.Machines.WordRAM.Operations
 public import Cslib.Computability.PetriNet.Basic
 public import Cslib.Computability.PetriNet.MarkingLTS
+public import Cslib.Computability.PetriNet.ObjectNet.EOS.Ref.Basic
+public import Cslib.Computability.PetriNet.ObjectNet.EOS.Ref.Semantics
+public import Cslib.Computability.PetriNet.ObjectNet.EOS.Ref.ToPT
 public import Cslib.Computability.PetriNet.Reachability
 public import Cslib.Computability.QueryComplexity.Defs
 public import Cslib.Computability.QueryComplexity.Measures
