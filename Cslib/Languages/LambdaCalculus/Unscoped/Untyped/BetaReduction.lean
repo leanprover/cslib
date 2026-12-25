@@ -17,7 +17,7 @@ application and abstraction.
 
 ## Main definitions
 
-* `Lambda.Beta`: one-step β-reduction.
+* `Beta`: one-step β-reduction.
 
 ## Main lemmas
 
@@ -46,16 +46,20 @@ inductive Beta : Term → Term → Prop
 
 namespace BetaStar
 
+/-- Multi-step β-reduction is compatible with application in the function position. -/
 theorem appL {t t' u : Term} (h : t ↠β t') :
     (app t u) ↠β (app t' u) := h.lift (app · u) (fun _ _ => .appL)
 
+/-- Multi-step β-reduction is compatible with application in the argument position. -/
 theorem appR {t u u' : Term} (h : u ↠β u') :
     (app t u) ↠β (app t u') := h.lift (app t ·) (fun _ _ => .appR)
 
+/-- Multi-step β-reduction is compatible with application. -/
 theorem app {t t' u u'}
     (ht : t ↠β t') (hu : u ↠β u') :
     (app t u) ↠β (app t' u') := (appL ht).trans (appR hu)
 
+/-- Multi-step β-reduction is compatible with abstraction. -/
 theorem abs {t t' : Term} (h : t ↠β t') :
     (abs t) ↠β (abs t') := h.lift Term.abs (fun _ _ => Beta.abs)
 
