@@ -16,6 +16,7 @@ import CslibTests.DFA
 import CslibTests.DiffieHellman
 import CslibTests.Encoding
 import CslibTests.FreeMonad
+import CslibTests.GraphReduction
 import CslibTests.GrindLint
 import CslibTests.HML
 import CslibTests.HasFresh
