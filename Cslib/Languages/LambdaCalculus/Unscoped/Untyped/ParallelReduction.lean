@@ -102,38 +102,18 @@ theorem incre_par {a b i l} (h : a ⭢∥ b) :
 lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
   (k : Nat) (n : Nat) :
     t[n := incre k 0 u] ⭢∥ t'[n := incre k 0 u'] := by
-  match t, t' with
-  | var t, var t' =>
-      match ht with
-      | Par.var t =>
-          obtain h | h | h := lt_trichotomy t n
-          · simp_all only [var_sub_of_lt, par_refl]
-          · simp_all only [var_sub_self, incre_par]
-          · simp_all only [gt_iff_lt, var_sub_of_gt, par_refl]
-  | abs t, abs t' => match ht with
-      | Par.abs ht' =>
-          have hp := Par.abs
-            (par_subst ht' hu (1 + k) (n + 1))
-          simpa only [abs_sub, incre_incre] using hp
-  | app t₁ t₂, t' => match t₁ with
-      | abs t₁ => match ht with
-          | Par.app ht₁ ht₂ =>
-              exact Par.app
-                (par_subst ht₁ hu k n) (par_subst ht₂ hu k n)
-          | Par.red ht₁ ht₂ =>
-              have hp := Par.red
-                (par_subst ht₁ hu (1 + k) (n + 1))
-                (par_subst ht₂ hu k n)
-              rw [sub_sub_incre] at hp
-              simpa only [app_sub, abs_sub, incre_incre] using hp
-      | var t₁ => match ht with
-          | Par.app ht₁ ht₂ =>
-              exact Par.app
-                (par_subst ht₁ hu k n) (par_subst ht₂ hu k n)
-      | app t₁ t₁' => match ht with
-          | Par.app ht₁ ht₂ =>
-              exact Par.app
-                (par_subst ht₁ hu k n) (par_subst ht₂ hu k n)
+  induction ht generalizing k n with
+  | var m =>
+      obtain h | rfl | h := lt_trichotomy m n
+      · simp only [var_sub_of_lt h, par_refl]
+      · simp only [var_sub_self, incre_par hu]
+      · simp only [var_sub_of_gt h, par_refl]
+  | abs _ ih => simpa only [abs_sub, incre_incre] using Par.abs (ih (1 + k) (n + 1))
+  | app _ _ ih₁ ih₂ => exact Par.app (ih₁ k n) (ih₂ k n)
+  | red _ _ ih₁ ih₂ =>
+      have hp := Par.red (ih₁ (1 + k) (n + 1)) (ih₂ k n)
+      rw [sub_sub_incre] at hp
+      simpa only [app_sub, abs_sub, incre_incre] using hp
 
 /-- Complete development (maximal Par) for a term. -/
 def Term.dev : Term → Term
