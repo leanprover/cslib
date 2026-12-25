@@ -76,14 +76,26 @@ theorem Crosses.congr {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Sym
   | left h _ _ ih1 ih2 =>
     exact .left (by rw [← ht _ le_rfl]; exact h) (ih1 fun j hj => ht j (by lia)) (ih2 ht)
 
-private theorem Reaches.congr {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
+/-- Two tapes that agree on the cells up to `i` have the same crossings of cell `i`. -/
+theorem Crosses.congr_iff {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
+    {q s : State} (ht : ∀ j ≤ i, t j = t' j) : Crosses a t i q s ↔ Crosses a t' i q s :=
+  ⟨fun h => h.congr ht, fun h => h.congr fun j hj => (ht j hj).symm⟩
+
+/-- `Reaches a t i` only depends on the cells before `i`. -/
+theorem Reaches.congr {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
     {s : State} (h : Reaches a t i s) (ht : ∀ j < i, t j = t' j) : Reaches a t' i s := by
   induction h with
   | zero => exact .zero
   | succ _ hc ih =>
     exact .succ (ih fun j hj => ht j (by lia)) (hc.congr fun j hj => ht j (by lia))
 
-private theorem exists_iterate_of_crosses {a : TwoWayDA State Symbol} {w : List Symbol}
+/-- Two tapes that agree on the cells before `i` reach cell `i` in the same states. -/
+theorem Reaches.congr_iff {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
+    {s : State} (ht : ∀ j < i, t j = t' j) : Reaches a t i s ↔ Reaches a t' i s :=
+  ⟨fun h => h.congr ht, fun h => h.congr fun j hj => (ht j hj).symm⟩
+
+/-- A crossing of cell `i` is realised by finitely many steps of the run. -/
+theorem exists_iterate_of_crosses {a : TwoWayDA State Symbol} {w : List Symbol}
     {i : ℕ} {q s : State} (hi : i < w.length + 2) (h : Crosses a (tape w) i q s) :
     ∃ n, (a.step w)^[n] ⟨q, ⟨i, by lia⟩⟩ = ⟨s, ⟨i + 1, by lia⟩⟩ := by
   induction h with
@@ -98,7 +110,9 @@ private theorem exists_iterate_of_crosses {a : TwoWayDA State Symbol} {w : List 
       simp [step, hi, hl]
     rw [hstep, hn₁, hn₂]
 
-private theorem exists_run_of_reaches {a : TwoWayDA State Symbol} {w : List Symbol}
+/-- If the head reaches cell `i` in state `s`, then the run gets there after finitely many
+steps. -/
+theorem exists_run_of_reaches {a : TwoWayDA State Symbol} {w : List Symbol}
     {i : ℕ} {s : State} (hi : i ≤ w.length + 2) (h : Reaches a (tape w) i s) :
     ∃ n, a.run w n = ⟨s, ⟨i, by lia⟩⟩ := by
   induction h with
@@ -108,7 +122,9 @@ private theorem exists_run_of_reaches {a : TwoWayDA State Symbol} {w : List Symb
     obtain ⟨n₂, hn₂⟩ := exists_iterate_of_crosses (by lia) hc
     exact ⟨n₂ + n₁, by rw [run, Function.iterate_add_apply, ← run, hn₁, hn₂]⟩
 
-private theorem crosses_of_iterate_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n : ℕ} :
+/-- If `n` steps started at cell `i` end to the right of cell `i`, then the head crosses cell `i`
+within those `n` steps. -/
+theorem crosses_of_iterate_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n : ℕ} :
     ∀ {i : ℕ} {q : State} (hi : i < w.length + 2),
       i + 1 ≤ ((a.step w)^[n] ⟨q, ⟨i, by lia⟩⟩).pos.val →
       ∃ m ≤ n, ∃ s', (a.step w)^[m] ⟨q, ⟨i, by lia⟩⟩ = ⟨s', ⟨i + 1, by lia⟩⟩ ∧
@@ -146,7 +162,9 @@ private theorem crosses_of_iterate_ge {a : TwoWayDA State Symbol} {w : List Symb
         rw [Function.iterate_add_apply, Function.iterate_add_apply, Function.iterate_one,
           hstep, hm₁, hm₂]
 
-private theorem reaches_of_run_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n j : ℕ}
+/-- If the run is at cell `j` or further after `n` steps, then it reached cell `j` within those
+`n` steps. -/
+theorem reaches_of_run_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n j : ℕ}
     (hj : j ≤ w.length + 2) (hpos : j ≤ (a.run w n).pos.val) :
     ∃ m ≤ n, ∃ s', a.run w m = ⟨s', ⟨j, by lia⟩⟩ ∧ Reaches a (tape w) j s' := by
   induction j with
@@ -232,6 +250,13 @@ theorem crosses_succ_iff (a : TwoWayDA State Symbol) {t : ℕ → TapeSymbol Sym
     | right hr => exact .right hr
     | left hl hτp _ ih => exact .left hl ((hτ _ _).mp hτp) ih
 
+/-- If `τ` describes the crossings of cell `i`, then `cross a τ` computes those of cell `i + 1`. -/
+theorem cross_eq_some_iff_crosses (a : TwoWayDA State Symbol) {t : ℕ → TapeSymbol Symbol}
+    {i : ℕ} {τ : State → Option State} {q s : State}
+    (hτ : ∀ p r, τ p = some r ↔ Crosses a t i p r) :
+    a.cross τ (t (i + 1)) q = some s ↔ Crosses a t (i + 1) q s := by
+  rw [a.cross_eq_some_iff, a.crosses_succ_iff hτ]
+
 /-- Shepherdson's one-way deterministic automaton for a two-way deterministic automaton. -/
 noncomputable def toDAFinAcc (a : TwoWayDA State Symbol) :
     DA.FinAcc (Option State × (State → Option State)) Symbol where
@@ -266,15 +291,14 @@ theorem mtr_toDAFinAcc (a : TwoWayDA State Symbol) (w : List Symbol) :
       cases j <;> grind [tape]
     have hu' : ∀ s, (a.toDAFinAcc.mtr a.toDAFinAcc.start w).1 = some s ↔
         Reaches a (tape (w ++ [x])) (w.length + 1) s := fun s =>
-      (hu s).trans ⟨fun h => h.congr fun j hj => hpre j (by lia),
-        fun h => h.congr fun j hj => (hpre j (by lia)).symm⟩
+      (hu s).trans (Reaches.congr_iff fun j hj => hpre j (by lia))
     have hτ' : ∀ q s, (a.toDAFinAcc.mtr a.toDAFinAcc.start w).2 q = some s ↔
         Crosses a (tape (w ++ [x])) w.length q s := fun q s =>
-      (hτ q s).trans ⟨fun h => h.congr hpre, fun h => h.congr fun j hj => (hpre j hj).symm⟩
+      (hτ q s).trans (Crosses.congr_iff hpre)
     have hsym : tape (w ++ [x]) (w.length + 1) = .sym x := by simp [tape]
     have hstep : ∀ q s, a.cross (a.toDAFinAcc.mtr a.toDAFinAcc.start w).2 (.sym x) q = some s ↔
         Crosses a (tape (w ++ [x])) (w.length + 1) q s := fun q s => by
-      rw [a.cross_eq_some_iff, ← hsym, ← a.crosses_succ_iff hτ']
+      rw [← hsym, a.cross_eq_some_iff_crosses hτ']
     rw [FLTS.mtr_concat_eq]
     refine ⟨fun s => ?_, fun q s => by simpa [toDAFinAcc] using hstep q s⟩
     simp only [toDAFinAcc, Option.bind_eq_some_iff, List.length_append, List.length_singleton]
@@ -298,7 +322,7 @@ theorem language_toDAFinAcc (a : TwoWayDA State Symbol) :
   simp only [toDAFinAcc, Set.mem_ofPred_eq, Option.bind_eq_some_iff]
   constructor
   · rintro ⟨s, hs, q, hq, hc⟩
-    rw [a.cross_eq_some_iff, ← tape_last w, ← a.crosses_succ_iff hτ] at hc
+    rw [← tape_last w, a.cross_eq_some_iff_crosses hτ] at hc
     obtain ⟨n, hn⟩ := (a.exists_run_iff_reaches w s).mpr (.succ ((hu q).mp hq) hc)
     exact ⟨n, by rw [TwoWayDACfg.IsAccepting, TwoWayDACfg.IsHalted, hn]; exact ⟨rfl, hs⟩⟩
   · rintro ⟨n, hhalt, hacc⟩
@@ -306,7 +330,7 @@ theorem language_toDAFinAcc (a : TwoWayDA State Symbol) :
     cases (a.exists_run_iff_reaches w _).mp ⟨n, hn⟩ with
     | succ hr hc =>
       refine ⟨(a.run w n).state, hacc, _, (hu _).mpr hr, ?_⟩
-      rw [a.cross_eq_some_iff, ← tape_last w, ← a.crosses_succ_iff hτ]
+      rw [← tape_last w, a.cross_eq_some_iff_crosses hτ]
       exact hc
 
 /-- Shepherdson's construction has `(n + 1) ^ (n + 1)` states. -/
