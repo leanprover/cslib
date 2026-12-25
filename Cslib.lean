@@ -154,9 +154,12 @@ public import Cslib.Computability.PetriNet.Reachability
 public import Cslib.Computability.QueryComplexity.Defs
 public import Cslib.Computability.QueryComplexity.Measures
 public import Cslib.Computability.URM.Basic
+public import Cslib.Computability.URM.Closure
+public import Cslib.Computability.URM.Combinators
 public import Cslib.Computability.URM.Computable
 public import Cslib.Computability.URM.Defs
 public import Cslib.Computability.URM.Execution
+public import Cslib.Computability.URM.Partrec
 public import Cslib.Computability.URM.StandardForm
 public import Cslib.Computability.URM.StraightLine
 public import Cslib.Crypto.Negligible
