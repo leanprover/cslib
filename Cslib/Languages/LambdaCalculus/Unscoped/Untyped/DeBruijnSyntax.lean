@@ -17,7 +17,7 @@ explicit reasoning about α-conversion and variable names.
 
 ## Main definitions
 
-* `Lambda.Term`: the type of lambda terms.
+* `Term`: the type of lambda terms.
 * `Term.incre`: lifting (shifting) of free variables above a cutoff.
 * `Term.subst`: raw substitution at a de Bruijn index.
 * `Term.decre`: lowering of free variables above a cutoff.

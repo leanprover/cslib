@@ -19,8 +19,7 @@ parallel reduct further reduces in parallel to this complete development.
 
 ## Main definitions
 
-* `Lambda.Par`: parallel β-reduction.
-* `Lambda.ParStar`: the reflexive-transitive closure of `Par`.
+* `Par`: parallel β-reduction.
 * `Term.dev`: the complete development of a term.
 
 ## Main lemmas
