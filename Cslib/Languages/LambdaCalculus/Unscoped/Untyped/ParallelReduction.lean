@@ -132,28 +132,14 @@ theorem par_dev (t : Term) : t ⭢∥ t.dev := by
 
 /-- t.dev is max par reduction for t. -/
 theorem par_to_dev {t u} (h : t ⭢∥ u) : u ⭢∥ (t.dev) := by
-  match t, u with
-  | var t', var u' =>
-      match h with | Par.var t' => exact Par.var t'
-  | abs t', abs u' =>
-      match h with
-      | Par.abs h' => exact Par.abs (par_to_dev h')
-  | app t t', _ => match h with
-      | Par.app ht hu =>
-          rename_i u u'
-          match t, u with
-          | abs t, abs u => match ht with
-              | Par.abs ht' =>
-                exact Par.red
-                  (par_to_dev ht') (par_to_dev hu)
-          | var _, _ =>
-              exact Par.app (par_to_dev ht) (par_to_dev hu)
-          | app _ _, _ =>
-              exact Par.app (par_to_dev ht) (par_to_dev hu)
-      | Par.red hu ht =>
-          have hp := par_subst
-            (par_to_dev hu) (par_to_dev ht) 0 0
-          repeat rw [incre_zero] at hp
-          exact hp
+  induction h with
+  | var n => exact Par.var n
+  | abs _ ih => exact Par.abs ih
+  | app ht _ iht ihs =>
+      cases ht with
+      | abs ht' => cases iht with
+        | abs ih' => exact Par.red ih' ihs
+      | _ => exact Par.app iht ihs
+  | red _ _ iht ihs => simpa only [dev, incre_zero] using par_subst iht ihs 0 0
 
 end Cslib.LambdaCalculus.Unscoped.Untyped
