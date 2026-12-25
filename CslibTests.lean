@@ -13,6 +13,7 @@ import CslibTests.Commitment
 import CslibTests.Complexity.Combinators
 import CslibTests.Congruence
 import CslibTests.DFA
+import CslibTests.DFAMinimize
 import CslibTests.DiffieHellman
 import CslibTests.Encoding
 import CslibTests.FreeMonad
