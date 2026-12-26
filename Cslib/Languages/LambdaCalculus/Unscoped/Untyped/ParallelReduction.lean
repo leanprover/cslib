@@ -50,11 +50,9 @@ inductive Par : Term → Term → Prop
   /-- Reduction under an abstraction. -/
   | abs {t t'} : Par t t' → Par (abs t) (abs t')
   /-- Function and argument of an application reduce at the same time. -/
-  | app {t t' u u'} : Par t t' → Par u u' →
-      Par (app t u) (app t' u')
+  | app {t t' u u'} : Par t t' → Par u u' → Par (app t u) (app t' u')
   /-- Contraction of a redex after its body and its argument have reduced. -/
-  | red {t t' s s'} : Par t t' → Par s s' →
-      Par (app (abs t) s) t'[0 := s']
+  | red {t t' s s'} : Par t t' → Par s s' → Par (app (abs t) s) t'[0 := s']
 
 /-- Parallel reduction is reflexive. -/
 @[simp] theorem par_refl {t} : t ⭢∥ t := by
@@ -72,17 +70,13 @@ theorem beta_subset_par {a b} (h : a ⭢β b) : a ⭢∥ b := by
   | red t s => exact Par.red par_refl par_refl
 
 /-- Simulation lemma: `Par ⊆ BetaStar`. -/
-theorem par_subset_betaStar {a b} (h : a ⭢∥ b) :
-    a ↠β b := by
+theorem par_subset_betaStar {a b} (h : a ⭢∥ b) : a ↠β b := by
   induction h with
   | var n => exact refl (var n)
-  | app hpt hpu hbt hbu =>
-      exact .trans
-              (BetaStar.appL hbt) (BetaStar.appR hbu)
+  | app _ _ hbt hbu => exact BetaStar.app hbt hbu
   | abs h ht => exact BetaStar.abs ht
   | red ht hs iht ihs =>
-      exact .trans (BetaStar.appL (BetaStar.abs iht))
-        (.tail (BetaStar.appR ihs) (Beta.red _ _))
+      exact .trans (BetaStar.appL (BetaStar.abs iht)) (.tail (BetaStar.appR ihs) (Beta.red _ _))
 
 /-- The increment of the term under de Bruijn does not change
   the property for parallel reduction. -/
@@ -94,18 +88,14 @@ theorem incre_par {a b i l} (h : a ⭢∥ b) :
   | app ht hu iht ihu => exact Par.app iht ihu
   | red ht hs iht ihs =>
       have hsub {t s : Term} :
-          (incre i (l + 1) t)[0 := incre i l s] =
-            incre i l (t[0 := s]) := by
-        simpa only [Nat.add_zero]
-          using (incre_sub (i := i) (l := l) (n := 0)
-            (t := t) (s := s))
+          (incre i (l + 1) t)[0 := incre i l s] = incre i l (t[0 := s]) := by
+        simpa only [Nat.add_zero] using (incre_sub (i := i) (l := l) (n := 0) (t := t) (s := s))
       rw [← hsub]
       exact Par.red iht ihs
 
 /-- Parallel reduction is preserved by substitution: if `t` reduces to `t'` and `u` to `u'`,
 then substituting `u` (shifted by `k`) into `t` reduces to substituting `u'` into `t'`. -/
-lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
-  (k : Nat) (n : Nat) :
+lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u') (k n : Nat) :
     t[n := incre k 0 u] ⭢∥ t'[n := incre k 0 u'] := by
   induction ht generalizing k n with
   | var m =>
