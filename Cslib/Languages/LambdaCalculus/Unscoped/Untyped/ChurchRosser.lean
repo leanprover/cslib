@@ -32,8 +32,8 @@ namespace Cslib.LambdaCalculus.Unscoped.Untyped
 
 open Relation
 
-/-- Parallel Reduction is Diamond. -/
-private lemma diamond_par : Diamond Par := by
+/-- Parallel reduction has the diamond property. -/
+theorem diamond_par : Diamond Par := by
   intro a b c hab hac
   exact ⟨a.dev, par_to_dev hab, par_to_dev hac⟩
 
