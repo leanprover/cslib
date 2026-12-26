@@ -164,10 +164,6 @@ private lemma subst_incre {n t u} :
     subst n t (incre 1 n u) = incre 1 n u := by
   induction u generalizing n t with grind [incre, subst]
 
-private lemma sub_incre_same {u r : Term} {m : Nat} :
-    (incre 1 m u)[m := r] = u := by
-  simp_all only [sub_def, subst_incre, decre_incre]
-
 /-- Lifting by one at cutoff `i` commutes with substitution at or above `i`,
 provided the substitution index is incremented accordingly. -/
 @[simp] theorem sub_lift {i : Nat} {t : Term} {n : Nat} {u : Term} :
