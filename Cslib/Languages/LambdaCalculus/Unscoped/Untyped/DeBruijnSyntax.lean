@@ -148,7 +148,7 @@ private lemma incre_sub_var {i l n k : Nat} {s : Term} :
   grind [sub_def, incre, subst, decre, decre_incre]
 
 /-- Shifting commutes with substitution when the cutoff accounts for the removed variable. -/
-@[simp] theorem incre_sub {i l n : Nat} {t s : Term} :
+theorem incre_sub {i l n : Nat} {t s : Term} :
     (incre i (l + n + 1) t)[n := incre i (l + n) s] =
       incre i (l + n) (t[n := s]) := by
   induction t generalizing n s with
@@ -166,7 +166,7 @@ private lemma subst_incre {n t u} :
 
 /-- Lifting by one at cutoff `i` commutes with substitution at or above `i`,
 provided the substitution index is incremented accordingly. -/
-@[simp] theorem sub_lift {i : Nat} {t : Term} {n : Nat} {u : Term} :
+theorem sub_lift {i : Nat} {t : Term} {n : Nat} {u : Term} :
     (incre 1 i t)[n + i + 1 := incre 1 i u] =
       incre 1 i (t[n + i := u]) := by
   induction t generalizing n u i with
