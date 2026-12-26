@@ -122,7 +122,7 @@ def Term.dev : Term → Term
   | app (abs t) s => t.dev[0 := s.dev]
   | app t u => app t.dev u.dev
 
-/-- t.dev is a par reduction for t. -/
+/-- Every term parallel-reduces to its complete development. -/
 theorem par_dev (t : Term) : t ⭢∥ t.dev := by
   fun_induction dev t with
   | case1 n => exact Par.var n
@@ -130,7 +130,7 @@ theorem par_dev (t : Term) : t ⭢∥ t.dev := by
   | case3 t s iht ihs => exact Par.red iht ihs
   | case4 t u _ iht ihu => exact Par.app iht ihu
 
-/-- t.dev is max par reduction for t. -/
+/-- Every parallel reduct of `t` further parallel-reduces to the complete development of `t`. -/
 theorem par_to_dev {t u} (h : t ⭢∥ u) : u ⭢∥ (t.dev) := by
   induction h with
   | var n => exact Par.var n
