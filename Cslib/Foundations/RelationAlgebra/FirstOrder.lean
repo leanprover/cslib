@@ -6,12 +6,13 @@ Authors: Chris Henson
 
 module
 
+public import Cslib.Foundations.RelationAlgebra.AtomStructure
 public import Cslib.Foundations.RelationAlgebra.Representation
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Complexity
+public import Mathlib.ModelTheory.Ultraproducts
 
 import Mathlib.Data.Fin.Tuple.Reflection
-import Mathlib.Data.Set.Finite.Range
 
 /-!
 
@@ -297,5 +298,209 @@ theorem representableTheory.model_of_embedding {M B : Type u} [language.Structur
     M ⊨ representableTheory.{u} := by
   obtain ⟨r, rfl⟩ := model_theory_iff.mp (Theory.IsUniversal.models_of_embedding f)
   exact (h.of_injective (.ofFirstOrderHom f.toHom) f.injective).model_representableTheory
+
+section Ultraproduct
+
+open Filter
+
+private theorem eventually_out {I : Type*} (u : Ultrafilter I) {B : I → Type*} (x : ∀ i, B i) :
+    ∀ᶠ i in u, Quotient.out (↑x : (u : Filter I).Product B) i = x i :=
+  Quotient.mk_out (s := (u : Filter I).productSetoid B) x
+
+private theorem eventually_exists {I : Type*} (u : Ultrafilter I) {α : I → Type*}
+    [∀ i, Nonempty (α i)] {p : ∀ i, α i → Prop} (h : ∀ᶠ i in u, ∃ a, p i a) :
+    ∃ a : ∀ i, α i, ∀ᶠ i in u, p i (a i) :=
+  ⟨fun i => Classical.epsilon (p i), h.mono fun _ hi => Classical.epsilon_spec hi⟩
+
+namespace AtomStructure
+
+variable {I : Type*} {α β : I → Type*} (u : Ultrafilter I)
+  (A : ∀ i, AtomStructure (α i)) (B : ∀ i, AtomStructure (β i))
+
+/-- TODO -/
+def ultraproduct : AtomStructure ((u : Filter I).Product α) where
+  conv := Quotient.map (fun x i => (A i).conv (x i)) fun _ _ h =>
+    h.mono fun i e => congrArg (A i).conv e
+  id := {x | ∀ᶠ i in u, Quotient.out x i ∈ (A i).id}
+  cycles := {(x, y, z) | ∀ᶠ i in u,
+    (Quotient.out x i, Quotient.out y i, Quotient.out z i) ∈ (A i).cycles}
+
+@[simp]
+theorem ultraproduct_conv_mk (x : ∀ i, α i) :
+    (ultraproduct u A).conv (↑x) = ↑(fun i => (A i).conv (x i)) := rfl
+
+@[simp]
+theorem mk_mem_ultraproduct_id {x : ∀ i, α i} :
+    (↑x : (u : Filter I).Product α) ∈ (ultraproduct u A).id ↔ ∀ᶠ i in u, x i ∈ (A i).id :=
+  eventually_congr ((eventually_out u x).mono fun i e => by rw [e])
+
+@[simp]
+theorem mk_mem_ultraproduct_cycles {x y z : ∀ i, α i} :
+    ((↑x, ↑y, ↑z) : _ × _ × (u : Filter I).Product α) ∈ (ultraproduct u A).cycles ↔
+      ∀ᶠ i in u, (x i, y i, z i) ∈ (A i).cycles :=
+  eventually_congr (((eventually_out u x).and ((eventually_out u y).and
+    (eventually_out u z))).mono fun i ⟨e₁, e₂, e₃⟩ => by rw [e₁, e₂, e₃])
+
+instance [∀ i, LawfulAtomStructure (A i)] : LawfulAtomStructure (ultraproduct u A) where
+  assoc := by
+    rintro ⟨r⟩ ⟨q⟩ ⟨p⟩ ⟨s⟩ ⟨t⟩ h₁ h₂
+    have (i : I) : Nonempty (α i) := ⟨r i⟩
+    obtain ⟨q', hq'⟩ := eventually_exists u
+      ((((mk_mem_ultraproduct_cycles u A).mp h₁).and
+        ((mk_mem_ultraproduct_cycles u A).mp h₂)).mono fun i h => (A i).assoc h.1 h.2)
+    exact ⟨↑q', (mk_mem_ultraproduct_cycles u A).mpr (hq'.mono fun _ h => h.1),
+      (mk_mem_ultraproduct_cycles u A).mpr (hq'.mono fun _ h => h.2)⟩
+  id_cycle_right := by
+    rintro ⟨s⟩ ⟨r⟩ ⟨p⟩ hs h
+    exact Quotient.sound ((((mk_mem_ultraproduct_id u A).mp hs).and
+      ((mk_mem_ultraproduct_cycles u A).mp h)).mono fun i h => (A i).id_cycle_right h.1 h.2)
+  exists_id_cycle_right := by
+    rintro ⟨r⟩
+    have (i : I) : Nonempty (α i) := ⟨r i⟩
+    obtain ⟨s, hs⟩ := eventually_exists u (.of_forall fun i => (A i).exists_id_cycle_right (r i))
+    exact ⟨↑s, (mk_mem_ultraproduct_id u A).mpr (hs.mono fun _ h => h.1),
+      (mk_mem_ultraproduct_cycles u A).mpr (hs.mono fun _ h => h.2)⟩
+  cycle_left := by
+    rintro ⟨r⟩ ⟨s⟩ ⟨t⟩ h
+    exact (mk_mem_ultraproduct_cycles u A).mpr
+      (((mk_mem_ultraproduct_cycles u A).mp h).mono fun i h => (A i).cycle_left h)
+
+variable {A B}
+
+/-- TODO -/
+def Hom.ultraproduct (f : ∀ i, (A i).Hom (B i)) :
+    (ultraproduct u A).Hom (ultraproduct u B) where
+  toFun := Quotient.map (fun x i => f i (x i)) fun _ _ h => h.mono fun i e => congrArg (f i) e
+  map_conv' := by
+    rintro ⟨x⟩
+    exact congrArg (fun y : ∀ i, β i => (↑y : (u : Filter I).Product β))
+      (funext fun i => (f i).map_conv (x i))
+  map_mem_id' := by
+    rintro ⟨x⟩ h
+    exact (mk_mem_ultraproduct_id u B).mpr
+      (((mk_mem_ultraproduct_id u A).mp h).mono fun i h => (f i).map_mem_id h)
+  map_cycles' := by
+    rintro ⟨r⟩ ⟨s⟩ ⟨t⟩ h
+    exact (mk_mem_ultraproduct_cycles u B).mpr
+      (((mk_mem_ultraproduct_cycles u A).mp h).mono fun i h => (f i).map_cycles h)
+
+/-- TODO -/
+def BoundedHom.ultraproduct (f : ∀ i, (A i).BoundedHom (B i)) :
+    (ultraproduct u A).BoundedHom (ultraproduct u B) where
+  __ := Hom.ultraproduct u fun i => (f i).toHom
+  mem_id_of_map' := by
+    rintro ⟨x⟩ h
+    exact (mk_mem_ultraproduct_id u A).mpr
+      (((mk_mem_ultraproduct_id u B).mp h).mono fun i h => (f i).map_mem_id_iff.mp h)
+  exists_cycle' := by
+    rintro ⟨r⟩ ⟨s⟩ ⟨t⟩ h
+    have (i : I) : Nonempty (α i × α i) := ⟨(t i, t i)⟩
+    obtain ⟨w, hw⟩ := eventually_exists (α := fun i => α i × α i) u
+      (p := fun i w => f i w.1 = r i ∧ f i w.2 = s i ∧ (w.1, w.2, t i) ∈ (A i).cycles)
+      (((mk_mem_ultraproduct_cycles u B).mp h).mono fun i h => by
+        obtain ⟨a, b, h⟩ := (f i).exists_cycle h
+        exact ⟨(a, b), h⟩)
+    exact ⟨↑(fun i => (w i).1), ↑(fun i => (w i).2), Quotient.sound (hw.mono fun _ h => h.1),
+      Quotient.sound (hw.mono fun _ h => h.2.1),
+      (mk_mem_ultraproduct_cycles u A).mpr (hw.mono fun _ h => h.2.2)⟩
+
+end AtomStructure
+
+namespace ComplexAlgebra
+
+open AtomStructure
+
+variable {I : Type*} {α : I → Type*} (u : Ultrafilter I) (A : ∀ i, AtomStructure (α i))
+
+private theorem exists_out [∀ i, Nonempty (α i)] {p : ∀ i, α i → Prop} :
+    (∀ᶠ i in u, ∃ a, p i a) ↔
+      ∃ a : (u : Filter I).Product α, ∀ᶠ i in u, p i (Quotient.out a i) := by
+  refine ⟨fun h => ?_, fun ⟨a, ha⟩ => ha.mono fun i hi => ⟨_, hi⟩⟩
+  obtain ⟨f, hf⟩ := eventually_exists u h
+  refine ⟨↑f, ?_⟩
+  filter_upwards [hf, eventually_out u f] with i hi he
+  rwa [he]
+
+private theorem forall_out [∀ i, Nonempty (α i)] {p : ∀ i, α i → Prop} :
+    (∀ᶠ i in u, ∀ a, p i a) ↔
+      ∀ a : (u : Filter I).Product α, ∀ᶠ i in u, p i (Quotient.out a i) := by
+  simp only [← not_exists_not, Ultrafilter.eventually_not, exists_out u]
+
+/-- TODO -/
+abbrev Ultraproduct := (u : Filter I).Product fun i => ComplexAlgebra (A i)
+
+/-- TODO -/
+noncomputable def ultraproductImage (x : Ultraproduct u A) :
+    ComplexAlgebra (ultraproduct u A) :=
+  ⟨{a | ∀ᶠ i in u, Quotient.out a i ∈ Quotient.out x i}⟩
+
+private theorem mem_ultraproductImage (x : ∀ i, ComplexAlgebra (A i))
+    (a : (u : Filter I).Product α) :
+    a ∈ ultraproductImage u A (↑x) ↔ ∀ᶠ i in u, Quotient.out a i ∈ x i :=
+  eventually_congr ((eventually_out u x).mono fun i e => by rw [e])
+
+theorem ultraproductImage_singleton (a : (u : Filter I).Product α) :
+    ultraproductImage u A (↑(fun i => ({Quotient.out a i} : ComplexAlgebra (A i)))) = {a} := by
+  ext b
+  rw [mem_ultraproductImage]
+  exact Quotient.out_equiv_out (x := b)
+
+theorem ultraproductImage_injective [∀ i, Nonempty (α i)] :
+    Function.Injective (ultraproductImage u A) := by
+  intro x y h
+  apply Quotient.out_equiv_out.mp
+  change ∀ᶠ i in u, Quotient.out x i = Quotient.out y i
+  simp only [SetLike.ext_iff, forall_out u, iff_iff_implies_and_implies, eventually_and,
+    Ultrafilter.eventually_imp]
+  exact fun a => iff_iff_implies_and_implies.mp (SetLike.ext_iff.mp h a)
+
+private theorem ultraproductImage_mul [∀ i, Nonempty (α i)] (x y : ∀ i, ComplexAlgebra (A i)) :
+    ultraproductImage u A (↑(fun i => x i * y i)) =
+      ultraproductImage u A (↑x) * ultraproductImage u A (↑y) := by
+  ext d
+  simp only [mem_ultraproductImage, mem_mul]
+  simp only [exists_out u, eventually_and]
+  rfl
+
+/-- TODO -/
+noncomputable def ultraproductEmbedding [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)] :
+    Ultraproduct u A ↪[language] ComplexAlgebra (ultraproduct u A) where
+  toFun := ultraproductImage u A
+  inj' := ultraproductImage_injective u A
+  map_fun' f v := by
+    refine Quotient.induction_on_fintype_pi v fun w =>
+      (congrArg (ultraproductImage u A) (Ultraproduct.funMap_cast f w)).trans ?_
+    change _ = Structure.funMap f (fun j => ultraproductImage u A (↑(w j)))
+    cases f <;> dsimp only [Structure.funMap]
+    case mul => exact ultraproductImage_mul u A (w 0) (w 1)
+    all_goals
+      ext a
+      rw [mem_ultraproductImage]
+    case sup =>
+      simp only [mem_sup, mem_ultraproductImage, Ultrafilter.eventually_or]
+    case compl =>
+      simp only [mem_compl, mem_ultraproductImage, Ultrafilter.eventually_not]
+    case star =>
+      induction a using Quotient.inductionOn with | _ a
+      simp only [mem_star]
+      have hs : (⟦a⟧ : (u : Filter I).Product α) ∈ star (ultraproductImage u A (↑(w 0))) ↔
+          (↑(fun i => (A i).conv (a i)) : (u : Filter I).Product α) ∈
+            ultraproductImage u A (↑(w 0)) :=
+        mem_star (A := ultraproduct u A)
+      refine ((eventually_congr ?_).trans (mem_ultraproductImage u A (w 0) _).symm).trans hs.symm
+      filter_upwards [eventually_out u a, eventually_out u fun i => (A i).conv (a i)]
+        with i e₁ e₂
+      change (A i).conv (Quotient.out (↑a : (u : Filter I).Product α) i) ∈ _ ↔ _
+      rw [e₁, e₂]
+    case one => rfl
+  map_rel' r := nomatch r
+
+@[simp]
+theorem ultraproductEmbedding_apply [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)]
+    (x : Ultraproduct u A) : ultraproductEmbedding u A x = ultraproductImage u A x := rfl
+
+end ComplexAlgebra
+
+end Ultraproduct
 
 end Cslib.RelationAlgebra
