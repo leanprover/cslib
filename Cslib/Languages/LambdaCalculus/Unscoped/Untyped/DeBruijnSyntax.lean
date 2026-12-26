@@ -83,7 +83,6 @@ def decre (i : Nat) (l : Nat) : Term → Term
 def sub (t : Term) (n : Nat) (s : Term) : Term :=
   decre 1 n (subst n (incre 1 n s) t)
 
-/-- Write `t[n := s]` for capture-avoiding substitution at index `n`. -/
 instance : Cslib.HasSubstitution Term Nat Term where
   subst := sub
 
