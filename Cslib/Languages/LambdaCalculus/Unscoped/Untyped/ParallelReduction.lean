@@ -45,10 +45,14 @@ open Term
 /-- Parallel β-reduction (syntax-directed). -/
 @[reduction_sys "∥"]
 inductive Par : Term → Term → Prop
+  /-- A variable reduces to itself. -/
   | var (n) : Par (var n) (var n)
+  /-- Reduction under an abstraction. -/
   | abs {t t'} : Par t t' → Par (abs t) (abs t')
+  /-- Function and argument of an application reduce at the same time. -/
   | app {t t' u u'} : Par t t' → Par u u' →
       Par (app t u) (app t' u')
+  /-- Contraction of a redex after its body and its argument have reduced. -/
   | red {t t' s s'} : Par t t' → Par s s' →
       Par (app (abs t) s) t'[0 := s']
 
