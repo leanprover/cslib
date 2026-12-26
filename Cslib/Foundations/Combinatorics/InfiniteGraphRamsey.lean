@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 Ching-Tsun Chou. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Ching-Tsun Chou
+Authors: Ching-Tsun Chou, Chris Henson
 -/
 
 module
@@ -9,6 +9,7 @@ module
 public import Cslib.Init
 public import Mathlib.Data.Finset.Card
 
+import Cslib.Foundations.Data.Nat.Segment
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Set.Lattice.Bounded
@@ -18,6 +19,9 @@ import Mathlib.Data.Set.Lattice.Bounded
 This result really should be in Mathlib, but currently it is not. We do expect
 the Ramsey theorem for infinite hypergraphs to appear in Mathlib eventually and
 this result to be derived as a corollary of the more general result.
+
+The theorem `infinite_graph_ramsey_of_finite_cover` is a corollary of `infinite_graph_ramsey` for a
+finite family of binary relations covering every ordered pair of distinct points.
 -/
 
 @[expose] public section
@@ -144,5 +148,21 @@ theorem infinite_graph_ramsey :
   · exact Infinite.image (injOn_of_injective h_v_inj (s := s')) h_s'_inf
   · simp only [Finset.card_eq_two]
     grind [Finset.pair_comm, Finset.coe_insert, Finset.coe_singleton]
+
+/-- Given a finite family of relations covering an infinite set, for one of these relations there
+exists an infinite sequence such that each point in the sequence is related to all subsequent
+points. -/
+theorem infinite_graph_ramsey_of_finite_cover {X C : Type*} [Infinite X] [Finite C]
+    {R : C → X → X → Prop} (cover : Pairwise fun x y ↦ ∃ b, R b x y) :
+    ∃ b, ∃ f : ℕ ↪ X, ∀ ⦃i j⦄, i < j → R b (f i) (f j) := by
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne X
+  have := (cover hxy).nonempty
+  let e := Infinite.natEmbedding X
+  choose! c hc using fun (i j : ℕ) (h : i < j) ↦ cover (e.injective.ne h.ne)
+  obtain ⟨b, s, hs, hb⟩ := infinite_graph_ramsey fun t : Finset ℕ ↦ c (sInf t) (sSup t)
+  obtain ⟨f, hf, rfl⟩ := Nat.infinite_strictMono hs
+  refine ⟨b, ⟨e ∘ f, e.injective.comp hf.injective⟩, fun i j hij ↦ ?_⟩
+  dsimp
+  grind [hf hij, hb {f i, f j}, Finset.coe_pair, sInf_pair, sSup_pair]
 
 end Cslib
