@@ -124,7 +124,7 @@ lemma map_subst (wf_σ : σ.Wf (Γ ++ ⟨X, Binding.sub τ⟩ :: Δ)) (wf_τ' : 
     (ok : (Γ.mapVal (·[X := τ']) ++ Δ)✓) : σ[X := τ'].Wf <| Γ.mapVal (·[X := τ']) ++ Δ := by
   have := @mapVal_mem Var (Binding Var)
   generalize eq : Γ ++ ⟨X, Binding.sub τ⟩ :: Δ = Θ at wf_σ
-  induction wf_σ generalizing Γ τ' with
+  induction wf_σ generalizing Γ with
   | all => apply all (free_union [dom] Var) <;> grind [open_subst_var]
   | _ => grind [weaken_head]
 
