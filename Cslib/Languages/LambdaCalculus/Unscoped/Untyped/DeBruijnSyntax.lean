@@ -109,7 +109,7 @@ private lemma sub_def {t s : Term} {n : Nat} :
   grind [sub_def, subst, decre]
 
 /-- Variables above the substitution index shift down by one. -/
-@[simp] theorem var_sub_of_gt {k n : Nat} {s : Term} (hk : k > n) :
+@[simp] theorem var_sub_of_gt {k n : Nat} {s : Term} (hk : n < k) :
     (var k)[n := s] = var (k - 1) := by
   grind [sub_def, subst, decre]
 
