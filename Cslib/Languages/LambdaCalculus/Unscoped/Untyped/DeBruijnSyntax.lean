@@ -64,14 +64,14 @@ namespace Term
 
 /-- `incre i l t` increments `i` for all free vars `≥ l`. -/
 def incre (i : Nat) (l : Nat) : Term → Term
-  | var k   => if l ≤ k then var (k + i) else var k
-  | abs t   => abs (incre i (l + 1) t)
+  | var k => if l ≤ k then var (k + i) else var k
+  | abs t => abs (incre i (l + 1) t)
   | app t u => app (incre i l t) (incre i l u)
 
 /-- `subst j s t` substitutes `j` with term `s` in `t`. -/
 def subst (j : Nat) (s : Term) : Term → Term
-  | var k   => if k = j then s else var k
-  | abs t   => abs (subst (j + 1) (incre 1 0 s) t)
+  | var k => if k = j then s else var k
+  | abs t => abs (subst (j + 1) (incre 1 0 s) t)
   | app t u => app (subst j s t) (subst j s u)
 
 /-- `decre i l t` decrements `i` for all free vars `≥ l + i`.
@@ -80,8 +80,8 @@ free variable elimination. For example, after eliminating
 `var k` for Term `t` from the most outside, `decre 1 k t`
 will close the gap caused by `k` elimination. -/
 def decre (i : Nat) (l : Nat) : Term → Term
-  | var k   => if l + i ≤ k then var (k - i) else var k
-  | abs t   => abs (decre i (l + 1) t)
+  | var k => if l + i ≤ k then var (k - i) else var k
+  | abs t => abs (decre i (l + 1) t)
   | app t u => app (decre i l t) (decre i l u)
 
 /-- Substitute `s` for index `n` in `t` and close the gap left by the removed variable. -/
@@ -99,8 +99,7 @@ private lemma sub_def {t s : Term} {n : Nat} :
   induction t generalizing l with grind [incre]
 
 /-- Lowering cancels a shift by one at the same cutoff. -/
-@[simp] theorem decre_incre {l t} :
-    decre 1 l (incre 1 l t) = t := by
+@[simp] theorem decre_incre {l t} : decre 1 l (incre 1 l t) = t := by
   induction t generalizing l with grind [incre, decre]
 
 /-- Substitution replaces the variable at the given index. -/
@@ -124,17 +123,14 @@ private lemma sub_def {t s : Term} {n : Nat} :
 
 /-- Commutativity of incre. -/
 theorem incre_comm {i j k l t} :
-    (incre j (k + l + i) (incre i l t)) =
-      (incre i l (incre j (k + l) t)) := by
+    (incre j (k + l + i) (incre i l t)) = (incre i l (incre j (k + l) t)) := by
   induction t generalizing l with grind [incre]
 
 /-- Shifting by one at cutoff `0` commutes with shifting by one at
 cutoff `n`, provided the latter cutoff is adjusted to `n + 1`. -/
 theorem incre_comm_zero {n s} :
-    incre 1 (n + 1) (incre 1 0 s) =
-      incre 1 0 (incre 1 n s) := by
-  simpa only [Nat.add_zero]
-    using (incre_comm (i := 1) (l := 0) (j := 1) (k := n) (t := s))
+    incre 1 (n + 1) (incre 1 0 s) = incre 1 0 (incre 1 n s) := by
+  simpa only [Nat.add_zero] using (incre_comm (i := 1) (l := 0) (j := 1) (k := n) (t := s))
 
 /-- Substitution under a lambda abstraction increments the substitution
 index and lifts the substituting term to avoid variable capture. -/
@@ -153,26 +149,21 @@ private lemma incre_sub_var {i l n k : Nat} {s : Term} :
 
 /-- Shifting commutes with substitution when the cutoff accounts for the removed variable. -/
 theorem incre_sub {i l n : Nat} {t s : Term} :
-    (incre i (l + n + 1) t)[n := incre i (l + n) s] =
-      incre i (l + n) (t[n := s]) := by
+    (incre i (l + n + 1) t)[n := incre i (l + n) s] = incre i (l + n) (t[n := s]) := by
   induction t generalizing n s with
   | var k => exact incre_sub_var
   | abs t' ih =>
-      simp_all only [sub_def, ← incre_comm, incre, subst,
-        ← incre_comm_zero, decre, abs.injEq]
-      simpa only [Nat.add_assoc]
-        using (ih (n := n + 1) (s := incre 1 0 s))
+      simp_all only [sub_def, ← incre_comm, incre, subst, ← incre_comm_zero, decre, abs.injEq]
+      simpa only [Nat.add_assoc] using ih (n := n + 1) (s := incre 1 0 s)
   | app t₁ t₂ ih₁ ih₂ => simp only [incre, app_sub, ih₁, ih₂]
 
-private lemma subst_incre {n t u} :
-    subst n t (incre 1 n u) = incre 1 n u := by
+private lemma subst_incre {n t u} : subst n t (incre 1 n u) = incre 1 n u := by
   induction u generalizing n t with grind [incre, subst]
 
 /-- Lifting by one at cutoff `i` commutes with substitution at or above `i`,
 provided the substitution index is incremented accordingly. -/
 theorem sub_lift {i : Nat} {t : Term} {n : Nat} {u : Term} :
-    (incre 1 i t)[n + i + 1 := incre 1 i u] =
-      incre 1 i (t[n + i := u]) := by
+    (incre 1 i t)[n + i + 1 := incre 1 i u] = incre 1 i (t[n + i := u]) := by
   induction t generalizing n u i with
   | var k => grind [sub_def, incre, subst, decre, decre_incre]
   | abs t ih =>
@@ -183,22 +174,19 @@ theorem sub_lift {i : Nat} {t : Term} {n : Nat} {u : Term} :
   | app t₁ t₂ ih₁ ih₂ => simp only [incre, app_sub, ih₁, ih₂]
 
 private lemma sub_comm_var {k n m : Nat} {u s : Term} :
-    (var k)[n + m + 1 := incre 1 m u][m := s[n + m := u]] =
-      (var k)[m := s][n + m := u] := by
+    (var k)[n + m + 1 := incre 1 m u][m := s[n + m := u]] = (var k)[m := s][n + m := u] := by
   grind [sub_def, subst, decre, decre_incre, subst_incre]
 
 /-- Two substitutions commute after adjusting the indices and the substituted terms.
 Substitution composition lemma for de Bruijn indices. -/
 theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
-    t[n + m + 1 := incre 1 m u][m := s[n + m := u]] =
-      t[m := s][n + m := u] := by
+    t[n + m + 1 := incre 1 m u][m := s[n + m := u]] = t[m := s][n + m := u] := by
   induction t generalizing n m s u with
   | var k => exact sub_comm_var
   | abs t' ih =>
       have lift (k : Nat) :
           incre 1 0 (s[k := u]) = (incre 1 0 s)[k + 1 := incre 1 0 u] := by
-        simpa only [Nat.add_zero] using
-          (sub_lift (t := s) (n := k) (u := u) (i := 0)).symm
+        simpa only [Nat.add_zero] using (sub_lift (t := s) (n := k) (u := u) (i := 0)).symm
       simpa only [abs_sub, lift, ← incre_comm_zero, Nat.add_assoc, abs.injEq] using
         (ih (n := n) (m := m + 1) (u := incre 1 0 u) (s := incre 1 0 s))
   | app t₁ t₂ ih₁ ih₂ => simp only [app_sub, ih₁, ih₂]
@@ -206,8 +194,7 @@ theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
 /-- Specialization of `sub_comm` to substitution at index `0` with a lifted term
 as the other substituent. -/
 theorem sub_sub_incre {t : Term} {n k : Nat} {u s : Term} :
-    t[n + 1 := incre (1 + k) 0 u][0 := s[n := incre k 0 u]] =
-      t[0 := s][n := incre k 0 u] := by
+    t[n + 1 := incre (1 + k) 0 u][0 := s[n := incre k 0 u]] = t[0 := s][n := incre k 0 u] := by
   simpa only [incre_incre, Nat.add_zero] using
     (sub_comm (t := t) (u := incre k 0 u) (s := s) (n := n) (m := 0))
 
