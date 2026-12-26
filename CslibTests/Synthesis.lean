@@ -98,7 +98,7 @@ example : ∃ c : Circuit signature 2 3,
     Synthesis.gate (I := interpretation) .mul (fun i x => x i) (fun i => ⟨i, rfl⟩)
   have hsum : Synthesis interpretation (inputs 2 ∪ {product}) {fun x => product x + x 0} 1 := by
     exact Synthesis.binary (I := interpretation) (s := inputs 2 ∪ {product})
-      (Synthesis.of_mem (Set.mem_union_right _ (Set.mem_singleton product)))
+      (Synthesis.of_mem (Set.mem_union_right _ (Set.mem_singleton_self product)))
       (Synthesis.of_mem (Set.mem_union_left _ ⟨0, rfl⟩)) .add
   have h := hproduct.comp hsum
   have hout : Synthesis interpretation (inputs 2) (Set.range sharedOutputs) 2 :=
