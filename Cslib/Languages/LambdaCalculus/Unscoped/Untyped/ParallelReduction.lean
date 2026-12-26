@@ -52,7 +52,7 @@ inductive Par : Term → Term → Prop
   | red {t t' s s'} : Par t t' → Par s s' →
       Par (app (abs t) s) t'[0 := s']
 
-/-- reflexivity of Par. -/
+/-- Parallel reduction is reflexive. -/
 @[simp] theorem par_refl {t} : t ⭢∥ t := by
   induction t with
   | var n => exact Par.var n
@@ -98,7 +98,8 @@ theorem incre_par {a b i l} (h : a ⭢∥ b) :
       rw [← hsub]
       exact Par.red iht ihs
 
-/-- Substitution lemma for `par_to_dev`. -/
+/-- Parallel reduction is preserved by substitution: if `t` reduces to `t'` and `u` to `u'`,
+then substituting `u` (shifted by `k`) into `t` reduces to substituting `u'` into `t'`. -/
 lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u')
   (k : Nat) (n : Nat) :
     t[n := incre k 0 u] ⭢∥ t'[n := incre k 0 u'] := by

@@ -37,7 +37,7 @@ theorem diamond_par : Diamond Par := by
   intro a b c hab hac
   exact ⟨a.dev, par_to_dev hab, par_to_dev hac⟩
 
-/-- Church–Rosser: β is confluent (on RTC). -/
+/-- The Church–Rosser theorem: β-reduction is confluent. -/
 theorem churchRosser_beta : Confluent Beta := by
   rw [Confluent, reflTransGen_mono_closed (fun _ _ => beta_subset_par)
     (fun _ _ => par_subset_betaStar)]
