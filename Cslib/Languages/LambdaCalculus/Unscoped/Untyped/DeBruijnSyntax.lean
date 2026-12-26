@@ -44,21 +44,14 @@ parallel reduction, and the Church–Rosser theorem.
 
 namespace Cslib.LambdaCalculus.Unscoped.Untyped
 
-/--
-Terms of the untyped lambda calculus, represented with de Bruijn indices
-(using de Bruijn syntax avoiding α-conversion).
-
-Constructors:
-* `var n`: variable with index `n`
-* `abs t`: abstraction
-* `app t u`: application (apply `u` to `t`)
--/
+/-- Terms of the untyped lambda calculus, with variables as de Bruijn indices. -/
 inductive Term : Type where
-  /-- Term variables bounded by n-th λ, if n exceed the number of λ-s, then considered as free. -/
+  /-- The variable with index `n`. Under `d` abstractions, it refers to the `n`-th enclosing
+  abstraction counted from `0` for the innermost if `n < d`, and is free otherwise. -/
   | var : Nat → Term
-  /-- Lambda abstraction, the first var with Nat 1 will be bounded. -/
+  /-- Lambda abstraction. In its body, index `0` refers to this abstraction. -/
   | abs : Term → Term
-  /-- Term application. -/
+  /-- Application of the first term to the second. -/
   | app : Term → Term → Term
 deriving DecidableEq, Repr
 
