@@ -160,13 +160,13 @@ private lemma incre_sub_var {i l n k : Nat} {s : Term} :
         using (ih (n := n + 1) (s := incre 1 0 s))
   | app t₁ t₂ ih₁ ih₂ => simp only [incre, app_sub, ih₁, ih₂]
 
-private lemma subst_zero_incre {n t u} :
+private lemma subst_incre {n t u} :
     subst n t (incre 1 n u) = incre 1 n u := by
   induction u generalizing n t with grind [incre, subst]
 
 private lemma sub_incre_same {u r : Term} {m : Nat} :
     (incre 1 m u)[m := r] = u := by
-  simp_all only [sub_def, subst_zero_incre, decre_incre]
+  simp_all only [sub_def, subst_incre, decre_incre]
 
 /-- Lifting by one at cutoff `i` commutes with substitution at or above `i`,
 provided the substitution index is incremented accordingly. -/
@@ -185,7 +185,7 @@ provided the substitution index is incremented accordingly. -/
 private lemma sub_comm_var {k n m : Nat} {u s : Term} :
     (var k)[n + m + 1 := incre 1 m u][m := s[n + m := u]] =
       (var k)[m := s][n + m := u] := by
-  grind [sub_def, subst, decre, decre_incre, subst_zero_incre]
+  grind [sub_def, subst, decre, decre_incre, subst_incre]
 
 /-- Two substitutions commute after adjusting the indices and the substituted terms.
 Substitution composition lemma for de Bruijn indices. -/
