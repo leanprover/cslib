@@ -35,9 +35,14 @@ explicit reasoning about α-conversion and variable names.
 The definitions in this file are tailored to the later development of one-step β-reduction,
 parallel reduction, and the Church–Rosser theorem.
 
+The definition of `Term.sub` generalizes the substitution used in the β-reduction rule of
+[Pierce2002, §6.3] from index `0` to an arbitrary index `n`. Nipkow [Nipkow2001] combines
+substitution and index lowering in a single structural recursion.
+
 ## References
 
 * [T. Nipkow, More Church-Rosser Proofs (in Isabelle/HOL)][Nipkow2001]
+* [B. C. Pierce, Types and Programming Languages][Pierce2002]
 -/
 
 @[expose] public section
