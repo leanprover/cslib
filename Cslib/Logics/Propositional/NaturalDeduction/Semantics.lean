@@ -8,7 +8,18 @@ module
 public import Cslib.Logics.Propositional.NaturalDeduction.Lemmas
 public import Mathlib.Order.Heyting.Basic
 
-/-! # Heyting-algebra semantics for propositional logic -/
+/-! # Heyting-algebra semantics for propositional logic
+
+This file proves soundness and completeness of Heyting-algebra semantics for propositional logic.
+
+## Main Results
+
+* `Cslib.Logic.PL.NaturalDeduction.valid_of_derivableIn` : derivable sequents are valid (soundness)
+* `Cslib.Logic.PL.NaturalDeduction.Lindenbaum.derivableIn_of_valid` : sequents valid in the
+  Lindenbaum algebra are derivable.
+* `Cslib.Logic.PL.NaturalDeduction.derivableIn_iff_forall_valid` : a sequent is derivable if and
+  only iff it is valid for all valuations.
+-/
 
 @[expose] public section
 
@@ -29,7 +40,7 @@ namespace Valuation
 
 omit [DecidableEq Atom]
 
-/-- Extend the valuation `v: Atom → H` to all propositions using the Heyting algebra operations on
+/-- Extend the valuation `v : Atom → H` to all propositions using the Heyting algebra operations on
 `H`. -/
 def interp (v : Valuation Atom H) : Proposition Atom → H
   | atom x => v x
