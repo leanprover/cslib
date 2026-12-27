@@ -33,4 +33,13 @@ lemma derivableIn_dne {S α : Type*} [HasNot α] [HasImp α] [InferenceSystem S 
     [IsClassical S α] (a : α) : DerivableIn S (¬¬a → a) :=
   ⟨IsClassical.derivationDNE a⟩
 
+/-- An inference system is inconsistent if it derives every proposition. -/
+def IsInconsistent (S α : Type*) [InferenceSystem S α] : Prop := ∀ a : α, DerivableIn S a
+
+/-- An inference system is consistent if some proposition is not derivable. -/
+def IsConsistent (S α : Type*) [InferenceSystem S α] : Prop := ∃ a : α, ¬ DerivableIn S a
+
+lemma isInconsistent_iff_not_isConsistent {S α : Type*} [InferenceSystem S α] :
+  IsInconsistent S α ↔ ¬ IsConsistent S α := not_exists_not.symm
+
 end Cslib.Logic.InferenceSystem
