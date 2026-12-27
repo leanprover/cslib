@@ -6,11 +6,9 @@ Authors: Samuel Schlesinger
 module
 
 public import Cslib.Computability.Circuit.Boolean.Complexity
-public import Cslib.Computability.Circuit.Counting
+public import Cslib.Computability.Circuit.Shannon
 public import Cslib.Foundations.Data.BitString
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-
-import Cslib.Computability.Circuit.Shannon
 
 /-!
 # Shannon's lower bound for De Morgan circuits
@@ -26,12 +24,19 @@ public section
 namespace Cslib.Circuits.Boolean.Shannon
 
 open Filter Topology
+open Circuits.Shannon (functionCount gateBudget)
+
+/-- There are `2 ^ (2 ^ n)` Boolean functions of `n` inputs. -/
+theorem card_booleanFunction (n : ℕ) :
+    Nat.card (BooleanFunction n) = functionCount 2 n := by
+  simp [Nat.card_eq_fintype_card]
 
 /-- Almost all Boolean functions on `n` inputs require more than `2ⁿ/n` De Morgan gates: the
 fraction computable within that budget tends to zero. -/
 theorem tendsto_card_computableFunctions_div :
-    Tendsto (fun n : ℕ => ((computableFunctions interpretation n (2 ^ n / n)).ncard : ℝ) /
-      2 ^ 2 ^ n) atTop (𝓝 0) := by
+    Tendsto (fun n =>
+      ((computableFunctions interpretation n (gateBudget 2 n)).ncard : ℝ) / functionCount 2 n)
+      atTop (𝓝 0) := by
   simpa [Nat.card_eq_fintype_card] using Circuits.Shannon.tendsto_card_computableFunctions_div
     interpretation (fun op => by cases op <;> simp)
 
