@@ -93,21 +93,22 @@ theorem incre_par {a b i l} (h : a ⭢∥ b) :
       exact Par.red iht ihs
 
 /-- Parallel reduction is preserved by substitution: if `t` reduces to `t'` and `u` to `u'`,
-then substituting `u` (incremented by `k`) into `t` reduces to substituting `u'` into `t'`. -/
-lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u') (k n : Nat) :
-    t[n := incre k 0 u] ⭢∥ t'[n := incre k 0 u'] := by
-  induction ht generalizing k n with
+then `t[n := u]` reduces to `t'[n := u']`. -/
+lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u') (n : Nat) :
+    t[n := u] ⭢∥ t'[n := u'] := by
+  induction ht generalizing n u u' with
   | var m =>
       obtain h | rfl | h := lt_trichotomy m n
       · simp only [var_sub_of_lt h, par_refl]
-      · simp only [var_sub_self, incre_par hu]
+      · simpa only [var_sub_self] using hu
       · simp only [var_sub_of_gt h, par_refl]
-  | abs _ ih => simpa only [abs_sub, incre_incre] using Par.abs (ih (1 + k) (n + 1))
-  | app _ _ ih₁ ih₂ => exact Par.app (ih₁ k n) (ih₂ k n)
+  | abs _ ih => simpa only [abs_sub] using Par.abs (ih (incre_par hu) (n + 1))
+  | app _ _ ih₁ ih₂ => exact Par.app (ih₁ hu n) (ih₂ hu n)
   | red _ _ ih₁ ih₂ =>
-      have hp := Par.red (ih₁ (1 + k) (n + 1)) (ih₂ k n)
-      rw [sub_sub_incre] at hp
-      simpa only [app_sub, abs_sub, incre_incre] using hp
+      have hsub {t s : Term} : t[n + 1 := incre 1 0 u'][0 := s[n := u']] 
+          = t[0 := s][n := u'] := sub_comm (m := 0)
+      rw [app_sub, abs_sub, ← hsub]
+      exact Par.red (ih₁ (incre_par hu) (n + 1)) (ih₂ hu n)
 
 /-- Complete development (maximal Par) for a term. -/
 def Term.dev : Term → Term
@@ -134,6 +135,6 @@ theorem par_to_dev {t u} (h : t ⭢∥ u) : u ⭢∥ (t.dev) := by
       | abs ht' => cases iht with
         | abs ih' => exact Par.red ih' ihs
       | _ => exact Par.app iht ihs
-  | red _ _ iht ihs => simpa only [dev, incre_zero] using par_subst iht ihs 0 0
+  | red _ _ iht ihs => simpa only [dev, incre_zero] using par_subst iht ihs 0
 
 end Cslib.LambdaCalculus.Unscoped.Untyped
