@@ -123,7 +123,7 @@ private lemma sub_def {t s : Term} {n : Nat} :
 
 /-- Increments at two cutoffs commute, with the higher cutoff adjusted by the first increment. -/
 theorem incre_comm {i j k l t} :
-    (incre j (k + l + i) (incre i l t)) = (incre i l (incre j (k + l) t)) := by
+    incre j (k + l + i) (incre i l t) = incre i l (incre j (k + l) t) := by
   induction t generalizing l with grind [incre]
 
 /-- Incrementing by one at cutoff `0` commutes with incrementing by one at cutoff `n`, provided

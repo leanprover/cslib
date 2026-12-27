@@ -80,7 +80,7 @@ theorem par_subset_betaStar {a b} (h : a ⭢∥ b) : a ↠β b := by
 
 /-- Incrementing preserves parallel reduction. -/
 theorem incre_par {a b i l} (h : a ⭢∥ b) :
-    (incre i l a) ⭢∥ (incre i l b) := by
+    incre i l a ⭢∥ incre i l b := by
   induction h generalizing l with
   | var n => exact par_refl
   | abs ht ih => exact Par.abs ih
@@ -126,7 +126,7 @@ theorem par_dev (t : Term) : t ⭢∥ t.dev := by
   | case4 t u _ iht ihu => exact Par.app iht ihu
 
 /-- Every parallel reduct of `t` further parallel-reduces to the complete development of `t`. -/
-theorem par_to_dev {t u} (h : t ⭢∥ u) : u ⭢∥ (t.dev) := by
+theorem par_to_dev {t u} (h : t ⭢∥ u) : u ⭢∥ t.dev := by
   induction h with
   | var n => exact Par.var n
   | abs _ ih => exact Par.abs ih
