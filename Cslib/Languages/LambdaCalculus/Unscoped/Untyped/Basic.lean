@@ -90,6 +90,7 @@ def sub (t : Term) (n : Nat) (s : Term) : Term :=
 instance : Cslib.HasSubstitution Term Nat Term where
   subst := sub
 
+/-- Unfolds the substitution notation: increment `s`, substitute, then lower. -/
 private lemma sub_def {t s : Term} {n : Nat} :
     t[n := s] = decre 1 n (subst n (incre 1 n s) t) := rfl
 
@@ -103,7 +104,7 @@ private lemma sub_def {t s : Term} {n : Nat} :
 
 /-- Substitution replaces the variable at the given index. -/
 @[simp] theorem var_sub_self {n : Nat} {s : Term} : (var n)[n := s] = s := by
-  simp_all only [sub_def, subst, ↓reduceIte, decre_incre]
+  grind [sub_def, subst, decre_incre]
 
 /-- Variables below the substitution index are unchanged. -/
 @[simp] theorem var_sub_of_lt {k n : Nat} {s : Term} (hk : k < n) :
@@ -117,7 +118,7 @@ private lemma sub_def {t s : Term} {n : Nat} :
 
 /-- Two increments at the same cutoff add up. -/
 @[simp] theorem incre_incre {i j n t} :
-    (incre i n (incre j n t)) = (incre (i + j) n t) := by
+    incre i n (incre j n t) = incre (i + j) n t := by
   induction t generalizing i n with grind [incre]
 
 /-- Increments at two cutoffs commute, with the higher cutoff adjusted by the first increment. -/
@@ -135,7 +136,7 @@ theorem incre_comm_zero {n s} :
 index and lifts the substituting term to avoid variable capture. -/
 @[simp] theorem abs_sub {t : Term} {n : Nat} {s : Term} :
     (abs t)[n := s] = abs (t[n + 1 := incre 1 0 s]) := by
-  simp_all only [sub_def, subst, decre, incre_comm_zero]
+  simp only [sub_def, subst, decre, incre_comm_zero]
 
 /-- Substitution distributes over application. -/
 @[simp] theorem app_sub {t u s : Term} {n : Nat} :
@@ -166,10 +167,8 @@ theorem sub_incre {i : Nat} {t : Term} {n : Nat} {u : Term} :
   induction t generalizing n u i with
   | var k => grind [sub_def, incre, subst, decre, decre_incre]
   | abs t ih =>
-      simp_all only [sub_def, incre, subst,
-        ← incre_comm_zero, decre, abs.injEq]
-      simpa only [Nat.add_assoc]
-        using (ih (i := i + 1) (n := n) (u := incre 1 0 u))
+      simp_all only [sub_def, incre, subst, ← incre_comm_zero, decre, abs.injEq]
+      simpa only [Nat.add_assoc] using ih (i := i + 1) (n := n) (u := incre 1 0 u)
   | app t₁ t₂ ih₁ ih₂ => simp only [incre, app_sub, ih₁, ih₂]
 
 private lemma sub_comm_var {k n m : Nat} {u s : Term} :
