@@ -173,6 +173,11 @@ theorem tape_last (input : List Symbol) :
     tape input (input.length + 1) = .rightEnd := by
   simp [tape]
 
+/-- Appending a symbol to the input does not change the cells up to the end of the old input. -/
+theorem tape_append_singleton_of_le {w : List Symbol} {x : Symbol} {j : ℕ} (hj : j ≤ w.length) :
+    tape w j = tape (w ++ [x]) j := by
+  cases j <;> grind [tape]
+
 /-- After zero steps, `run` is at `initCfg`. -/
 @[simp]
 theorem run_zero (a : TwoWayDA State Symbol) (input : List Symbol) :

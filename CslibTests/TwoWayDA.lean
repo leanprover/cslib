@@ -142,7 +142,7 @@ example : ¬ Accepts lastTrue.toDAFinAcc [true, false] := by
   rw [lastTrue.accepts_iff_of_isHalted hh, lastTrue_run_true_false]
   simp [lastTrue]
 
-example : Nat.card (Option Bool × (Bool → Option Bool)) = 27 := by
+example : Nat.card (TwoWayDA.ResponseTable Bool) = 27 := by
   rw [TwoWayDA.card_toDAFinAcc_state]
   simp
 

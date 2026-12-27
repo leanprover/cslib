@@ -14,10 +14,10 @@ import Mathlib.SetTheory.Cardinal.NatCard
 
 /-! # Shepherdson's Construction: Two-Way to One-Way Deterministic Automata
 
-After reading a prefix `w`, the one-way automaton remembers a pair `(u, τ)`:
-- `u : Option State` is the state in which the head first leaves `⊢w` to the right;
-- `τ : State → Option State` maps a state `q`, in which the head re-enters `⊢w` at its last cell,
-  to the state in which the head next leaves `⊢w` to the right.
+After reading a prefix `w`, the one-way automaton remembers a `TwoWayDA.ResponseTable`:
+- `firstExit : Option State` is the state in which the head first leaves `⊢w` to the right;
+- `reentry : State → Option State` maps a state `q`, in which the head re-enters `⊢w` at its last
+  cell, to the state in which the head next leaves `⊢w` to the right.
 
 In both cases `none` means that the head never leaves. If the two-way automaton has `n` states,
 this gives `(n + 1) ^ (n + 1)` states.
@@ -26,7 +26,8 @@ this gives `(n + 1) ^ (n + 1)` states.
 
 * `TwoWayDA.Crosses` and `TwoWayDA.Reaches`, step-free crossing and reachability relations.
 * `TwoWayDA.CellExits` and `TwoWayDA.cross`, one-cell response tables.
-* `TwoWayDA.toDAFinAcc`, the equivalent `DA.FinAcc` over `Option State × (State → Option State)`.
+* `TwoWayDA.ResponseTable`, the state type of Shepherdson's one-way automaton.
+* `TwoWayDA.toDAFinAcc`, the equivalent `DA.FinAcc` over `TwoWayDA.ResponseTable State`.
 
 ## Main statements
 
@@ -44,13 +45,13 @@ this gives `(n + 1) ^ (n + 1)` states.
 
 namespace Cslib.Automata.TwoWayDA
 
-open Acceptor
+open Acceptor Set
 
 variable {State Symbol : Type*}
 
 /-! ### Semantics without step counting -/
 
-/-- `Crosses a t i q s`: started in state `q` at cell `i` of the tape `t`, the head first reaches
+/-- `a.Crosses t i q s`: started in state `q` at cell `i` of the tape `t`, the head first reaches
 cell `i + 1` in state `s`. -/
 inductive Crosses (a : TwoWayDA State Symbol) (t : ℕ → TapeSymbol Symbol) :
     ℕ → State → State → Prop
@@ -60,43 +61,72 @@ inductive Crosses (a : TwoWayDA State Symbol) (t : ℕ → TapeSymbol Symbol) :
   | left {i q p q' s} : a.tr q (t (i + 1)) = (p, .left) → Crosses a t i p q' →
       Crosses a t (i + 1) q' s → Crosses a t (i + 1) q s
 
-/-- `Reaches a t i s`: started in the initial configuration on the tape `t`, the head first reaches
+/-- `a.Reaches t i s`: started in the initial configuration on the tape `t`, the head first reaches
 cell `i` in state `s`. -/
 inductive Reaches (a : TwoWayDA State Symbol) (t : ℕ → TapeSymbol Symbol) : ℕ → State → Prop
   /-- The head starts at cell `0` in the initial state. -/
   | zero : Reaches a t 0 a.start
   /-- The head reaches cell `i + 1` by crossing cell `i`. -/
-  | succ {i q s} : Reaches a t i q → Crosses a t i q s → Reaches a t (i + 1) s
+  | succ {i q s} : Reaches a t i q → a.Crosses t i q s → Reaches a t (i + 1) s
 
-/-- `Crosses a t i` only depends on the cells up to `i`. -/
+/-- The head reaches cell `i + 1` iff it reaches cell `i` and then crosses it. -/
+theorem reaches_succ_iff {a : TwoWayDA State Symbol} {t : ℕ → TapeSymbol Symbol} {i : ℕ}
+    {s : State} : a.Reaches t (i + 1) s ↔ ∃ q, a.Reaches t i q ∧ a.Crosses t i q s := by
+  constructor
+  · rintro (_ | ⟨hr, hc⟩)
+    exact ⟨_, hr, hc⟩
+  · rintro ⟨q, hr, hc⟩
+    exact .succ hr hc
+
+/-- The head reaches cell `0` only in the initial state. -/
+theorem reaches_zero_iff {a : TwoWayDA State Symbol} {t : ℕ → TapeSymbol Symbol} {s : State} :
+    a.Reaches t 0 s ↔ a.start = s := by
+  constructor
+  · rintro ⟨⟩
+    rfl
+  · rintro rfl
+    exact .zero
+
+/-- The head crosses the left endmarker in a single step. -/
+theorem crosses_tape_zero_iff {a : TwoWayDA State Symbol} {w : List Symbol} {q s : State} :
+    a.Crosses (tape w) 0 q s ↔ (a.tr q .leftEnd).1 = s := by
+  constructor
+  · rintro ⟨hr⟩
+    exact congrArg Prod.fst hr
+  · rintro rfl
+    exact .right (Prod.ext rfl (a.tr_leftEnd q))
+
+/-- `a.Crosses t i` only depends on the cells up to `i`. -/
 theorem Crosses.congr {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
-    {q s : State} (h : Crosses a t i q s) (ht : ∀ j ≤ i, t j = t' j) : Crosses a t' i q s := by
+    {q s : State} (h : a.Crosses t i q s) (ht : EqOn t t' (Iic i)) : a.Crosses t' i q s := by
   induction h with
-  | right h => exact .right (by rw [← ht _ le_rfl]; exact h)
+  | right h => exact .right (by rw [← ht (mem_Iic.mpr le_rfl)]; exact h)
   | left h _ _ ih1 ih2 =>
-    exact .left (by rw [← ht _ le_rfl]; exact h) (ih1 fun j hj => ht j (by lia)) (ih2 ht)
+    exact .left (by rw [← ht (mem_Iic.mpr le_rfl)]; exact h)
+      (ih1 fun _ hj => ht (mem_Iic.mpr (Nat.le_succ_of_le (mem_Iic.mp hj)))) (ih2 ht)
 
 /-- Two tapes that agree on the cells up to `i` have the same crossings of cell `i`. -/
 theorem Crosses.congr_iff {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
-    {q s : State} (ht : ∀ j ≤ i, t j = t' j) : Crosses a t i q s ↔ Crosses a t' i q s :=
-  ⟨fun h => h.congr ht, fun h => h.congr fun j hj => (ht j hj).symm⟩
+    {q s : State} (ht : EqOn t t' (Iic i)) : a.Crosses t i q s ↔ a.Crosses t' i q s :=
+  ⟨fun h => h.congr ht, fun h => h.congr ht.symm⟩
 
-/-- `Reaches a t i` only depends on the cells before `i`. -/
+/-- `a.Reaches t i` only depends on the cells before `i`. -/
 theorem Reaches.congr {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
-    {s : State} (h : Reaches a t i s) (ht : ∀ j < i, t j = t' j) : Reaches a t' i s := by
+    {s : State} (h : a.Reaches t i s) (ht : EqOn t t' (Iio i)) : a.Reaches t' i s := by
   induction h with
   | zero => exact .zero
   | succ _ hc ih =>
-    exact .succ (ih fun j hj => ht j (by lia)) (hc.congr fun j hj => ht j (by lia))
+    exact .succ (ih fun _ hj => ht (mem_Iio.mpr (Nat.lt_succ_of_lt (mem_Iio.mp hj))))
+      (hc.congr fun _ hj => ht (mem_Iio.mpr (Nat.lt_succ_of_le (mem_Iic.mp hj))))
 
 /-- Two tapes that agree on the cells before `i` reach cell `i` in the same states. -/
 theorem Reaches.congr_iff {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
-    {s : State} (ht : ∀ j < i, t j = t' j) : Reaches a t i s ↔ Reaches a t' i s :=
-  ⟨fun h => h.congr ht, fun h => h.congr fun j hj => (ht j hj).symm⟩
+    {s : State} (ht : EqOn t t' (Iio i)) : a.Reaches t i s ↔ a.Reaches t' i s :=
+  ⟨fun h => h.congr ht, fun h => h.congr ht.symm⟩
 
 /-- A crossing of cell `i` is realised by finitely many steps of the run. -/
 theorem exists_iterate_of_crosses {a : TwoWayDA State Symbol} {w : List Symbol}
-    {i : ℕ} {q s : State} (hi : i < w.length + 2) (h : Crosses a (tape w) i q s) :
+    {i : ℕ} {q s : State} (hi : i < w.length + 2) (h : a.Crosses (tape w) i q s) :
     ∃ n, (a.step w)^[n] ⟨q, ⟨i, by lia⟩⟩ = ⟨s, ⟨i + 1, by lia⟩⟩ := by
   induction h with
   | right hr =>
@@ -113,7 +143,7 @@ theorem exists_iterate_of_crosses {a : TwoWayDA State Symbol} {w : List Symbol}
 /-- If the head reaches cell `i` in state `s`, then the run gets there after finitely many
 steps. -/
 theorem exists_run_of_reaches {a : TwoWayDA State Symbol} {w : List Symbol}
-    {i : ℕ} {s : State} (hi : i ≤ w.length + 2) (h : Reaches a (tape w) i s) :
+    {i : ℕ} {s : State} (hi : i ≤ w.length + 2) (h : a.Reaches (tape w) i s) :
     ∃ n, a.run w n = ⟨s, ⟨i, by lia⟩⟩ := by
   induction h with
   | zero => exact ⟨0, rfl⟩
@@ -128,7 +158,7 @@ theorem crosses_of_iterate_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n :
     ∀ {i : ℕ} {q : State} (hi : i < w.length + 2),
       i + 1 ≤ ((a.step w)^[n] ⟨q, ⟨i, by lia⟩⟩).pos.val →
       ∃ m ≤ n, ∃ s', (a.step w)^[m] ⟨q, ⟨i, by lia⟩⟩ = ⟨s', ⟨i + 1, by lia⟩⟩ ∧
-        Crosses a (tape w) i q s' := by
+        a.Crosses (tape w) i q s' := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
     intro i q hi hpos
@@ -166,7 +196,7 @@ theorem crosses_of_iterate_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n :
 `n` steps. -/
 theorem reaches_of_run_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n j : ℕ}
     (hj : j ≤ w.length + 2) (hpos : j ≤ (a.run w n).pos.val) :
-    ∃ m ≤ n, ∃ s', a.run w m = ⟨s', ⟨j, by lia⟩⟩ ∧ Reaches a (tape w) j s' := by
+    ∃ m ≤ n, ∃ s', a.run w m = ⟨s', ⟨j, by lia⟩⟩ ∧ a.Reaches (tape w) j s' := by
   induction j with
   | zero => exact ⟨0, by lia, a.start, rfl, .zero⟩
   | succ j ih =>
@@ -180,7 +210,7 @@ theorem reaches_of_run_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n j : �
 
 /-- The run of `a` halts in state `s` iff the head reaches the cell after `⊣` in state `s`. -/
 theorem exists_run_iff_reaches (a : TwoWayDA State Symbol) (w : List Symbol) (s : State) :
-    (∃ n, a.run w n = ⟨s, Fin.last _⟩) ↔ Reaches a (tape w) (w.length + 2) s := by
+    (∃ n, a.run w n = ⟨s, Fin.last _⟩) ↔ a.Reaches (tape w) (w.length + 2) s := by
   constructor
   · rintro ⟨n, hn⟩
     obtain ⟨m, hmn, s', hm, hr⟩ :=
@@ -194,7 +224,7 @@ theorem exists_run_iff_reaches (a : TwoWayDA State Symbol) (w : List Symbol) (s 
 
 /-! ### The construction -/
 
-/-- `CellExits a τ x q s`: started in state `q` on a cell containing `x`, the head leaves the cell
+/-- `a.CellExits τ x q s`: started in state `q` on a cell containing `x`, the head leaves the cell
 to the right in state `s`, where `τ` describes the behaviour of the part of the tape to its left. -/
 inductive CellExits (a : TwoWayDA State Symbol) (τ : State → Option State)
     (x : TapeSymbol Symbol) : State → State → Prop
@@ -206,20 +236,20 @@ inductive CellExits (a : TwoWayDA State Symbol) (τ : State → Option State)
 
 /-- The state in which the head leaves a cell to the right is unique. -/
 theorem CellExits.unique {a : TwoWayDA State Symbol} {τ : State → Option State}
-    {x : TapeSymbol Symbol} {q s s' : State} (h : CellExits a τ x q s)
-    (h' : CellExits a τ x q s') : s = s' := by
+    {x : TapeSymbol Symbol} {q s s' : State} (h : a.CellExits τ x q s)
+    (h' : a.CellExits τ x q s') : s = s' := by
   induction h <;> cases h' <;> grind
 
 open Classical in
-/-- The state `s` such that `CellExits a τ x q s`, or `none` if there is no such state. -/
+/-- The state `s` such that `a.CellExits τ x q s`, or `none` if there is no such state. -/
 noncomputable def cross (a : TwoWayDA State Symbol) (τ : State → Option State)
     (x : TapeSymbol Symbol) (q : State) : Option State :=
-  if h : ∃ s, CellExits a τ x q s then some h.choose else none
+  if h : ∃ s, a.CellExits τ x q s then some h.choose else none
 
 /-- `cross` computes `CellExits`. -/
 theorem cross_eq_some_iff (a : TwoWayDA State Symbol) {τ : State → Option State}
     {x : TapeSymbol Symbol} {q s : State} :
-    a.cross τ x q = some s ↔ CellExits a τ x q s := by
+    a.cross τ x q = some s ↔ a.CellExits τ x q s := by
   constructor
   · intro h
     simp only [cross] at h
@@ -227,16 +257,16 @@ theorem cross_eq_some_iff (a : TwoWayDA State Symbol) {τ : State → Option Sta
     obtain rfl := Option.some.inj h
     exact hex.choose_spec
   · intro h
-    have hex : ∃ s, CellExits a τ x q s := ⟨s, h⟩
+    have hex : ∃ s, a.CellExits τ x q s := ⟨s, h⟩
     simp only [cross, hex, ↓reduceDIte, Option.some.injEq]
     exact hex.choose_spec.unique h
 
-/-- If `τ` describes the crossings of cell `i`, then `CellExits a τ` describes those of cell
+/-- If `τ` describes the crossings of cell `i`, then `a.CellExits τ` describes those of cell
 `i + 1`. -/
 theorem crosses_succ_iff (a : TwoWayDA State Symbol) {t : ℕ → TapeSymbol Symbol} {i : ℕ}
     {τ : State → Option State} {q s : State}
-    (hτ : ∀ p r, τ p = some r ↔ Crosses a t i p r) :
-    Crosses a t (i + 1) q s ↔ CellExits a τ (t (i + 1)) q s := by
+    (hτ : ∀ p q', τ p = some q' ↔ a.Crosses t i p q') :
+    a.Crosses t (i + 1) q s ↔ a.CellExits τ (t (i + 1)) q s := by
   constructor
   · intro h
     generalize hk : i + 1 = k at h
@@ -250,76 +280,87 @@ theorem crosses_succ_iff (a : TwoWayDA State Symbol) {t : ℕ → TapeSymbol Sym
     | right hr => exact .right hr
     | left hl hτp _ ih => exact .left hl ((hτ _ _).mp hτp) ih
 
-/-- If `τ` describes the crossings of cell `i`, then `cross a τ` computes those of cell `i + 1`. -/
+/-- If `τ` describes the crossings of cell `i`, then `a.cross τ` computes those of cell `i + 1`. -/
 theorem cross_eq_some_iff_crosses (a : TwoWayDA State Symbol) {t : ℕ → TapeSymbol Symbol}
     {i : ℕ} {τ : State → Option State} {q s : State}
-    (hτ : ∀ p r, τ p = some r ↔ Crosses a t i p r) :
-    a.cross τ (t (i + 1)) q = some s ↔ Crosses a t (i + 1) q s := by
+    (hτ : ∀ p q', τ p = some q' ↔ a.Crosses t i p q') :
+    a.cross τ (t (i + 1)) q = some s ↔ a.Crosses t (i + 1) q s := by
   rw [a.cross_eq_some_iff, a.crosses_succ_iff hτ]
+
+/-- The state of Shepherdson's one-way automaton after reading a prefix `w`, recording how runs
+leave `⊢w` to the right. -/
+structure ResponseTable (State : Type*) where
+  /-- The state in which the head first leaves `⊢w` to the right, or `none` if it never leaves. -/
+  firstExit : Option State
+  /-- For a state `q` re-entering `⊢w` at its last cell, the state in which the head next leaves
+  `⊢w` to the right, or `none` if it never leaves. -/
+  reentry : State → Option State
+
+private def ResponseTable.equiv (State : Type*) :
+    ResponseTable State ≃ Option State × (State → Option State) where
+  toFun t := (t.firstExit, t.reentry)
+  invFun p := ⟨p.1, p.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+instance [Finite State] : Finite (ResponseTable State) :=
+  Finite.of_equiv _ (ResponseTable.equiv State).symm
 
 /-- Shepherdson's one-way deterministic automaton for a two-way deterministic automaton. -/
 noncomputable def toDAFinAcc (a : TwoWayDA State Symbol) :
-    DA.FinAcc (Option State × (State → Option State)) Symbol where
-  tr := fun (u, τ) x => (u.bind (a.cross τ (.sym x)), a.cross τ (.sym x))
-  start := (some (a.tr a.start .leftEnd).1, fun q => some (a.tr q .leftEnd).1)
-  accept := {(u, τ) | ∃ s ∈ a.accept, u.bind (a.cross τ .rightEnd) = some s}
+    DA.FinAcc (ResponseTable State) Symbol where
+  tr t x := ⟨t.firstExit.bind (a.cross t.reentry (.sym x)), a.cross t.reentry (.sym x)⟩
+  start := ⟨some (a.tr a.start .leftEnd).1, fun q => some (a.tr q .leftEnd).1⟩
+  accept := {t | ∃ s ∈ a.accept, t.firstExit.bind (a.cross t.reentry .rightEnd) = some s}
 
 /-! ### Correctness -/
 
-/-- The meaning of the two components of the state reached after reading `w`. -/
-theorem mtr_toDAFinAcc (a : TwoWayDA State Symbol) (w : List Symbol) :
-    (∀ s, (a.toDAFinAcc.mtr a.toDAFinAcc.start w).1 = some s ↔
-      Reaches a (tape w) (w.length + 1) s) ∧
-    (∀ q s, (a.toDAFinAcc.mtr a.toDAFinAcc.start w).2 q = some s ↔
-      Crosses a (tape w) w.length q s) := by
-  induction w using List.reverseRecOn with
-  | nil =>
-    have h0 : ∀ q s, (a.tr q .leftEnd).1 = s ↔ Crosses a (tape []) 0 q s := fun q s => by
-      constructor
-      · rintro rfl
-        exact .right (Prod.ext rfl (a.tr_leftEnd q))
-      · intro h
-        cases h with
-        | right hr => exact congrArg Prod.fst hr
-    refine ⟨fun s => ?_, fun q s => by simpa [toDAFinAcc] using h0 q s⟩
-    simp only [FLTS.mtr_nil_eq, toDAFinAcc, Option.some.injEq, List.length_nil, Nat.zero_add]
-    rw [h0]
-    exact ⟨fun h => .succ .zero h, fun h => by cases h with | succ h0 hc => cases h0; exact hc⟩
+/-- The `reentry` component of the state reached after reading `w` describes the crossings of the
+last cell of `⊢w`. -/
+theorem mtr_toDAFinAcc_reentry (a : TwoWayDA State Symbol) (w : List Symbol) (q s : State) :
+    (a.toDAFinAcc.mtr a.toDAFinAcc.start w).reentry q = some s ↔
+      a.Crosses (tape w) w.length q s := by
+  induction w using List.reverseRecOn generalizing q s with
+  | nil => simp [toDAFinAcc, crosses_tape_zero_iff]
   | append_singleton w x ih =>
-    obtain ⟨hu, hτ⟩ := ih
-    have hpre : ∀ j ≤ w.length, tape w j = tape (w ++ [x]) j := fun j hj => by
-      cases j <;> grind [tape]
-    have hu' : ∀ s, (a.toDAFinAcc.mtr a.toDAFinAcc.start w).1 = some s ↔
-        Reaches a (tape (w ++ [x])) (w.length + 1) s := fun s =>
-      (hu s).trans (Reaches.congr_iff fun j hj => hpre j (by lia))
-    have hτ' : ∀ q s, (a.toDAFinAcc.mtr a.toDAFinAcc.start w).2 q = some s ↔
-        Crosses a (tape (w ++ [x])) w.length q s := fun q s =>
-      (hτ q s).trans (Crosses.congr_iff hpre)
-    have hsym : tape (w ++ [x]) (w.length + 1) = .sym x := by simp [tape]
-    have hstep : ∀ q s, a.cross (a.toDAFinAcc.mtr a.toDAFinAcc.start w).2 (.sym x) q = some s ↔
-        Crosses a (tape (w ++ [x])) (w.length + 1) q s := fun q s => by
-      rw [← hsym, a.cross_eq_some_iff_crosses hτ']
-    rw [FLTS.mtr_concat_eq]
-    refine ⟨fun s => ?_, fun q s => by simpa [toDAFinAcc] using hstep q s⟩
-    simp only [toDAFinAcc, Option.bind_eq_some_iff, List.length_append, List.length_singleton]
-    constructor
-    · rintro ⟨q, hq, hc⟩
-      exact .succ ((hu' q).mp hq) ((hstep q s).mp hc)
-    · intro h
-      cases h with
-      | succ hr hc => exact ⟨_, (hu' _).mpr hr, (hstep _ _).mpr hc⟩
+    have hτ : ∀ q s, (a.toDAFinAcc.mtr a.toDAFinAcc.start w).reentry q = some s ↔
+        a.Crosses (tape (w ++ [x])) w.length q s := fun q s =>
+      (ih q s).trans (Crosses.congr_iff fun _ hj => tape_append_singleton_of_le hj)
+    have hx : tape (w ++ [x]) (w.length + 1) = .sym x := by simp [tape]
+    rw [FLTS.mtr_concat_eq, List.length_append, List.length_singleton,
+      ← a.cross_eq_some_iff_crosses hτ, hx]
+    rfl
+
+/-- The `firstExit` component of the state reached after reading `w` is the state in which the head
+first leaves `⊢w` to the right. -/
+theorem mtr_toDAFinAcc_firstExit (a : TwoWayDA State Symbol) (w : List Symbol) (s : State) :
+    (a.toDAFinAcc.mtr a.toDAFinAcc.start w).firstExit = some s ↔
+      a.Reaches (tape w) (w.length + 1) s := by
+  induction w using List.reverseRecOn generalizing s with
+  | nil => simp [toDAFinAcc, reaches_succ_iff, reaches_zero_iff, crosses_tape_zero_iff]
+  | append_singleton w x ih =>
+    have hu : ∀ q, (a.toDAFinAcc.mtr a.toDAFinAcc.start w).firstExit = some q ↔
+        a.Reaches (tape (w ++ [x])) (w.length + 1) q := fun q =>
+      (ih q).trans (Reaches.congr_iff fun _ hj =>
+        tape_append_singleton_of_le (Nat.le_of_lt_succ hj))
+    have hτ := a.mtr_toDAFinAcc_reentry (w ++ [x])
+    rw [FLTS.mtr_concat_eq, List.length_append, List.length_singleton] at hτ
+    rw [FLTS.mtr_concat_eq, List.length_append, List.length_singleton, reaches_succ_iff]
+    simp only [← hu, ← hτ]
+    exact Option.bind_eq_some_iff
 
 /-- Shepherdson's construction preserves the language. -/
 theorem language_toDAFinAcc (a : TwoWayDA State Symbol) :
     language a.toDAFinAcc = language a := by
   ext w
-  obtain ⟨hu, hτ⟩ := a.mtr_toDAFinAcc w
+  have hu := a.mtr_toDAFinAcc_firstExit w
+  have hτ := a.mtr_toDAFinAcc_reentry w
   rcases hmtr : a.toDAFinAcc.mtr a.toDAFinAcc.start w with ⟨u, τ⟩
   rw [hmtr] at hu hτ
   dsimp only at hu hτ
   simp only [Acceptor.mem_language, Accepts]
   rw [hmtr]
-  simp only [toDAFinAcc, Set.mem_ofPred_eq, Option.bind_eq_some_iff]
+  simp only [toDAFinAcc, mem_ofPred_eq, Option.bind_eq_some_iff]
   constructor
   · rintro ⟨s, hs, q, hq, hc⟩
     rw [← tape_last w, a.cross_eq_some_iff_crosses hτ] at hc
@@ -335,8 +376,8 @@ theorem language_toDAFinAcc (a : TwoWayDA State Symbol) :
 
 /-- Shepherdson's construction has `(n + 1) ^ (n + 1)` states. -/
 theorem card_toDAFinAcc_state [Finite State] :
-    Nat.card (Option State × (State → Option State)) =
-      (Nat.card State + 1) ^ (Nat.card State + 1) := by
+    Nat.card (ResponseTable State) = (Nat.card State + 1) ^ (Nat.card State + 1) := by
+  rw [Nat.card_congr (ResponseTable.equiv State)]
   simp [Nat.card_prod, Nat.card_fun, Finite.card_option, pow_succ, mul_comm]
 
 end Cslib.Automata.TwoWayDA

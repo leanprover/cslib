@@ -120,8 +120,7 @@ theorem IsRegular.iff_twoWayDA {l : Language Symbol} :
   · rintro ⟨State, hfin, da, rfl⟩
     exact ⟨State, hfin, da.toTwoWayDA, TwoWayDA.language_toTwoWayDA da⟩
   · rintro ⟨State, _, a, rfl⟩
-    exact ⟨Option State × (State → Option State), inferInstance,
-      a.toDAFinAcc, a.language_toDAFinAcc⟩
+    exact ⟨TwoWayDA.ResponseTable State, inferInstance, a.toDAFinAcc, a.language_toDAFinAcc⟩
 
 /-- The empty language is regular. -/
 @[simp]
