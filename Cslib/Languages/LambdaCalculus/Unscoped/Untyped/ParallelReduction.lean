@@ -78,8 +78,7 @@ theorem par_subset_betaStar {a b} (h : a ⭢∥ b) : a ↠β b := by
   | red ht hs iht ihs =>
       exact .trans (BetaStar.appL (BetaStar.abs iht)) (.tail (BetaStar.appR ihs) (Beta.red _ _))
 
-/-- The increment of the term under de Bruijn does not change
-  the property for parallel reduction. -/
+/-- Shifting preserves parallel reduction. -/
 theorem incre_par {a b i l} (h : a ⭢∥ b) :
     (incre i l a) ⭢∥ (incre i l b) := by
   induction h generalizing l with

@@ -75,11 +75,9 @@ def subst (j : Nat) (s : Term) : Term → Term
   | abs t => abs (subst (j + 1) (incre 1 0 s) t)
   | app t u => app (subst j s t) (subst j s u)
 
-/-- `decre i l t` decrements `i` for all free vars `≥ l + i`.
-The reason using `l + i` is that it is more explicit for
-free variable elimination. For example, after eliminating
-`var k` for Term `t` from the most outside, `decre 1 k t`
-will close the gap caused by `k` elimination. -/
+/-- `decre i l t` subtracts `i` from every free variable `≥ l + i` of `t`. The bound `l + i`
+fits its use in `sub`: after the variable `l` has been substituted away, `decre 1 l` closes
+the gap it leaves. -/
 def decre (i : Nat) (l : Nat) : Term → Term
   | var k => if l + i ≤ k then var (k - i) else var k
   | abs t => abs (decre i (l + 1) t)
@@ -95,7 +93,7 @@ instance : Cslib.HasSubstitution Term Nat Term where
 private lemma sub_def {t s : Term} {n : Nat} :
     t[n := s] = decre 1 n (subst n (incre 1 n s) t) := rfl
 
-/-- Increment of 0 is identity -/
+/-- Shifting by `0` is the identity. -/
 @[simp] theorem incre_zero {l t} : incre 0 l t = t := by
   induction t generalizing l with grind [incre]
 
@@ -122,7 +120,7 @@ private lemma sub_def {t s : Term} {n : Nat} :
     (incre i n (incre j n t)) = (incre (i + j) n t) := by
   induction t generalizing i n with grind [incre]
 
-/-- Commutativity of incre. -/
+/-- Shifts at two cutoffs commute, with the higher cutoff adjusted by the first shift. -/
 theorem incre_comm {i j k l t} :
     (incre j (k + l + i) (incre i l t)) = (incre i l (incre j (k + l) t)) := by
   induction t generalizing l with grind [incre]

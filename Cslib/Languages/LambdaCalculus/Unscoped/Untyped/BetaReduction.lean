@@ -21,7 +21,7 @@ application and abstraction.
 
 ## Main lemmas
 
-Inside `namespace BetaStar` we provide the standard constructors and congruence lemmas:
+Inside `namespace BetaStar` we provide congruence lemmas for multi-step β-reduction:
 
 * `BetaStar.appL`, `BetaStar.appR`, `BetaStar.app`, `BetaStar.abs`
 
