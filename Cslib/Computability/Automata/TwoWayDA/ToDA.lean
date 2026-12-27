@@ -72,38 +72,30 @@ inductive Reaches (a : TwoWayDA State Symbol) (t : ℕ → TapeSymbol Symbol) : 
 /-- The head reaches cell `i + 1` iff it reaches cell `i` and then crosses it. -/
 theorem reaches_succ_iff {a : TwoWayDA State Symbol} {t : ℕ → TapeSymbol Symbol} {i : ℕ}
     {s : State} : a.Reaches t (i + 1) s ↔ ∃ q, a.Reaches t i q ∧ a.Crosses t i q s := by
-  constructor
-  · rintro (_ | ⟨hr, hc⟩)
-    exact ⟨_, hr, hc⟩
-  · rintro ⟨q, hr, hc⟩
-    exact .succ hr hc
+  grind [Reaches, Crosses]
 
 /-- The head reaches cell `0` only in the initial state. -/
 theorem reaches_zero_iff {a : TwoWayDA State Symbol} {t : ℕ → TapeSymbol Symbol} {s : State} :
     a.Reaches t 0 s ↔ a.start = s := by
-  constructor
-  · rintro ⟨⟩
-    rfl
-  · rintro rfl
-    exact .zero
+  grind [Reaches, Crosses]
 
 /-- The head crosses the left endmarker in a single step. -/
 theorem crosses_tape_zero_iff {a : TwoWayDA State Symbol} {w : List Symbol} {q s : State} :
     a.Crosses (tape w) 0 q s ↔ (a.tr q .leftEnd).1 = s := by
   constructor
   · rintro ⟨hr⟩
-    exact congrArg Prod.fst hr
-  · rintro rfl
-    exact .right (Prod.ext rfl (a.tr_leftEnd q))
+    congrm Prod.fst $hr
+  · rintro ha
+    exact .right congr(⟨$ha, $(a.tr_leftEnd q)⟩)
 
 /-- `a.Crosses t i` only depends on the cells up to `i`. -/
 theorem Crosses.congr {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
     {q s : State} (h : a.Crosses t i q s) (ht : EqOn t t' (Iic i)) : a.Crosses t' i q s := by
   induction h with
-  | right h => exact .right (by rw [← ht (mem_Iic.mpr le_rfl)]; exact h)
+  | right h => exact .right (ht self_mem_Iic ▸ h)
   | left h _ _ ih1 ih2 =>
-    exact .left (by rw [← ht (mem_Iic.mpr le_rfl)]; exact h)
-      (ih1 fun _ hj => ht (mem_Iic.mpr (Nat.le_succ_of_le (mem_Iic.mp hj)))) (ih2 ht)
+    refine Crosses.left (ht self_mem_Iic ▸ h) (ih1 <| ht.mono ?_) (ih2 ht)
+    simp
 
 /-- Two tapes that agree on the cells up to `i` have the same crossings of cell `i`. -/
 theorem Crosses.congr_iff {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
@@ -116,8 +108,8 @@ theorem Reaches.congr {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Sym
   induction h with
   | zero => exact .zero
   | succ _ hc ih =>
-    exact .succ (ih fun _ hj => ht (mem_Iio.mpr (Nat.lt_succ_of_lt (mem_Iio.mp hj))))
-      (hc.congr fun _ hj => ht (mem_Iio.mpr (Nat.lt_succ_of_le (mem_Iic.mp hj))))
+    apply Reaches.succ (ih <| ht.mono ?_) (hc.congr <| ht.mono ?_)
+    all_goals simp
 
 /-- Two tapes that agree on the cells before `i` reach cell `i` in the same states. -/
 theorem Reaches.congr_iff {a : TwoWayDA State Symbol} {t t' : ℕ → TapeSymbol Symbol} {i : ℕ}
@@ -135,10 +127,9 @@ theorem exists_iterate_of_crosses {a : TwoWayDA State Symbol} {w : List Symbol}
     obtain ⟨n₁, hn₁⟩ := ih1 (by lia)
     obtain ⟨n₂, hn₂⟩ := ih2 hi
     refine ⟨n₂ + (n₁ + 1), ?_⟩
-    rw [Function.iterate_add_apply, Function.iterate_add_apply, Function.iterate_one]
     have hstep : a.step w ⟨q, ⟨j + 1, by lia⟩⟩ = ⟨p, ⟨j, by lia⟩⟩ := by
       simp [step, hi, hl]
-    rw [hstep, hn₁, hn₂]
+    simp [Function.iterate_add_apply, hstep, hn₁, hn₂]
 
 /-- If the head reaches cell `i` in state `s`, then the run gets there after finitely many
 steps. -/
@@ -154,43 +145,30 @@ theorem exists_run_of_reaches {a : TwoWayDA State Symbol} {w : List Symbol}
 
 /-- If `n` steps started at cell `i` end to the right of cell `i`, then the head crosses cell `i`
 within those `n` steps. -/
-theorem crosses_of_iterate_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n : ℕ} :
-    ∀ {i : ℕ} {q : State} (hi : i < w.length + 2),
-      i + 1 ≤ ((a.step w)^[n] ⟨q, ⟨i, by lia⟩⟩).pos.val →
-      ∃ m ≤ n, ∃ s', (a.step w)^[m] ⟨q, ⟨i, by lia⟩⟩ = ⟨s', ⟨i + 1, by lia⟩⟩ ∧
-        a.Crosses (tape w) i q s' := by
-  induction n using Nat.strongRecOn with
+theorem crosses_of_iterate_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n i : ℕ} {q : State}
+    (hi : i < w.length + 2) (hpos : i + 1 ≤ ((a.step w)^[n] ⟨q, ⟨i, by lia⟩⟩).pos.val) :
+    ∃ m ≤ n, ∃ s', (a.step w)^[m] ⟨q, ⟨i, by lia⟩⟩ = ⟨s', ⟨i + 1, by lia⟩⟩ ∧
+      a.Crosses (tape w) i q s' := by
+  induction n using Nat.strongRecOn generalizing i q with
   | ind n ih =>
-    intro i q hi hpos
     cases n with
-    | zero =>
-      simp only [Function.iterate_zero_apply] at hpos
-      lia
+    | zero => simp_all
     | succ n' =>
       rw [Function.iterate_succ_apply] at hpos
-      rcases htr : a.tr q (tape w i) with ⟨p, d⟩
-      cases d with
-      | right =>
-        exact ⟨1, by lia, p, by simp [step, hi, htr], .right htr⟩
-      | left =>
-        have hi0 : i ≠ 0 := by
-          intro h0
-          have := a.tr_leftEnd q
-          rw [h0, tape_zero] at htr
-          simp [htr] at this
-        obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi0
+      rcases htr : a.tr q (tape w i) with ⟨p, (_ | _)⟩
+      · obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := Nat.exists_eq_add_one_of_ne_zero fun hi0 ↦ by
+          rw [hi0, tape_zero] at htr
+          simpa [htr] using a.tr_leftEnd q
         have hstep : a.step w ⟨q, ⟨j + 1, by lia⟩⟩ = ⟨p, ⟨j, by lia⟩⟩ := by
           simp [step, hi, htr]
-        rw [hstep] at hpos
-        obtain ⟨m₁, hm₁_le, q', hm₁, hc₁⟩ :=
-          ih n' (by lia) (i := j) (by lia) (Nat.le_of_succ_le hpos)
+        rw [hstep, Nat.add_one_le_iff] at hpos
+        obtain ⟨m₁, hm₁_le, q', hm₁, hc₁⟩ := ih n' (by lia) (i := j) (by lia) hpos.le
         have hpos' : j + 2 ≤ ((a.step w)^[n' - m₁] ⟨q', ⟨j + 1, by lia⟩⟩).pos.val := by
-          rw [← hm₁, ← Function.iterate_add_apply, Nat.sub_add_cancel hm₁_le]
-          exact hpos
+          rwa [← hm₁, ← Function.iterate_add_apply, Nat.sub_add_cancel hm₁_le, Nat.add_one_le_iff]
         obtain ⟨m₂, hm₂_le, s', hm₂, hc₂⟩ := ih (n' - m₁) (by lia) hi hpos'
         refine ⟨m₂ + (m₁ + 1), by lia, s', ?_, .left htr hc₁ hc₂⟩
-        rw [Function.iterate_add_apply, Function.iterate_add_apply, Function.iterate_one,
-          hstep, hm₁, hm₂]
+        simp [Function.iterate_add_apply, hstep, hm₁, hm₂]
+      · exact ⟨1, by lia, p, by simp [step, hi, htr], .right htr⟩
 
 /-- If the run is at cell `j` or further after `n` steps, then it reached cell `j` within those
 `n` steps. -/
@@ -205,21 +183,20 @@ theorem reaches_of_run_ge {a : TwoWayDA State Symbol} {w : List Symbol} {n j : �
       rw [← hm₁, run, ← Function.iterate_add_apply, Nat.sub_add_cancel hm₁_le]
       exact hpos
     obtain ⟨m₂, hm₂_le, s', hm₂, hc⟩ := crosses_of_iterate_ge (by lia) hpos'
-    exact ⟨m₂ + m₁, by lia, s',
-      by rw [run, Function.iterate_add_apply, ← run, hm₁, hm₂], .succ hr hc⟩
+    refine ⟨m₂ + m₁, by lia, s', ?_, .succ hr hc⟩
+    rw [run, Function.iterate_add_apply, ← run, hm₁, hm₂]
 
 /-- The run of `a` halts in state `s` iff the head reaches the cell after `⊣` in state `s`. -/
 theorem exists_run_iff_reaches (a : TwoWayDA State Symbol) (w : List Symbol) (s : State) :
     (∃ n, a.run w n = ⟨s, Fin.last _⟩) ↔ a.Reaches (tape w) (w.length + 2) s := by
   constructor
-  · rintro ⟨n, hn⟩
-    obtain ⟨m, hmn, s', hm, hr⟩ :=
-      reaches_of_run_ge (a := a) (w := w) (n := n) le_rfl (by simp [hn])
-    have hhalt : (a.run w m).IsHalted := by rw [TwoWayDACfg.IsHalted, hm]; rfl
-    have heq := a.run_eq_of_isHalted_of_le hhalt hmn
-    rw [hn, hm] at heq
-    cases heq
-    exact hr
+  · intro ⟨n, hn⟩
+    obtain ⟨m, hmn, s', hm, hr⟩ : ∃ m ≤ n, ∃ s', a.run w m = _ ∧ _ :=
+      reaches_of_run_ge le_rfl (by simp [hn])
+    have heq : a.run w n = a.run w m := by
+      refine a.run_eq_of_isHalted_of_le ?_ hmn
+      rw [TwoWayDACfg.IsHalted, hm, Fin.last]
+    grind
   · exact exists_run_of_reaches le_rfl
 
 /-! ### The construction -/
@@ -250,16 +227,11 @@ noncomputable def cross (a : TwoWayDA State Symbol) (τ : State → Option State
 theorem cross_eq_some_iff (a : TwoWayDA State Symbol) {τ : State → Option State}
     {x : TapeSymbol Symbol} {q s : State} :
     a.cross τ x q = some s ↔ a.CellExits τ x q s := by
-  constructor
-  · intro h
-    simp only [cross] at h
-    split_ifs at h with hex
-    obtain rfl := Option.some.inj h
-    exact hex.choose_spec
-  · intro h
-    have hex : ∃ s, a.CellExits τ x q s := ⟨s, h⟩
-    simp only [cross, hex, ↓reduceDIte, Option.some.injEq]
-    exact hex.choose_spec.unique h
+  unfold cross
+  split_ifs with h
+  · rw [Option.some.injEq]
+    exact ⟨fun heq ↦ heq ▸ h.choose_spec, h.choose_spec.unique⟩
+  · grind
 
 /-- If `τ` describes the crossings of cell `i`, then `a.CellExits τ` describes those of cell
 `i + 1`. -/
@@ -271,7 +243,7 @@ theorem crosses_succ_iff (a : TwoWayDA State Symbol) {t : ℕ → TapeSymbol Sym
   · intro h
     generalize hk : i + 1 = k at h
     induction h with
-    | right hr => subst hk; exact .right hr
+    | right hr => exact .right hr
     | left hl hc _ _ ih2 =>
       cases hk
       exact .left hl ((hτ _ _).mpr hc) (ih2 rfl)
@@ -353,14 +325,10 @@ theorem mtr_toDAFinAcc_firstExit (a : TwoWayDA State Symbol) (w : List Symbol) (
 theorem language_toDAFinAcc (a : TwoWayDA State Symbol) :
     language a.toDAFinAcc = language a := by
   ext w
-  have hu := a.mtr_toDAFinAcc_firstExit w
-  have hτ := a.mtr_toDAFinAcc_reentry w
   rcases hmtr : a.toDAFinAcc.mtr a.toDAFinAcc.start w with ⟨u, τ⟩
-  rw [hmtr] at hu hτ
-  dsimp only at hu hτ
-  simp only [Acceptor.mem_language, Accepts]
-  rw [hmtr]
-  simp only [toDAFinAcc, mem_ofPred_eq, Option.bind_eq_some_iff]
+  have hu : ∀ s, u = _ ↔ _ := hmtr ▸ a.mtr_toDAFinAcc_firstExit w
+  have hτ : ∀ q s, τ q = _ ↔ _ := hmtr ▸ a.mtr_toDAFinAcc_reentry w
+  simp_rw [mem_language, Accepts, hmtr, toDAFinAcc, Option.bind_eq_some_iff]
   constructor
   · rintro ⟨s, hs, q, hq, hc⟩
     rw [← tape_last w, a.cross_eq_some_iff_crosses hτ] at hc
