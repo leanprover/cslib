@@ -29,6 +29,7 @@ explicit reasoning about α-conversion and variable names.
 * `Term.decre_incre`: lowering cancels a corresponding shift.
 * `Term.var_sub_self`, `Term.var_sub_of_lt`, `Term.var_sub_of_gt`: basic computations for
   substitution on variables.
+* `Term.sub_comm`: two substitutions commute (the substitution lemma).
 
 ## Notes
 
@@ -62,7 +63,7 @@ deriving DecidableEq, Repr
 
 namespace Term
 
-/-- `incre i l t` increments `i` for all free vars `≥ l`. -/
+/-- `incre i l t` adds `i` to every free variable `≥ l` of `t`. -/
 def incre (i : Nat) (l : Nat) : Term → Term
   | var k => if l ≤ k then var (k + i) else var k
   | abs t => abs (incre i (l + 1) t)
