@@ -5,7 +5,7 @@ Authors: Zayn Wang
 -/
 module
 
-public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.DeBruijnSyntax
+public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.Basic
 public import Cslib.Foundations.Relation.Attr
 
 /-!
