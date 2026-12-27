@@ -76,8 +76,6 @@ def toIntFLTS (ocflts : OneCounterFLTS State Label) : FLTS (State × ℤ) Label 
 /--
 The `reaching` of a list of labels is the resultant state reached as
 a result of these labels on the initial state.
-Note that this is equivalent to the FLTS.mtr of the ocflts.tr function,
-if we ignore the `update` fields.
 -/
 @[scoped grind =]
 def reaching (ocflts : OneCounterFLTS State Label) (q : State) (μs : List Label) : State :=
