@@ -27,7 +27,7 @@ parallel reduct further reduces in parallel to this complete development.
 * `par_refl`: reflexivity of parallel reduction.
 * `beta_subset_par`: every β-step is a parallel step.
 * `par_subset_betaStar`: every parallel step induces a β-reduction sequence.
-* `incre_par`: parallel reduction is preserved by shifting.
+* `incre_par`: parallel reduction is preserved by increment.
 * `par_subst`: parallel reduction is preserved by substitution.
 * `par_dev`: every term parallel-reduces to its complete development.
 * `par_to_dev`: every parallel reduct of a term further parallel-reduces to the complete
@@ -78,7 +78,7 @@ theorem par_subset_betaStar {a b} (h : a ⭢∥ b) : a ↠β b := by
   | red ht hs iht ihs =>
       exact .trans (BetaStar.appL (BetaStar.abs iht)) (.tail (BetaStar.appR ihs) (Beta.red _ _))
 
-/-- Shifting preserves parallel reduction. -/
+/-- Incrementing preserves parallel reduction. -/
 theorem incre_par {a b i l} (h : a ⭢∥ b) :
     (incre i l a) ⭢∥ (incre i l b) := by
   induction h generalizing l with
@@ -93,7 +93,7 @@ theorem incre_par {a b i l} (h : a ⭢∥ b) :
       exact Par.red iht ihs
 
 /-- Parallel reduction is preserved by substitution: if `t` reduces to `t'` and `u` to `u'`,
-then substituting `u` (shifted by `k`) into `t` reduces to substituting `u'` into `t'`. -/
+then substituting `u` (incremented by `k`) into `t` reduces to substituting `u'` into `t'`. -/
 lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u') (k n : Nat) :
     t[n := incre k 0 u] ⭢∥ t'[n := incre k 0 u'] := by
   induction ht generalizing k n with

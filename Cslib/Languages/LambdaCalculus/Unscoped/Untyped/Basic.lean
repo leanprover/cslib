@@ -25,8 +25,8 @@ explicit reasoning about α-conversion and variable names.
 
 ## Main lemmas
 
-* `Term.incre_zero`: shifting by `0` is the identity.
-* `Term.decre_incre`: lowering cancels a corresponding shift.
+* `Term.incre_zero`: incrementing by `0` is the identity.
+* `Term.decre_incre`: lowering cancels a corresponding increment.
 * `Term.var_sub_self`, `Term.var_sub_of_lt`, `Term.var_sub_of_gt`: basic computations for
   substitution on variables.
 * `Term.sub_comm`: two substitutions commute (the substitution lemma).
@@ -93,11 +93,11 @@ instance : Cslib.HasSubstitution Term Nat Term where
 private lemma sub_def {t s : Term} {n : Nat} :
     t[n := s] = decre 1 n (subst n (incre 1 n s) t) := rfl
 
-/-- Shifting by `0` is the identity. -/
+/-- Incrementing by `0` is the identity. -/
 @[simp] theorem incre_zero {l t} : incre 0 l t = t := by
   induction t generalizing l with grind [incre]
 
-/-- Lowering cancels a shift by one at the same cutoff. -/
+/-- Lowering cancels an increment by one at the same cutoff. -/
 @[simp] theorem decre_incre {l t} : decre 1 l (incre 1 l t) = t := by
   induction t generalizing l with grind [incre, decre]
 
@@ -110,23 +110,23 @@ private lemma sub_def {t s : Term} {n : Nat} :
     (var k)[n := s] = var k := by
   grind [sub_def, subst, decre]
 
-/-- Variables above the substitution index shift down by one. -/
+/-- Variables above the substitution index decrementing by one. -/
 @[simp] theorem var_sub_of_gt {k n : Nat} {s : Term} (hk : n < k) :
     (var k)[n := s] = var (k - 1) := by
   grind [sub_def, subst, decre]
 
-/-- Two shifts at the same cutoff add up. -/
+/-- Two increments at the same cutoff add up. -/
 @[simp] theorem incre_incre {i j n t} :
     (incre i n (incre j n t)) = (incre (i + j) n t) := by
   induction t generalizing i n with grind [incre]
 
-/-- Shifts at two cutoffs commute, with the higher cutoff adjusted by the first shift. -/
+/-- Increments at two cutoffs commute, with the higher cutoff adjusted by the first increment. -/
 theorem incre_comm {i j k l t} :
     (incre j (k + l + i) (incre i l t)) = (incre i l (incre j (k + l) t)) := by
   induction t generalizing l with grind [incre]
 
-/-- Shifting by one at cutoff `0` commutes with shifting by one at
-cutoff `n`, provided the latter cutoff is adjusted to `n + 1`. -/
+/-- Incrementing by one at cutoff `0` commutes with incrementing by one at cutoff `n`, provided
+the latter cutoff is adjusted to `n + 1`. -/
 theorem incre_comm_zero {n s} :
     incre 1 (n + 1) (incre 1 0 s) = incre 1 0 (incre 1 n s) := by
   simpa only [Nat.add_zero] using (incre_comm (i := 1) (l := 0) (j := 1) (k := n) (t := s))
@@ -146,7 +146,7 @@ private lemma incre_sub_var {i l n k : Nat} {s : Term} :
       incre i (l + n) ((var k)[n := s]) := by
   grind [sub_def, incre, subst, decre, decre_incre]
 
-/-- Shifting commutes with substitution when the cutoff accounts for the removed variable. -/
+/-- Incrementing commutes with substitution when the cutoff accounts for the removed variable. -/
 theorem incre_sub {i l n : Nat} {t s : Term} :
     (incre i (l + n + 1) t)[n := incre i (l + n) s] = incre i (l + n) (t[n := s]) := by
   induction t generalizing n s with
@@ -159,9 +159,9 @@ theorem incre_sub {i l n : Nat} {t s : Term} :
 private lemma subst_incre {n t u} : subst n t (incre 1 n u) = incre 1 n u := by
   induction u generalizing n t with grind [incre, subst]
 
-/-- Lifting by one at cutoff `i` commutes with substitution at or above `i`,
+/-- Incrementing by one at cutoff `i` commutes with substitution at or above `i`,
 provided the substitution index is incremented accordingly. -/
-theorem sub_lift {i : Nat} {t : Term} {n : Nat} {u : Term} :
+theorem sub_incre {i : Nat} {t : Term} {n : Nat} {u : Term} :
     (incre 1 i t)[n + i + 1 := incre 1 i u] = incre 1 i (t[n + i := u]) := by
   induction t generalizing n u i with
   | var k => grind [sub_def, incre, subst, decre, decre_incre]
@@ -183,10 +183,10 @@ theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
   induction t generalizing n m s u with
   | var k => exact sub_comm_var
   | abs t' ih =>
-      have lift (k : Nat) :
+      have incre_on_incre (k : Nat) :
           incre 1 0 (s[k := u]) = (incre 1 0 s)[k + 1 := incre 1 0 u] := by
-        simpa only [Nat.add_zero] using (sub_lift (t := s) (n := k) (u := u) (i := 0)).symm
-      simpa only [abs_sub, lift, ← incre_comm_zero, Nat.add_assoc, abs.injEq] using
+        simpa only [Nat.add_zero] using (sub_incre (t := s) (n := k) (u := u) (i := 0)).symm
+      simpa only [abs_sub, incre_on_incre, ← incre_comm_zero, Nat.add_assoc, abs.injEq] using
         (ih (n := n) (m := m + 1) (u := incre 1 0 u) (s := incre 1 0 s))
   | app t₁ t₂ ih₁ ih₂ => simp only [app_sub, ih₁, ih₂]
 
