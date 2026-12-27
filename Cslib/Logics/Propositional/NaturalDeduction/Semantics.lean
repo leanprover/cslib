@@ -20,6 +20,7 @@ universe u
 
 variable {Atom : Type u} [DecidableEq Atom] {T : Set (Proposition Atom)}
 
+/-- A valution of propositional atoms into a type, intended to be a Heyting algebra. -/
 abbrev Valuation (Atom H : Type*) := Atom → H
 
 variable {H : Type*} [HeytingAlgebra H] {v : Valuation Atom H}
@@ -53,6 +54,8 @@ def interp (v : Valuation Atom H) : Proposition Atom → H
     v.interp ⋁Γ = Γ.toFinset.sup v.interp := by
   induction Γ <;> simp_all
 
+/-- A sequent is valid if the `inf` of the interpretations of its premises are not larger than the
+interpretation of its conclusion. -/
 def Valid (v : Valuation Atom H) : Sequent (Atom := Atom) → Prop
   | ⟨Γ, A⟩ => Γ.inf v.interp ≤ v.interp A
 
@@ -105,6 +108,7 @@ theorem isConsistent_cpl : IsConsistent (ND₁ <| CPL Atom) (Proposition Atom) :
   intro h
   simpa using valid_of_derivableIn_cpl h (v := fun _ ↦ True)
 
+/-- The Lindenbaum algebra of propositions modulo `T`-equivalence. -/
 def Lindenbaum (T : Set (Proposition Atom)) := Quotient (NaturalDeduction.propositionSetoid T)
 
 instance Lindenbaum.partialOrder : PartialOrder (Lindenbaum T) where
@@ -147,9 +151,10 @@ instance Lidenbaum.booleanAlgebra [IsClassical (ND₁ T) (Proposition Atom)] :
   bot_le _ := bot_le
   inf_compl_le_bot _ := inf_compl_eq_bot.le
   top_le_sup_compl := Quotient.ind fun A ↦ ⟨(lem A).weakenCtx⟩
-  himp_eq := Quotient.ind₂ fun A B ↦ Quotient.sound (imp_equiv_or_not' A B)
+  himp_eq := Quotient.ind₂ fun A B ↦ Quotient.sound (imp_equiv_or_not A B)
 
 variable (T) in
+/-- The canonical valuation into the Lindenbaum algebra of a set of axioms. -/
 def val : Valuation Atom (Lindenbaum T) := fun x ↦ ⟦atom x⟧
 
 theorem val_spec (A : Proposition Atom) : (val T).interp A = ⟦A⟧ := by
@@ -176,7 +181,7 @@ theorem Lindenbaum.derivableIn_of_valid {Γ : Ctx Atom} {A : Proposition Atom}
   apply Lindenbaum.derivableIn_of_interp_eq_top
   simpa
 
-theorem_wanted cpl_completeness_bool {Γ : Ctx Atom} {A : Proposition Atom}
+theorem_wanted derivableIn_cpl_of_forall_valid_bool {Γ : Ctx Atom} {A : Proposition Atom}
     (h : ∀ (v : Valuation Atom Bool), v.Valid (Γ ⊢ A)) :
     DerivableIn (ND <| CPL Atom) (Γ ⊢ A)
 
@@ -204,8 +209,8 @@ theorem derivableIn_cpl_iff_forall_valid {Γ : Ctx Atom} {A : Proposition Atom} 
   ⟨fun h _ _ _ ↦ valid_of_derivableIn_cpl h,
     fun h ↦ Lindenbaum.derivableIn_of_valid <| h (val <| CPL Atom)⟩
 
-theorem_wanted cpl_adequacy_bool {Γ : Ctx Atom} {A : Proposition Atom} :
+theorem_wanted derivableIn_cpl_iff_forall_valid_bool {Γ : Ctx Atom} {A : Proposition Atom} :
     DerivableIn (ND <| CPL Atom) (Γ ⊢ A) ↔ ∀ (v : Valuation Atom Bool), v.Valid (Γ ⊢ A) :=
-  ⟨fun h v ↦ valid_of_derivableIn_cpl h, ❰cpl_completeness_bool❱⟩
+  ⟨fun h v ↦ valid_of_derivableIn_cpl h, ❰derivableIn_cpl_of_forall_valid_bool❱⟩
 
 end Cslib.Logic.PL.NaturalDeduction

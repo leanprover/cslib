@@ -72,18 +72,20 @@ def peirce [IsClassical (ND₁ T) (Proposition Atom)] (A B : Proposition Atom) :
   apply impE (A := A → B) ass
   exact impI _ <| contra A B
 
+/-- Proof by cases in a classical theory. -/
 def byCases [IsClassical (ND₁ T) (Proposition Atom)]
     {Γ : Ctx Atom} {A B : Proposition Atom} (D : (ND T)⇓(insert A Γ ⊢ B))
     (D' : (ND T)⇓(insert (¬A) Γ ⊢ B)) : (ND T)⇓(Γ ⊢ B) :=
   (lem A).weakenCtx |>.orE D D'
 
-def imp_equiv_or_not [IsClassical (ND₁ T) (Proposition Atom)] (A B : Proposition Atom) :
+/-- Material implication in a classical theory. -/
+def impEquivOrNot [IsClassical (ND₁ T) (Proposition Atom)] (A B : Proposition Atom) :
     equiv T (A → B) (B ∨ ¬ A) where
   mp := byCases (A := A) (orI₁ <| impE (A := A) ass ass) (orI₂ <| ass)
   mpr := impI _ <| orE (A := B) (B := ¬ A) ass ass (contra A B)
 
-theorem imp_equiv_or_not' [IsClassical (ND₁ T) (Proposition Atom)] (A B : Proposition Atom) :
-    (A → B) ≡[T] B ∨ ¬ A := ⟨imp_equiv_or_not A B⟩
+theorem imp_equiv_or_not [IsClassical (ND₁ T) (Proposition Atom)] (A B : Proposition Atom) :
+    (A → B) ≡[T] B ∨ ¬ A := ⟨impEquivOrNot A B⟩
 
 instance instIsClassicalLEM : IsClassical (ND₁ <| LEM Atom) (Proposition Atom) where
   derivationDNE A := by
@@ -270,6 +272,7 @@ lemma map_derivableIn_imp (hA : DerivableIn (ND T) ({A'} ⊢ A))
     (hB : DerivableIn (ND T) ({B} ⊢ B')) : DerivableIn (ND T) ({A → B} ⊢ A' → B') :=
   ⟨hA.some.mapImp hB.some⟩
 
+/-- Lift two equivalences to implications. -/
 def equiv.imp (eA : equiv T A A') (eB : equiv T B B') : equiv T (A → B) (A' → B') where
   mp := eA.mpr.mapImp eB.mp
   mpr := eA.mp.mapImp eB.mpr
@@ -277,16 +280,20 @@ def equiv.imp (eA : equiv T A A') (eB : equiv T B B') : equiv T (A → B) (A' �
 theorem Equiv.imp (hA : A ≡[T] A') (hB : B ≡[T] B') : (A → B) ≡[T] (A' → B') :=
   ⟨hA.some.imp hB.some⟩
 
+/-- Modus tollens. -/
 def Derivation.mapNot (D : (ND T)⇓({A} ⊢ A')) : (ND T)⇓({¬A'} ⊢ ¬A) := D.mapImp (refl ⊥)
 
+/-- Lift an equivalence to negations. -/
 def equiv.not (e : equiv T A A') : equiv T (¬A) (¬A') := e.imp (refl ⊥)
 
 theorem Equiv.not (hA : A ≡[T] A') : (¬A) ≡[T] (¬A') :=
   ⟨hA.some.not⟩
 
+/-- Curry a derivation of an implication. -/
 def Derivation.curry (D : (ND T)⇓(insert A Γ ⊢ B → C)) : (ND T)⇓(insert (A ∧ B) Γ ⊢ C) :=
   ((leftOfAnd A B).cut D).impE <| andE₂ <| ass <| Finset.mem_insert_self ..
 
+/-- Uncurry a derivation from a conjunction. -/
 def Derivation.uncurry (D : (ND T)⇓(insert (A ∧ B) Γ ⊢ C)) : (ND T)⇓(insert A Γ ⊢ B → C) := by
   apply impI
   refine (D.subs (Γ' := {A ∧ B}) (Δ := {A, B}) fun C' h ↦ ?_).weakenCtx
