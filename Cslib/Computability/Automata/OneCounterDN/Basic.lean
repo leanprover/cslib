@@ -10,6 +10,7 @@ public import Cslib.Init
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.Algebra.Ring.Int.Defs
 public import Cslib.Foundations.Semantics.FLTS.Basic
+public import Cslib.Computability.Automata.Acceptors.Acceptor
 
 /-!
 # One Counter Deterministic Net (OneCounterDN)
@@ -32,6 +33,7 @@ the transition function. A run is killed when a counter becomes negative.
 @[expose] public section
 
 namespace Cslib
+open Cslib.Automata
 
 /--
 A One Counter Deterministic Net (OneCounterDN) for a type of states (`State`)
@@ -41,6 +43,8 @@ Update values can either increment (+1), decrement (-1) or leave the counter unc
 structure OneCounterDN (State Symbol : Type*) where
   /-- The transition function. -/
   tr : State → Symbol → State × SignType
+  /-- The initial state of the automaton. -/
+  start : State
 
 namespace OneCounterDN
 
@@ -187,6 +191,37 @@ theorem monotonicity
     specialize @ih q1 c1
     grind
 
+/-- A deterministic one counter net that accepts finite strings (lists of symbols). -/
+structure FinAcc (State Symbol : Type*) extends OneCounterDN State Symbol where
+  /-- The set of accepting states. -/
+  accept : Set State
+
+namespace FinAcc
+
+/--
+A `OneCounterDN.FinAcc` accepts a string if its
+multistep transition function maps the configuration
+of the start state and a counter of 0 and the string
+to a valid configuration with an accepting state.
+-/
+@[simp, scoped grind =]
+instance : Acceptor (OneCounterDN.FinAcc State Symbol) Symbol where
+  Accepts (a : OneCounterDN.FinAcc State Symbol) (xs : List Symbol) :=
+    let result := a.toNatFLTS.mtr (Option.some (a.start, 0)) xs
+    match result with
+    | none => False
+    | some (q, _) => q ∈ a.accept
+
+@[scoped grind .]
+theorem accepts_valid
+    (docn : OneCounterDN.FinAcc State Symbol) (w : List Symbol) (wacc : Acceptor.Accepts docn w)
+    : (docn.toNatFLTS.mtr (some (docn.start, 0)) w).isSome := by
+  simp only [Acceptor.Accepts] at wacc
+  cases wrun : docn.toNatFLTS.mtr (some (docn.start, 0)) w with
+  | none => simp [wrun] at wacc
+  | some qc => trivial
+
+end FinAcc
 end OneCounterDN
 
 end Cslib
