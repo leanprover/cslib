@@ -5,6 +5,7 @@ Authors: Alex Korbonits
 -/
 
 import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.Basic
+import Cslib.Languages.LambdaCalculus.Named.Untyped.Basic
 
 /-! # Test harness for the `lambda-n-ways` normalization corpus
 
@@ -15,7 +16,8 @@ stored normal form. Those files are vendored verbatim in `lams/` next to this mo
 nameless representation:
 
 * a parser for the concrete syntax of the `.lam` files (`parseTerms`, `parseTerm`);
-* a translation from the parsed named terms into `LocallyNameless.Untyped.Term ℕ` (`Named.toLN`);
+* a translation from the parsed terms, which are Cslib's named `Named.Untyped.Term String`, into
+  `LocallyNameless.Untyped.Term ℕ` (`toLN`);
 * a fuel-bounded normal-order normalizer built out of `Term.open'`, `Term.close`, `Term.subst`
   and `Term.fv` (`nf`), which can contract a β-redex either directly or by going through a fresh
   variable and substituting (`Beta`);
@@ -44,59 +46,29 @@ open Cslib LambdaCalculus.LocallyNameless.Untyped
 /-- Locally nameless λ-terms with free variables drawn from `ℕ`. -/
 abbrev T := Term ℕ
 
-deriving instance DecidableEq for Term
-
 /-! ## Named terms
 
-The concrete syntax of the corpus files is a named λ-calculus, so terms are parsed into `Named`
-and translated afterwards. -/
+The concrete syntax of the corpus files is a named λ-calculus, so terms are parsed into Cslib's
+named representation and translated afterwards. -/
 
-/-- A λ-term with named variables, mirroring `Util.Syntax.Lambda.LC` upstream. -/
-inductive Named where
-  /-- A variable. -/
-  | var (x : String)
-  /-- An abstraction. -/
-  | lam (x : String) (b : Named)
-  /-- An application. -/
-  | app (f a : Named)
-  deriving Inhabited
-
-namespace Named
-
-/-- The names occurring free in a term, in no particular order. `bound` lists the binders that
-are in scope and `acc` accumulates the names found so far. -/
-def freeNamesAux (bound acc : List String) : Named → List String
-  | .var x => if bound.contains x || acc.contains x then acc else x :: acc
-  | .lam x b => freeNamesAux (x :: bound) acc b
-  | .app f a => freeNamesAux bound (freeNamesAux bound acc f) a
-
-/-- The names occurring free in a term, sorted.
-
-Free variables are numbered by their position in this list. Sorting makes the numbering depend
-only on the *set* of free names, so that a term and its expected normal form agree on it; this is
-what upstream's `Util.Impl.toIdInt` achieves. -/
-def freeNames (t : Named) : List String :=
-  (freeNamesAux [] [] t).mergeSort (fun a b => decide (a ≤ b))
+/-- Cslib's named λ-terms with variables drawn from `String`, mirroring `Util.Syntax.Lambda.LC`
+upstream. -/
+abbrev Named := LambdaCalculus.Named.Untyped.Term String
 
 /-- Translation into the locally nameless representation. A variable becomes `Term.bvar i` when it
-is bound by the `i`-th enclosing binder, and `Term.fvar n` when it is free, where `n` is its index
-in `fvs`. -/
-def toLNAux (fvs : List String) (binders : List String) : Named → Except String T
+is bound by the `i`-th enclosing binder; `binders` lists the binders in scope, innermost first.
+Every corpus term is closed, so a free variable is an error. -/
+def toLNAux (binders : List String) : Named → Except String T
   | .var x =>
-    match binders.findIdx? (· == x) with
+    match binders.idxOf? x with
     | some i => .ok (.bvar i)
-    | none =>
-      match fvs.findIdx? (· == x) with
-      | some i => .ok (.fvar i)
-      | none => .error s!"free variable '{x}' missing from the free variable list"
-  | .lam x b => (Term.abs ·) <$> toLNAux fvs (x :: binders) b
-  | .app f a => return .app (← toLNAux fvs binders f) (← toLNAux fvs binders a)
+    | none => .error s!"free variable '{x}'"
+  | .abs x b => (Term.abs ·) <$> toLNAux (x :: binders) b
+  | .app f a => return .app (← toLNAux binders f) (← toLNAux binders a)
 
-/-- Translation into the locally nameless representation. -/
+/-- Translation of a closed term into the locally nameless representation. -/
 def toLN (t : Named) : Except String T :=
-  toLNAux (freeNames t) [] t
-
-end Named
+  toLNAux [] t
 
 /-! ## Concrete syntax
 
@@ -165,12 +137,12 @@ partial def parseNamed (ts : List Tok) : Except String (Named × List Tok) :=
   match ts with
   | .lam :: .ident x :: .dot :: ts => do
     let (b, ts) ← parseNamed ts
-    return (.lam x b, ts)
+    return (.abs x b, ts)
   | .lam :: _ => .error "expected 'binder.' after '\\'"
   | .«let» :: ts => do
     let (defs, ts) ← parseDefs ts
     let (body, ts) ← parseNamed ts
-    return (defs.foldr (fun (x, e) b => .app (.lam x b) e) body, ts)
+    return (defs.foldr (fun (x, e) b => .app (.abs x b) e) body, ts)
   | ts => do
     let (h, ts) ← parseAtom ts
     parseApp h ts
@@ -221,7 +193,7 @@ def parseTerm (s : String) : Except String T := do
   let ts ← tokenize (stripComments s)
   let (e, rest) ← parseNamed ts
   unless rest.isEmpty do throw "unexpected trailing input"
-  Named.toLN e
+  toLN e
 
 /-- Parse a corpus file holding one term per line, as upstream's `Util.Impl.getTerms` does. -/
 def parseTerms (s : String) : Except String (List T) :=
@@ -262,13 +234,10 @@ def whnf (β : Beta) : ℕ → ℕ → T → Option (ℕ × T)
   | _ + 1, v, .fvar x => some (v, .fvar x)
   | _ + 1, v, .bvar i => some (v, .bvar i)
   | _ + 1, v, .abs b => some (v, .abs b)
-  | n + 1, v, .app f a =>
-    match whnf β n v f with
-    | none => none
-    | some (v, .abs b) =>
-      let (v, t) := β.contract v b a
-      whnf β n v t
-    | some (v, f') => some (v, .app f' a)
+  | n + 1, v, .app f a => do
+    match ← whnf β n v f with
+    | (v, .abs b) => let (v, t) := β.contract v b a; whnf β n v t
+    | (v, f') => return (v, .app f' a)
 
 /-- Normal form, threading the supply `v` of fresh variables, which also provides the variables
 used to go under binders. Seeding `v` above every free variable of the term and only ever
@@ -277,23 +246,16 @@ def nfAux (β : Beta) : ℕ → ℕ → T → Option (ℕ × T)
   | 0, _, _ => none
   | _ + 1, v, .fvar x => some (v, .fvar x)
   | _ + 1, v, .bvar i => some (v, .bvar i)
-  | n + 1, v, .abs b =>
-    match nfAux β n (v + 1) (Term.open' b (.fvar v)) with
-    | none => none
-    | some (v', b') => some (v', .abs (Term.close b' v))
-  | n + 1, v, .app f a =>
-    match whnf β n v f with
-    | none => none
-    | some (v, .abs b) =>
-      let (v, t) := β.contract v b a
-      nfAux β n v t
-    | some (v, f') =>
-      match nfAux β n v f' with
-      | none => none
-      | some (v, f'') =>
-        match nfAux β n v a with
-        | none => none
-        | some (v, a') => some (v, .app f'' a')
+  | n + 1, v, .abs b => do
+    let (v', b') ← nfAux β n (v + 1) (Term.open' b (.fvar v))
+    return (v', .abs (Term.close b' v))
+  | n + 1, v, .app f a => do
+    match ← whnf β n v f with
+    | (v, .abs b) => let (v, t) := β.contract v b a; nfAux β n v t
+    | (v, f') =>
+      let (v, f'') ← nfAux β n v f'
+      let (v, a') ← nfAux β n v a
+      return (v, .app f'' a')
 
 /-- Normal form. Returns `none` if `fuel` is exhausted. -/
 def nf (β : Beta) (fuel : ℕ) (t : T) : Option T :=
