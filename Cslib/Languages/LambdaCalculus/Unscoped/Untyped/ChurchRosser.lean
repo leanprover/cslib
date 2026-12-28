@@ -23,7 +23,8 @@ the classical route:
 ## Main results
 
 * `diamond_par`: parallel reduction is diamond.
-* `churchRosser_beta`: β-reduction is confluent.
+* `confluent_beta`: β-reduction is confluent.
+* `churchRosser_beta`: β-convertible terms have a common β-reduct.
 -/
 
 @[expose] public section
