@@ -289,19 +289,20 @@ def equiv.not (e : equiv T A A') : equiv T (¬A) (¬A') := e.imp (refl ⊥)
 theorem Equiv.not (hA : A ≡[T] A') : (¬A) ≡[T] (¬A') :=
   ⟨hA.some.not⟩
 
-/-- Curry a derivation of an implication. -/
-def Derivation.curry (D : (ND T)⇓(insert A Γ ⊢ B → C)) : (ND T)⇓(insert (A ∧ B) Γ ⊢ C) :=
-  ((leftOfAnd A B).cut D).impE <| andE₂ <| ass <| Finset.mem_insert_self ..
-
-/-- Uncurry a derivation from a conjunction. -/
-def Derivation.uncurry (D : (ND T)⇓(insert (A ∧ B) Γ ⊢ C)) : (ND T)⇓(insert A Γ ⊢ B → C) := by
+/-- Curry a derivation from a conjunction. -/
+def Derivation.impOfInsertAnd (D : (ND T)⇓(insert (A ∧ B) Γ ⊢ C)) :
+    (ND T)⇓(insert A Γ ⊢ B → C) := by
   apply impI
   refine (D.subs (Γ' := {A ∧ B}) (Δ := {A, B}) fun C' h ↦ ?_).weakenCtx
   obtain rfl : C' = (A ∧ B) := Finset.mem_singleton.mp h
   exact andI ass ass
 
+/-- Uncurry a derivation of an implication. -/
+def Derivation.insertAndOfImp (D : (ND T)⇓(insert A Γ ⊢ B → C)) : (ND T)⇓(insert (A ∧ B) Γ ⊢ C) :=
+  ((leftOfAnd A B).cut D).impE <| andE₂ <| ass <| Finset.mem_insert_self ..
+
 lemma derivableIn_imp_iff_insert_and :
     DerivableIn (ND T) (insert A Γ ⊢ B → C) ↔ DerivableIn (ND T) (insert (A ∧ B) Γ ⊢ C) :=
-  ⟨fun ⟨D⟩ ↦ ⟨D.curry⟩, fun ⟨D⟩ ↦ ⟨D.uncurry⟩⟩
+  ⟨fun ⟨D⟩ ↦ ⟨D.insertAndOfImp⟩, fun ⟨D⟩ ↦ ⟨D.impOfInsertAnd⟩⟩
 
 end Cslib.Logic.PL.NaturalDeduction
