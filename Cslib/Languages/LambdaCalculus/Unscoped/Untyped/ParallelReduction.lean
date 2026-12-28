@@ -105,8 +105,8 @@ lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u') (n : Nat) :
   | abs _ ih => simpa only [abs_sub] using Par.abs (ih (incre_par hu) (n + 1))
   | app _ _ ih₁ ih₂ => exact Par.app (ih₁ hu n) (ih₂ hu n)
   | red _ _ ih₁ ih₂ =>
-    have hsub {t s : Term} : t[n + 1 := incre 1 0 u'][0 := s[n := u']] 
-        = t[0 := s][n := u'] := sub_comm (m := 0)
+    have hsub {t s : Term} : t[n + 1 := incre 1 0 u'][0 := s[n := u']] = t[0 := s][n := u'] :=
+      sub_comm (m := 0)
     rw [app_sub, abs_sub, ← hsub]
     exact Par.red (ih₁ (incre_par hu) (n + 1)) (ih₂ hu n)
 
