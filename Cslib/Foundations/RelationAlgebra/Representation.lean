@@ -71,6 +71,11 @@ theorem representable_iff_forall_exists_map_ne_bot :
     refine ⟨_, X, ⟨.pi f, (RelationAlgebraHom.injective_pi_iff f).mpr ?_⟩⟩
     exact fun a ha => ⟨⟨a, ha⟩, hf _⟩
 
+theorem representable_iff_forall_map_eq_bot :
+    Representable α ↔
+      ∀ a : α, (∀ (X : Type u₁) (f : RelationAlgebraHom α (SetRel X X)), f a = ⊥) → a = ⊥ := by
+  simp only [representable_iff_forall_exists_map_ne_bot, ne_eq, ← not_forall, not_imp_not]
+
 theorem Representable.exists_hom [Nontrivial α] (hr : Representable α) :
     ∃ X : Type u₁, Nonempty X ∧ Nonempty (RelationAlgebraHom α (SetRel X X)) := by
   obtain ⟨X, f, hf⟩ := representable_iff_forall_exists_map_ne_bot.mp hr ⊤ top_ne_bot
