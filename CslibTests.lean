@@ -26,6 +26,7 @@ import CslibTests.InferenceSystem
 import CslibTests.IntegralCycles
 import CslibTests.LTS
 import CslibTests.LambdaCalculus
+import CslibTests.LocallyNamelessStlc
 import CslibTests.MLL
 import CslibTests.Modal
 import CslibTests.Modal.Ideal
