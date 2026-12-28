@@ -153,8 +153,8 @@ theorem incre_sub {i l n : Nat} {t s : Term} :
   induction t generalizing n s with
   | var k => exact incre_sub_var
   | abs t' ih =>
-      simp_all only [sub_def, ← incre_comm, incre, subst, ← incre_comm_zero, decre, abs.injEq]
-      simpa only [Nat.add_assoc] using ih (n := n + 1) (s := incre 1 0 s)
+    simp_all only [sub_def, ← incre_comm, incre, subst, ← incre_comm_zero, decre, abs.injEq]
+    simpa only [Nat.add_assoc] using ih (n := n + 1) (s := incre 1 0 s)
   | app t₁ t₂ ih₁ ih₂ => simp only [incre, app_sub, ih₁, ih₂]
 
 private lemma subst_incre {n t u} : subst n t (incre 1 n u) = incre 1 n u := by
@@ -167,8 +167,8 @@ theorem sub_incre {i : Nat} {t : Term} {n : Nat} {u : Term} :
   induction t generalizing n u i with
   | var k => grind [sub_def, incre, subst, decre, decre_incre]
   | abs t ih =>
-      simp_all only [sub_def, incre, subst, ← incre_comm_zero, decre, abs.injEq]
-      simpa only [Nat.add_assoc] using ih (i := i + 1) (n := n) (u := incre 1 0 u)
+    simp_all only [sub_def, incre, subst, ← incre_comm_zero, decre, abs.injEq]
+    simpa only [Nat.add_assoc] using ih (i := i + 1) (n := n) (u := incre 1 0 u)
   | app t₁ t₂ ih₁ ih₂ => simp only [incre, app_sub, ih₁, ih₂]
 
 private lemma sub_comm_var {k n m : Nat} {u s : Term} :
@@ -182,11 +182,10 @@ theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
   induction t generalizing n m s u with
   | var k => exact sub_comm_var
   | abs t' ih =>
-      have incre_on_incre (k : Nat) :
-          incre 1 0 (s[k := u]) = (incre 1 0 s)[k + 1 := incre 1 0 u] := by
-        simpa only [Nat.add_zero] using (sub_incre (t := s) (n := k) (u := u) (i := 0)).symm
-      simpa only [abs_sub, incre_on_incre, ← incre_comm_zero, Nat.add_assoc, abs.injEq] using
-        (ih (n := n) (m := m + 1) (u := incre 1 0 u) (s := incre 1 0 s))
+    have hincre (k : Nat) : incre 1 0 (s[k := u]) = (incre 1 0 s)[k + 1 := incre 1 0 u] := by
+      simpa only [Nat.add_zero] using (sub_incre (t := s) (n := k) (u := u) (i := 0)).symm
+    simpa only [abs_sub, hincre, ← incre_comm_zero, Nat.add_assoc, abs.injEq] using
+      ih (n := n) (m := m + 1) (u := incre 1 0 u) (s := incre 1 0 s)
   | app t₁ t₂ ih₁ ih₂ => simp only [app_sub, ih₁, ih₂]
 
 end Term

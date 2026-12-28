@@ -76,7 +76,7 @@ theorem par_subset_betaStar {a b} (h : a ⭢∥ b) : a ↠β b := by
   | app _ _ hbt hbu => exact BetaStar.app hbt hbu
   | abs h ht => exact BetaStar.abs ht
   | red ht hs iht ihs =>
-      exact .trans (BetaStar.appL (BetaStar.abs iht)) (.tail (BetaStar.appR ihs) (Beta.red _ _))
+    exact .trans (BetaStar.appL (BetaStar.abs iht)) (.tail (BetaStar.appR ihs) (Beta.red _ _))
 
 /-- Incrementing preserves parallel reduction. -/
 theorem incre_par {a b i l} (h : a ⭢∥ b) :
@@ -86,11 +86,11 @@ theorem incre_par {a b i l} (h : a ⭢∥ b) :
   | abs ht ih => exact Par.abs ih
   | app ht hu iht ihu => exact Par.app iht ihu
   | red ht hs iht ihs =>
-      have hsub {t s : Term} :
-          (incre i (l + 1) t)[0 := incre i l s] = incre i l (t[0 := s]) := by
-        simpa only [Nat.add_zero] using (incre_sub (i := i) (l := l) (n := 0) (t := t) (s := s))
-      rw [← hsub]
-      exact Par.red iht ihs
+    have hsub {t s : Term} :
+        (incre i (l + 1) t)[0 := incre i l s] = incre i l (t[0 := s]) := by
+      simpa only [Nat.add_zero] using (incre_sub (i := i) (l := l) (n := 0) (t := t) (s := s))
+    rw [← hsub]
+    exact Par.red iht ihs
 
 /-- Parallel reduction is preserved by substitution: if `t` reduces to `t'` and `u` to `u'`,
 then `t[n := u]` reduces to `t'[n := u']`. -/
@@ -98,17 +98,17 @@ lemma par_subst {t t' u u'} (ht : t ⭢∥ t') (hu : u ⭢∥ u') (n : Nat) :
     t[n := u] ⭢∥ t'[n := u'] := by
   induction ht generalizing n u u' with
   | var m =>
-      obtain h | rfl | h := lt_trichotomy m n
-      · simp only [var_sub_of_lt h, par_refl]
-      · simpa only [var_sub_self] using hu
-      · simp only [var_sub_of_gt h, par_refl]
+    obtain h | rfl | h := lt_trichotomy m n
+    · simp only [var_sub_of_lt h, par_refl]
+    · simpa only [var_sub_self] using hu
+    · simp only [var_sub_of_gt h, par_refl]
   | abs _ ih => simpa only [abs_sub] using Par.abs (ih (incre_par hu) (n + 1))
   | app _ _ ih₁ ih₂ => exact Par.app (ih₁ hu n) (ih₂ hu n)
   | red _ _ ih₁ ih₂ =>
-      have hsub {t s : Term} : t[n + 1 := incre 1 0 u'][0 := s[n := u']] 
-          = t[0 := s][n := u'] := sub_comm (m := 0)
-      rw [app_sub, abs_sub, ← hsub]
-      exact Par.red (ih₁ (incre_par hu) (n + 1)) (ih₂ hu n)
+    have hsub {t s : Term} : t[n + 1 := incre 1 0 u'][0 := s[n := u']] 
+        = t[0 := s][n := u'] := sub_comm (m := 0)
+    rw [app_sub, abs_sub, ← hsub]
+    exact Par.red (ih₁ (incre_par hu) (n + 1)) (ih₂ hu n)
 
 /-- Complete development (maximal Par) for a term. -/
 def Term.dev : Term → Term
@@ -131,10 +131,10 @@ theorem par_to_dev {t u} (h : t ⭢∥ u) : u ⭢∥ t.dev := by
   | var n => exact Par.var n
   | abs _ ih => exact Par.abs ih
   | app ht _ iht ihs =>
-      cases ht with
-      | abs ht' => cases iht with
-        | abs ih' => exact Par.red ih' ihs
-      | _ => exact Par.app iht ihs
+    cases ht with
+    | abs ht' => cases iht with
+      | abs ih' => exact Par.red ih' ihs
+    | _ => exact Par.app iht ihs
   | red _ _ iht ihs => simpa only [dev, incre_zero] using par_subst iht ihs 0
 
 end Cslib.LambdaCalculus.Unscoped.Untyped
