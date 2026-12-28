@@ -91,7 +91,7 @@ instance : Cslib.HasSubstitution Term Nat Term where
   subst := sub
 
 /-- Unfolds the substitution notation: increment `s`, substitute, then lower. -/
-private lemma sub_def {t s : Term} {n : Nat} :
+lemma sub_def {t s : Term} {n : Nat} :
     t[n := s] = decre 1 n (subst n (incre 1 n s) t) := rfl
 
 /-- Incrementing by `0` is the identity. -/
