@@ -74,7 +74,7 @@ def Proposition.expand (a : Proposition Atom) : ⇓({a, a⫠} : Sequent Atom):=
     |> Proof.rwConclusion (by grind)
 termination_by a
 decreasing_by
-  all_goals simp <;> grind
+  all_goals grind
 
 /-- A `Proof` has only atomic axioms if all its instances of the axiom treat atomic propositions. -/
 @[scoped grind =]
@@ -85,7 +85,7 @@ def Proof.onlyAtomicAxioms {Γ : Sequent Atom} (p : ⇓Γ) : Bool :=
   | one => true
   | bot p => p.onlyAtomicAxioms
   | parr p => p.onlyAtomicAxioms
-  | tensor p q => p.onlyAtomicAxioms && p.onlyAtomicAxioms
+  | tensor p q => p.onlyAtomicAxioms && q.onlyAtomicAxioms
   | oplus₁ p => p.onlyAtomicAxioms
   | oplus₂ p => p.onlyAtomicAxioms
   | .with p q => p.onlyAtomicAxioms && q.onlyAtomicAxioms

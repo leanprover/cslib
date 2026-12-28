@@ -7,9 +7,8 @@ Authors: Samuel Schlesinger
 module
 
 public import Cslib.Crypto.Protocols.SecretSharing.Scheme
-public import Mathlib.Probability.Distributions.Uniform
 public import Cslib.Crypto.Protocols.SecretSharing.Shamir.Polynomial
-import Cslib.Probability.PMF
+public import Cslib.Probability.PMF
 
 /-!
 # Shamir Secret Sharing
@@ -41,10 +40,14 @@ canonical finite-field instance is obtained by taking the sampler to be uniform.
 
 ## Main results
 
+- `Cslib.Crypto.Protocols.SecretSharing.Shamir.reconstruct_share_eq_secret`:
+  any authorized coalition reconstructs the secret, for any tail coefficients
 - `Cslib.Crypto.Protocols.SecretSharing.Shamir.reconstruct_view_eq_secret`:
   any authorized coalition reconstructs the secret
 - `Cslib.Crypto.Protocols.SecretSharing.Shamir.authorized_univ`:
   the full party set is always authorized
+- `Cslib.Crypto.Protocols.SecretSharing.Shamir.share_add`:
+  sharing is linear: the sum of two sharings is a sharing of the sum
 
 ## Notes
 
@@ -62,6 +65,8 @@ The public share type is just the field `F`: the evaluation points are fixed in
 noncomputable section
 
 namespace Cslib.Crypto.Protocols.SecretSharing.Shamir
+
+open Cslib.Probability.PMF
 
 variable {F Party : Type*} [Field F] [Fintype Party]
 
@@ -102,10 +107,31 @@ noncomputable def share (params : Params F Party)
   (Polynomial.sharingPolynomial secretValue
     (Polynomial.tailPolynomial params.threshold coeffs)).eval (params.point i)
 
+/-- Shamir sharing is linear: adding two sharings, secrets and tail coefficients
+alike, gives a sharing of the sum of the secrets. -/
+theorem share_add (params : Params F Party) (coeffs₁ coeffs₂ : Randomness params)
+    (secret₁ secret₂ : F) (i : Party) :
+    share params (coeffs₁ + coeffs₂) (secret₁ + secret₂) i =
+      share params coeffs₁ secret₁ i + share params coeffs₂ secret₂ i := by
+  simp only [share, Polynomial.tailPolynomial_add, Polynomial.sharingPolynomial_eval,
+    _root_.Polynomial.eval_add]
+  ring
+
 /-- Reconstruct the secret from one coalition's Shamir shares. -/
 noncomputable def reconstruct (params : Params F Party)
     (s : Finset Party) (σ : s → F) : F :=
   Polynomial.reconstruct (fun i : s => params.point i) σ
+
+/-- Any authorized coalition reconstructs the secret from its Shamir shares, whatever the
+tail coefficients are. -/
+theorem reconstruct_share_eq_secret (params : Params F Party)
+    (coeffs : Randomness params) (secretValue : F) {s : Finset Party}
+    (hs : authorized params s) :
+    reconstruct params s (fun i => share params coeffs secretValue i) = secretValue := by
+  apply Polynomial.reconstruct_sharingPolynomial_eq_secret
+    (params.point_injective.comp Subtype.val_injective)
+  refine (Polynomial.degree_sharingPolynomial_tailPolynomial_lt_succ _ _ coeffs).trans_le ?_
+  simpa using (Nat.cast_le (α := WithBot ℕ)).2 hs
 
 /-- A sampler on Shamir tail coefficients is privacy-compatible when its
 distribution is invariant under translation by any coefficient vector. This is
@@ -116,29 +142,19 @@ structure TailSampler (params : Params F Party) where
   /-- Translating the coefficients does not change the distribution. -/
   map_add_eq_self : ∀ δ : Randomness params, gen.map (fun coeffs => coeffs + δ) = gen
 
-private def coeffTranslate {params : Params F Party} (δ : Randomness params) :
-    Randomness params ≃ Randomness params where
-  toFun coeffs := coeffs + δ
-  invFun coeffs := coeffs - δ
-  left_inv coeffs := by simp
-  right_inv coeffs := by simp
-
 /-- Uniform tail coefficients form the canonical privacy-compatible sampler. -/
 noncomputable def uniformTailSampler (params : Params F Party)
     [Fintype F] [Nonempty F] : TailSampler params where
-  gen := PMF.uniformOfFintype (Randomness params)
+  gen := uniformOfFintype (Randomness params)
   map_add_eq_self δ := by
-    simpa [coeffTranslate] using
-      (Cslib.Probability.PMF.uniformOfFintype_map_equiv
-        (coeffTranslate (params := params) δ))
+    simpa using uniformOfFintype_map_equiv (Equiv.addRight δ)
 
 private noncomputable def privacyCorrectionPolynomial
     (params : Params F Party) (s : Finset Party)
     (secret₀ secret₁ : F) : _root_.Polynomial F :=
-  by
-    classical
-    exact _root_.Lagrange.interpolate s.attach (fun i : s => params.point i)
-      (fun i : s => (secret₀ - secret₁) / params.point i)
+  open scoped Classical in
+  _root_.Lagrange.interpolate s.attach (fun i : s => params.point i)
+    (fun i : s => (secret₀ - secret₁) / params.point i)
 
 private theorem points_injOn_subtype {F Party : Type*} [Field F] [Fintype Party]
     (params : Params F Party) (s : Finset Party) :
@@ -174,7 +190,7 @@ private theorem privacyCorrectionPolynomial_degree_lt
       (r := fun i : s => (secret₀ - secret₁) / params.point i)
       (points_injOn_subtype (F := F) params s))
     ?_
-  simpa using hcard
+  simp [hcard]
 
 private noncomputable def privacyCorrection
     (params : Params F Party) (s : Finset Party)
@@ -255,36 +271,9 @@ noncomputable def schemeWith (params : Params F Party) (sampler : TailSampler pa
     share := share params
     reconstruct := reconstruct params
     authorized := authorized params
-    authorized_mono := by
-      intro s u hsu hs
-      exact le_trans hs (Finset.card_le_card hsu)
-    correct := by
-      intro coeffs secretValue s hs
-      have hdeg₀ :
-          (Polynomial.sharingPolynomial secretValue
-              (Polynomial.tailPolynomial params.threshold coeffs)).degree <
-            (params.threshold + 1 : WithBot ℕ) :=
-        Polynomial.degree_sharingPolynomial_tailPolynomial_lt_succ
-          secretValue params.threshold coeffs
-      have hdeg :
-          (Polynomial.sharingPolynomial secretValue
-              (Polynomial.tailPolynomial params.threshold coeffs)).degree <
-            Fintype.card s := by
-        simpa using
-          (lt_of_lt_of_le hdeg₀ (by exact_mod_cast hs) :
-            (Polynomial.sharingPolynomial secretValue
-                (Polynomial.tailPolynomial params.threshold coeffs)).degree <
-              s.card)
-      have hx : Function.Injective (fun i : s => params.point i) := by
-        intro i j hij
-        exact Subtype.ext (params.point_injective hij)
-      simpa [share, reconstruct] using
-        Polynomial.reconstruct_sharingPolynomial_eq_secret
-          (x := fun i : s => params.point i)
-          (secretValue := secretValue)
-          (tail := Polynomial.tailPolynomial params.threshold coeffs)
-          hx
-          hdeg
+    authorized_mono := fun _ _ hsu hs => le_trans hs (Finset.card_le_card hsu)
+    correct := fun coeffs secretValue _ hs =>
+      reconstruct_share_eq_secret params coeffs secretValue hs
     view_indist := view_indist_of_tailSampler params sampler }
 
 /-- The canonical finite-field Shamir scheme with uniformly sampled tail

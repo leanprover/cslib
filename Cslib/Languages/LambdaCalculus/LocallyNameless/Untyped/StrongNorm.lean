@@ -6,10 +6,10 @@ Authors: David Wegmann
 
 module
 
-public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBeta
+public import Cslib.Foundations.Relation.Defs
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.MultiApp
-public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.LcAt
-public import Cslib.Foundations.Relation.Confluence
+
+import Cslib.Foundations.Relation.Termination
 
 /-! Strong normalization (termination) for full beta-reduction of untyped lambda calculus. -/
 
@@ -56,8 +56,7 @@ lemma sn_app (t s : Term Var) (sn_t : SN FullBeta t) (sn_s : SN FullBeta s)
       intro u hstep
       cases hstep with
       | base h => cases h; grind
-      | appL _ h_s_red => apply ih_s _ h_s_red
-                          grind [Relation.ReflTransGen.head]
+      | appL _ h_s_red => grind [Relation.ReflTransGen.head]
       | appR _ h_t_red => apply ih_t _ h_t_red _ (SN.intro hs)
                           grind [Relation.ReflTransGen.head]
 
@@ -133,7 +132,9 @@ lemma sn_abs_app_multiApp [DecidableEq Var] [HasFresh Var] {Ps} {M N : Term Var}
   | append_singleton Ps P ih =>
     rw [multiApp_tail]
     apply sn_app
-    · grind [cases LC, multiApp_tail, sn_app_left]
+    · rw [multiApp_tail] at sn_MNPs lc_MNPs
+      cases lc_MNPs
+      grind [sn_app_left]
     · grind [multiApp_tail, sn_app_right]
     · intro Q' P' hstep1 hstep2
       have ⟨M', N', Ps', h_M_red, h_N_red, h_Ps_red, h_cases⟩ := invert_abs_multiApp_mst hstep1

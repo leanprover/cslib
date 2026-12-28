@@ -6,9 +6,10 @@ Authors: Thomas Waring
 
 module
 
-public import Cslib.Foundations.Relation.Attr
-public import Cslib.Foundations.Relation.Defs
 public meta import Mathlib.Tactic.ToDual
+public import Cslib.Init
+
+import Cslib.Foundations.Relation.Attr
 
 /-!
 # SKI Combinatory Logic
@@ -113,11 +114,17 @@ lemma parallel_mRed {a a' b b' : SKI} (ha : a ↠ a') (hb : b ↠ b') :
 lemma parallel_red {a a' b b' : SKI} (ha : a ⭢ a') (hb : b ⭢ b') : (a ⬝ b) ↠ (a' ⬝ b') := by
   trans a' ⬝ b <;> grind
 
-theorem mJoin_red_head {x x' : SKI} (y : SKI) : MJoin Red x x' → MJoin Red (x ⬝ y) (x' ⬝ y)
+theorem join_mRed_head {x x' : SKI} (y : SKI) :
+    Join (ReflTransGen Red) x x' → Join (ReflTransGen Red) (x ⬝ y) (x' ⬝ y)
   | ⟨z, hz, hz'⟩ => ⟨z ⬝ y, MRed.head y hz, MRed.head y hz'⟩
 
-theorem mJoin_red_tail (x : SKI) {y y' : SKI} : MJoin Red y y' → MJoin Red (x ⬝ y) (x ⬝ y')
+@[deprecated (since := "2026-09-12")] alias mJoin_red_head := join_mRed_head
+
+theorem join_mRed_tail (x : SKI) {y y' : SKI} :
+    Join (ReflTransGen Red) y y' → Join (ReflTransGen Red) (x ⬝ y) (x ⬝ y')
   | ⟨z, hz, hz'⟩ => ⟨x ⬝ z, MRed.tail x hz, MRed.tail x hz'⟩
+
+@[deprecated (since := "2026-09-12")] alias mJoin_red_tail := join_mRed_tail
 
 end SKI
 

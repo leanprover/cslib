@@ -1,6 +1,7 @@
 <pre>
 Copyright (c) 2026 Fabrizio Montesi. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Fabrizio Montesi
 </pre>
 
 # Languages
@@ -26,4 +27,4 @@ Different representations can coexist when they serve different purposes. For ex
 - We expect this directory to grow with many more languages, as well as connections between languages, logics, and other reasoning techniques.
 - A recurring issue is how to handle binders. We still need to develop general facilities for this. Leveraging multiple representations of languages, we also plan on formally exploring the connection between standard pen & paper definitions and convenient formal representations, for example the relation between α-equivalence and techniques based on de Brujin indices.
 - We aim at providing reusable infrastructure for defining languages and provably-correct compilers.
-- Some topics that are often associated with languages also appear elsewhere in CSLib when a more general placement is preferrable. For example, automata and formal languages over words are in [Computability](../Computability), while reusable semantic infrastructure lives in [Foundations](../Foundations).
+- Some topics that are often associated with languages also appear elsewhere in CSLib when a more general placement is preferable. For example, automata and formal languages over words are in [Computability](../Computability), while reusable semantic infrastructure lives in [Foundations](../Foundations).

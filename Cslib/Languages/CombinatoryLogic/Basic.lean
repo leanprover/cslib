@@ -23,7 +23,7 @@ public import Cslib.Languages.CombinatoryLogic.Defs
 ## Main results
 
 - Bracket abstraction: an algorithm `Polynomial.toSKI` to convert a polynomial
-$Γ(x_0, ..., x_{n-1})$ into a term such that (`Polynomial.toSKI_correct`)
+$Γ(x_0, ..., x_\{n-1\})$ into a term such that (`Polynomial.toSKI_correct`)
 `Γ.toSKI ⬝ t₁ ⬝ ... ⬝ tₙ` reduces to `Γ(t₁, ..., tₙ)`.
 
 ## References
@@ -223,7 +223,7 @@ theorem Y_def (f : SKI) : (Y ⬝ f) ↠ H ⬝ f ⬝ (H ⬝ f) :=
   YPoly.toSKI_correct [f] (by simp)
 
 /-- The fixed-point property of the Y-combinator -/
-theorem Y_correct (f : SKI) : MJoin Red (Y ⬝ f) (f ⬝ (Y ⬝ f)) := by
+theorem Y_correct (f : SKI) : Join (ReflTransGen Red) (Y ⬝ f) (f ⬝ (Y ⬝ f)) := by
   use f ⬝ (H ⬝ f ⬝ (H ⬝ f))
   constructor
   · exact Trans.trans (Y_def f) (H_def f (H ⬝ f))
@@ -315,7 +315,7 @@ theorem and_correct (a b : SKI) (ua ub : Bool) (ha : IsBool ua a) (hb : IsBool u
     · simp [FF_correct]
     · simp [TT_correct]
 
-/-- Or := λ a b. Cond TT (Cond TT FF b) b -/
+/-- Or := λ a b. Cond TT (Cond TT FF b) a -/
 def OrPoly : SKI.Polynomial 2 := SKI.Cond ⬝' TT ⬝' (SKI.Cond ⬝ TT ⬝ FF ⬝' &1) ⬝' &0
 /-- A SKI term representing Or -/
 protected def Or : SKI := OrPoly.toSKI

@@ -9,7 +9,7 @@ module
 public import Cslib.Foundations.Semantics.FLTS.Basic
 public import Cslib.Foundations.Semantics.LTS.Basic
 
-/-! Converting from `FLTS` to `LTS` -/
+/-! # Converting from `FLTS` to `LTS` -/
 
 @[expose] public section
 
@@ -30,12 +30,12 @@ instance : Coe (FLTS State Label) (LTS State Label) where
 theorem toLTS_tr {flts : FLTS State Label} {s1 : State} {μ : Label} {s2 : State} :
   flts.toLTS.Tr s1 μ s2 ↔ flts.tr s1 μ = s2 := by rfl
 
-/-- The transition system of a FLTS is deterministic. -/
+/-- The LTS obtained from an FLTS is functional. -/
 @[scoped grind ⇒]
-instance toLTS_deterministic (flts : FLTS State Label) : flts.toLTS.Deterministic := by
-  open LTS in grind
+instance toLTS_functional (flts : FLTS State Label) : flts.toLTS.Functional :=
+  LTS.functional_iff.mpr fun s μ => ⟨flts.tr s μ, rfl, fun _ h => h.symm⟩
 
-/-- The transition system of a FLTS is image-finite. -/
+/-- The LTS obtained from an FLTS is image-finite. -/
 @[scoped grind ⇒]
 instance toLTS_imageFinite (flts : FLTS State Label) : flts.toLTS.ImageFinite :=
   flts.toLTS.deterministic_imageFinite

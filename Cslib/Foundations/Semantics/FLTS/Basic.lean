@@ -10,8 +10,8 @@ public import Cslib.Init
 
 /-! # Functional Labelled Transition System (FLTS)
 
-A Functional Labelled Transition System is a special case of an `LTS` where transitions are
-determined by a function.
+A Functional Labelled Transition System (`FLTS`) is a labelled transition system where transitions
+are determined by a function. It corresponds to `LTS`s that are `Functional`.
 
 This is a generalisation of deterministic finite-state machines.
 
@@ -29,6 +29,7 @@ namespace Cslib
 A Functional Labelled Transition System (`FLTS`) for a type of states (`State`) and a type of
 transition labels (`Label`) consists of a labelled transition function (`tr`).
 -/
+@[ext]
 structure FLTS (State Label : Type*) where
   /-- The transition function. -/
   tr : State → Label → State
@@ -52,6 +53,10 @@ theorem mtr_nil_eq {flts : FLTS State Label} {s : State} : flts.mtr s [] = s := 
 theorem mtr_concat_eq {flts : FLTS State Label} {s : State} {μs : List Label} {μ : Label} :
     flts.mtr s (μs ++ [μ]) = flts.tr (flts.mtr s μs) μ := by
   grind
+
+theorem mtr_append_eq {flts : FLTS State Label} {s : State} {μs1 μs2 : List Label} :
+    flts.mtr s (μs1 ++ μs2) = flts.mtr (flts.mtr s μs1) μs2 := by
+  simp [mtr]
 
 end FLTS
 

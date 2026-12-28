@@ -8,7 +8,8 @@ module
 
 public import Cslib.Computability.Automata.NA.Hist
 public import Cslib.Computability.Automata.NA.Prod
-public import Cslib.Foundations.Data.OmegaSequence.Temporal
+
+import Cslib.Foundations.Data.OmegaSequence.Temporal
 
 /-! # Intersection of nondeterministic Buchi automata.
 
@@ -69,8 +70,7 @@ lemma inter_freq_acc_freq_acc {xs : ωSequence Symbol} {ss : ωSequence ((Π i, 
   have (k : ℕ) := (h_run.trans k).right
   apply frequently_leadsTo_frequently h_inf
   apply leadsTo_trans (q := {s | s.snd = !i})
-  · apply step_leadsTo
-    grind
+  · grind
   · apply until_frequently_not_leadsTo
     · grind
     · apply Frequently.mono h_inf

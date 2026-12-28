@@ -1,0 +1,60 @@
+name: Label PR from comment
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  update-labels:
+    if: github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            // Any commenter can apply these labels to a pull request.
+            const allowed = new Set([
+              'automata',
+              'awaiting-author',
+              'blocked-by-other-PR',
+              'Boole',
+              'Boole: feature request',
+              'bug',
+              'documentation',
+              'enhancement',
+              'grind',
+              'help wanted',
+              'LLM-generated',
+              'logic',
+              'lts',
+              'operational semantics',
+              'pending upstream',
+              'process calculi',
+            ]);
+            const changes = new Map();
+            for (const line of context.payload.comment.body.split('\n')) {
+              const command = line.trim().replace(/\s+/g, ' ');
+              const remove = command.startsWith('-');
+              const label = remove ? command.slice(1) : command;
+              if (allowed.has(label)) changes.set(label, remove);
+            }
+
+            const pr = { ...context.repo, issue_number: context.payload.issue.number };
+            const additions = [];
+            for (const [label, remove] of changes) {
+              if (remove) {
+                try {
+                  await github.rest.issues.removeLabel({ ...pr, name: label });
+                } catch (error) {
+                  if (error.status !== 404) throw error;
+                }
+              } else {
+                additions.push(label);
+              }
+            }
+            if (additions.length) {
+              await github.rest.issues.addLabels({ ...pr, labels: additions });
+            }

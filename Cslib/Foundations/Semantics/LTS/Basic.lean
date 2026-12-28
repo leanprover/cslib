@@ -6,9 +6,9 @@ Authors: Fabrizio Montesi
 
 module
 
-public import Cslib.Init
-public import Mathlib.Data.Set.Finite.Basic
-public import Mathlib.Order.SetNotation
+public import Cslib.Foundations.Relation.Defs
+
+import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Labelled Transition System (LTS)
@@ -25,8 +25,12 @@ relation `Tr` between states. We follow the style and conventions in [Sangiorgi2
 - `LTS.MTr` extends the transition relation of any LTS to a multistep transition relation,
 formalising the inference system and admissible rules for such relations in [Montesi2023].
 
+- `LTS.BoundedUpTo` records an explicit global execution-length bound. `LTS.Bounded`,
+`LTS.Terminating`, and `LTS.Acyclic` distinguish globally bounded execution length, absence of
+infinite executions, and absence of nonempty cycles.
+
 - Definitions for all the common classes of LTSs: image-finite, finitely branching, finite-state,
-finite, and deterministic.
+and deterministic.
 
 ## Main statements
 
@@ -37,7 +41,7 @@ different ways.
 
 - `LTS.finiteState_imageFinite`: every finite-state LTS is also image-finite.
 
-- `LTS.finiteState_finitelyBranching`: every finite-state LTS is also finitely-branching, if the
+- `LTS.FinitelyBranching.of_finite`: every finite-state LTS is also finitely-branching, if the
 type of labels is finite.
 
 ## References
@@ -62,6 +66,14 @@ structure LTS (State : Type u) (Label : Type v) where
   Tr : State → Label → State → Prop
 
 namespace LTS
+
+/-- The unlabelled transition relation underlying an LTS. -/
+def UnlabelledTr (lts : LTS State Label) : State → State → Prop :=
+  fun s₁ s₂ => ∃ μ, lts.Tr s₁ μ s₂
+
+/-- A state is terminal if it has no outgoing transitions. -/
+def IsTerminal (lts : LTS State Label) (s : State) : Prop :=
+  ∀ μ s', ¬lts.Tr s μ s'
 
 section MultiStep
 
@@ -148,7 +160,7 @@ theorem MTr.single_invert (s1 : State) (μ : Label) (s2 : State) :
     cases hmtr
     exact htr
 
-/-- A 1-sized multistep transition is exactly a single transision with the given label. -/
+/-- A 1-sized multistep transition is exactly a single transition with the given label. -/
 @[simp] theorem MTr.singleton_iff (s1 : State) (μ : Label) (s2 : State) :
   lts.MTr s1 [μ] s2 ↔ lts.Tr s1 μ s2 := ⟨MTr.single_invert lts s1 μ s2, MTr.single lts⟩
 
@@ -206,6 +218,39 @@ def generatedBy (s : State) : LTS {s' : State // lts.CanReach s s'} Label where
 
 end MultiStep
 
+section Traces
+
+variable {lts : LTS State Label}
+
+/-- The traces of a state `s` is the set of all lists of labels `μs` such that there is a multi-step
+transition labelled by `μs` originating from `s`. -/
+def traces (s : State) := { μs : List Label | ∃ s', lts.MTr s μs s' }
+
+/-- The complete traces of a state `s` is the set of all lists of labels `μs` such that there is a
+multi-step transition labelled by `μs` from `s` to a state with no outgoing transitions. -/
+def completeTraces (s : State) := { μs : List Label | ∃ s', lts.IsTerminal s' ∧ lts.MTr s μs s' }
+
+/-- Definition of `LTS.traces` for general label sequences, ... -/
+theorem mem_traces_iff {lts : LTS State Label} (μs : List Label) :
+  μs ∈ lts.traces s ↔ ∃ s', lts.MTr s μs s' := Iff.rfl
+
+/-- ... singleton sequences, ... -/
+theorem mem_traces_singleton_iff {lts : LTS State Label} (μ : Label) :
+    [μ] ∈ lts.traces s ↔ ∃ s', lts.Tr s μ s' := by
+  simp_rw [mem_traces_iff, MTr.singleton_iff lts s μ]
+
+/-- ... and sequences extended with a single transition. -/
+theorem mem_traces_cons_iff {lts : LTS State Label} (μ : Label) (μs : List Label) :
+    (μ :: μs) ∈ lts.traces s ↔ ∃ s', lts.Tr s μ s' ∧ μs ∈ lts.traces s' := by
+  simp_rw [mem_traces_iff, MTr.cons_iff]
+  grind
+
+/-- If there is a multi-step transition from `s` labelled by `μs`, then `μs` is in the traces of
+`s`. -/
+theorem traces_in {lts : LTS State Label} (h : lts.MTr s μs s') : μs ∈ lts.traces s := by exists s'
+
+end Traces
+
 section Classes
 /-!
 ### Classes of LTSs
@@ -213,16 +258,53 @@ section Classes
 
 variable {State : Type u} {Label : Type v} (lts : LTS State Label)
 
-/-- An lts is deterministic if a state cannot reach different states with the same transition
-label. -/
+/-- The `μ`-image of a state `s` is the set of all `μ`-derivatives of `s`. -/
+@[scoped grind =]
+def image (s : State) (μ : Label) : Set State := { s' : State | lts.Tr s μ s' }
+
+/-- A state `s` is deterministic for a label `μ` if `s` has at most one `μ`-derivative. -/
+@[scoped grind =]
+def DeterministicStateLabel (s : State) (μ : Label) : Prop :=
+  ∀ s₁ s₂, lts.Tr s μ s₁ → lts.Tr s μ s₂ → s₁ = s₂
+
+/-- Determinism at a state and label means that its image is a subsingleton. -/
+theorem deterministicStateLabel_iff_subsingleton_image {lts : LTS State Label} :
+    lts.DeterministicStateLabel s μ ↔ (lts.image s μ).Subsingleton :=
+  ⟨fun h _ h₁ _ h₂ => h _ _ h₁ h₂, fun h _ _ h₁ h₂ => h h₁ h₂⟩
+
+alias ⟨DeterministicStateLabel.subsingleton_image, _⟩ :=
+  deterministicStateLabel_iff_subsingleton_image
+
+/-- A state `s` is deterministic if it is deterministic for all labels. -/
+@[scoped grind =]
+def DeterministicState (s : State) : Prop := ∀ μ, lts.DeterministicStateLabel s μ
+
+/-- A state is deterministic exactly when each of its labelled images is a subsingleton. -/
+theorem deterministicState_iff_subsingleton_image {lts : LTS State Label} :
+    lts.DeterministicState s ↔ ∀ μ, (lts.image s μ).Subsingleton :=
+  forall_congr' fun _ => deterministicStateLabel_iff_subsingleton_image
+
+alias ⟨DeterministicState.subsingleton_image, _⟩ :=
+  deterministicState_iff_subsingleton_image
+
+/-- An lts is deterministic if it is deterministic at every state. -/
 @[scoped grind]
 class Deterministic (lts : LTS State Label) where
-  deterministic (s1 : State) (μ : Label) (s2 s3 : State) :
-    lts.Tr s1 μ s2 → lts.Tr s1 μ s3 → s2 = s3
+  /-- For all states and labels, there is at most one state reachable from a given state
+  with a given label. -/
+  deterministic : ∀ s, lts.DeterministicState s
 
-theorem Deterministic.eq_of_tr {lts : LTS State Label} [lts.Deterministic]
+/-- An LTS is deterministic exactly when every labelled image is a subsingleton. -/
+theorem deterministic_iff_subsingleton_image {lts : LTS State Label} :
+    lts.Deterministic ↔ ∀ s μ, (lts.image s μ).Subsingleton :=
+  ⟨fun h s => (h.deterministic s).subsingleton_image,
+    fun h => ⟨fun s => deterministicState_iff_subsingleton_image.mpr (h s)⟩⟩
+
+alias ⟨Deterministic.subsingleton_image, _⟩ := deterministic_iff_subsingleton_image
+
+theorem Deterministic.eq_of_tr {lts : LTS State Label} [h : lts.Deterministic]
     (htr : lts.Tr s1 μ s2) (htr' : lts.Tr s1 μ s2') : s2 = s2' :=
-  Deterministic.deterministic s1 μ s2 s2' htr htr'
+  h.deterministic s1 μ s2 s2' htr htr'
 
 /-- In a deterministic lts, multistep transitions with a given start state and trace reach a unique
 end state. -/
@@ -235,101 +317,43 @@ theorem Deterministic.eq_of_mTr {lts : LTS State Label} [lts.Deterministic]
     rw [eq_of_tr htr htr'] at hmtr
     exact ih hmtr hmtr'
 
-/-- The `μ`-image of a state `s` is the set of all `μ`-derivatives of `s`. -/
-@[scoped grind =]
-def image (s : State) (μ : Label) : Set State := { s' : State | lts.Tr s μ s' }
-
 /-- The `μs`-image of a state `s`, where `μs` is a list of labels, is the set of all
 `μs`-derivatives of `s`. -/
 @[scoped grind =]
 def imageMultistep (s : State) (μs : List Label) : Set State :=
   { s' : State | lts.MTr s μs s' }
 
-/-- The `μ`-image of a set of states `S` is the union of all `μ`-images of the states in `S`. -/
-@[scoped grind =]
-def setImage (S : Set State) (μ : Label) : Set State :=
-  ⋃ s ∈ S, lts.image s μ
-
-/-- The `μs`-image of a set of states `S`, where `μs` is a list of labels, is the union of all
-`μs`-images of the states in `S`. -/
-@[scoped grind =]
-def setImageMultistep (S : Set State) (μs : List Label) : Set State :=
-  ⋃ s ∈ S, lts.imageMultistep s μs
-
-/-- Characterisation of `setImage` wrt `Tr`. -/
-@[scoped grind =]
-theorem mem_setImage {lts : LTS State Label} :
-  s' ∈ lts.setImage S μ ↔ ∃ s ∈ S, lts.Tr s μ s' := by
-  simp only [setImage, Set.mem_iUnion, exists_prop]
-  grind
-
-theorem tr_setImage {lts : LTS State Label} (hs : s ∈ S) (htr : lts.Tr s μ s') :
-  s' ∈ lts.setImage S μ := by grind
-
-/-- Characterisation of `setImageMultistep` with `MTr`. -/
-@[scoped grind =]
-theorem mem_setImageMultistep {lts : LTS State Label} :
-  s' ∈ lts.setImageMultistep S μs ↔ ∃ s ∈ S, lts.MTr s μs s' := by
-  simp only [setImageMultistep, Set.mem_iUnion, exists_prop]
-  grind
-
-@[scoped grind <=]
-theorem mTr_setImage {lts : LTS State Label} (hs : s ∈ S) (htr : lts.MTr s μs s') :
-  s' ∈ lts.setImageMultistep S μs := by grind
-
-/-- The image of the empty set is always the empty set. -/
-@[scoped grind =]
-theorem setImage_empty (lts : LTS State Label) : lts.setImage ∅ μ = ∅ := by grind
-
-@[scoped grind =]
-lemma setImageMultistep_setImage_head (lts : LTS State Label) :
-  lts.setImageMultistep S (μ :: μs) = lts.setImageMultistep (lts.setImage S μ ) μs := by grind
-
-/-- Characterisation of `setImageMultistep` as `List.foldl` on `setImage`. -/
-@[scoped grind _=_]
-theorem setImageMultistep_foldl_setImage (lts : LTS State Label) :
-  lts.setImageMultistep = List.foldl lts.setImage := by
-  ext S μs s'
-  induction μs generalizing S <;> grind
-
-/-- Characterisation of membership in `List.foldl lts.setImage` with `MTr`. -/
-@[scoped grind =]
-theorem mem_foldl_setImage (lts : LTS State Label) :
-  s' ∈ List.foldl lts.setImage S μs ↔ ∃ s ∈ S, lts.MTr s μs s' := by
-  rw [← setImageMultistep_foldl_setImage]
-  exact mem_setImageMultistep
-
 /-- An lts is image-finite if all images of its states are finite. -/
 abbrev ImageFinite := ∀ s μ, Finite (lts.image s μ)
 
 /-- In a deterministic LTS, if a state has a `μ`-derivative, then it can have no other
 `μ`-derivative. -/
-@[scoped grind .]
-theorem deterministic_not_lto [h : lts.Deterministic] :
-  ∀ s μ s' s'', s' ≠ s'' → lts.Tr s μ s' → ¬lts.Tr s μ s'' := by grind
+@[scoped grind ⇒]
+theorem DeterministicStateLabel.not_tr_of_ne (hdet : lts.DeterministicStateLabel s μ)
+    (hne : s₁ ≠ s₂) (htr₁ : lts.Tr s μ s₁) : ¬lts.Tr s μ s₂ := by
+  grind
 
-@[scoped grind _=_]
-theorem deterministic_tr_image_singleton [lts.Deterministic] :
+@[scoped grind ⇒]
+theorem DeterministicStateLabel.image_singleton_iff_tr (h : lts.DeterministicStateLabel s μ) :
     lts.image s μ = {s'} ↔ lts.Tr s μ s' := by
   have := (lts.image s μ).eq_singleton_iff_unique_mem (a := s')
   grind
 
-/-- In a deterministic LTS, any image is either a singleton or the empty set. -/
-@[scoped grind .]
-theorem deterministic_image_char [lts.Deterministic] (s : State) (μ : Label) :
-    (∃ s', lts.image s μ = { s' }) ∨ (lts.image s μ = ∅) := by grind
+/-- If `s` is deterministic for `μ`, then the `μ`-image of `s` is either a singleton or the empty
+set. -/
+@[scoped grind →]
+theorem DeterministicStateLabel.image_char (h : lts.DeterministicStateLabel s μ) :
+    (∃ s', lts.image s μ = { s' }) ∨ (lts.image s μ = ∅) := by
+  grind [=_ image_singleton_iff_tr]
 
-/-- In a deterministic LTS, the image of any state-label combination is finite. -/
-instance [lts.Deterministic] (s : State) (μ : Label) : Finite (lts.image s μ) := by
-  have hDet := deterministic_image_char lts s μ
-  cases hDet
-  case inl hDet =>
-    obtain ⟨s', hDet'⟩ := hDet
-    simp only [hDet']
-    apply Set.finite_singleton
-  case inr hDet =>
-    simp only [hDet]
-    apply Set.finite_empty
+/-- If `s` is deterministic at `μ`, then the `μ`-image of `s` is finite. -/
+@[scoped grind →]
+theorem DeterministicStateLabel.finite_image (h : lts.DeterministicStateLabel s μ) :
+    Finite (lts.image s μ) :=
+  h.subsingleton_image.finite
+
+instance [h : lts.Deterministic] (s : State) (μ : Label) : Finite (lts.image s μ) :=
+  (h.subsingleton_image s μ).finite
 
 /-- Every deterministic LTS is also image-finite. -/
 instance deterministic_imageFinite [lts.Deterministic] : lts.ImageFinite := inferInstance
@@ -345,6 +369,25 @@ def HasOutLabel (s : State) (μ : Label) : Prop :=
 /-- The set of outgoing labels of a state. -/
 def outgoingLabels (s : State) := { μ | lts.HasOutLabel s μ }
 
+/-- An LTS is total iff every state has a `μ`-derivative for every label `μ`. -/
+class Total (lts : LTS State Label) where
+  /-- The condition of being total. -/
+  total s μ : ∃ s', lts.Tr s μ s'
+
+/-- An LTS is functional iff it is deterministic and total, that is, its transitions are the graph
+of a function. -/
+class abbrev Functional (lts : LTS State Label) : Prop := lts.Deterministic, lts.Total
+
+/-- An LTS is functional iff every state has exactly one `μ`-derivative for every label `μ`. -/
+theorem functional_iff {lts : LTS State Label} :
+    lts.Functional ↔ ∀ s μ, ∃! s', lts.Tr s μ s' := by
+  refine ⟨fun _ s μ => ?_, fun h => ?_⟩
+  · obtain ⟨s', htr⟩ := Total.total (lts := lts) s μ
+    exact ⟨s', htr, fun _ htr' => Deterministic.eq_of_tr htr' htr⟩
+  · have : lts.Deterministic := ⟨fun s μ _ _ h₁ h₂ => (h s μ).unique h₁ h₂⟩
+    have : lts.Total := ⟨fun s μ => (h s μ).exists⟩
+    infer_instance
+
 /-- An LTS is finitely branching if it is image-finite and all states have finite sets of
 outgoing labels. -/
 class FinitelyBranching where
@@ -356,15 +399,43 @@ attribute [instance] FinitelyBranching.image_finite FinitelyBranching.finite_sta
 /-- Every LTS with finite types for states and labels is also finitely branching. -/
 instance FinitelyBranching.of_finite [Finite State] [Finite Label] : lts.FinitelyBranching where
 
-/-- An LTS is acyclic if there are no infinite multistep transitions. -/
+/-- An LTS is bounded up to `n` if every finite execution has length strictly less than `n`. -/
+def BoundedUpTo (lts : LTS State Label) (n : ℕ) : Prop :=
+  ∀ s1 μs s2, lts.MTr s1 μs s2 → μs.length < n
+
+/-- An LTS is bounded if there is a global bound on the length of all of its finite executions. -/
+class Bounded (lts : LTS State Label) where
+  bounded : ∃ n, lts.BoundedUpTo n
+
+/-- An LTS is terminating if its underlying unlabelled transition relation is terminating,
+equivalently if it admits no infinite execution. -/
+class Terminating (lts : LTS State Label) where
+  terminating : Relation.Terminating lts.UnlabelledTr
+
+/-- An LTS is acyclic if its underlying unlabelled transition relation contains no nonempty
+cycle. -/
 class Acyclic (lts : LTS State Label) where
-  acyclic : ∃ n, ∀ s1 μs s2, lts.MTr s1 μs s2 → μs.length < n
+  [acyclic : Relation.Acyclic lts.UnlabelledTr]
 
-/-- An LTS is finite if it is finite-state and acyclic.
+attribute [instance] Acyclic.acyclic
 
-We call this `FiniteLTS` instead of just `Finite` to avoid confusion with the standard `Finite`
-class. -/
-class FiniteLTS [Finite State] (lts : LTS State Label) extends lts.Acyclic
+/-- In a deterministic lts, a state's traces are determined by any of its multi-step predecessors.
+-/
+theorem Deterministic.traces_of_mTr {lts : LTS State Label} [lts.Deterministic]
+    (h : lts.MTr s μs s') : lts.traces s' = {μs' | μs ++ μs' ∈ lts.traces s} := by
+  ext μs'
+  constructor
+  · intro ⟨s'', hmtr⟩
+    use s'', h.comp _ hmtr
+  · intro ⟨s'', hmtr⟩
+    obtain ⟨smid, hmid, hmid'⟩ := hmtr.split
+    rw [Deterministic.eq_of_mTr h hmid]
+    use s'', hmid'
+
+/-- In a deterministic lts, a state's traces are determined by any of its predecessors. -/
+theorem Deterministic.traces_of_tr {lts : LTS State Label} [lts.Deterministic]
+    (h : lts.Tr s μ s') : lts.traces s' = {μs | μ :: μs ∈ lts.traces s} := by
+  simpa using Deterministic.traces_of_mTr (MTr.single lts h)
 
 end Classes
 

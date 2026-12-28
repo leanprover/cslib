@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Alexandre Rademaker
 -/
 
-import Cslib.Logics.LinearLogic.CLL.Basic
+import Cslib.Logics.LinearLogic.CLL.EtaExpansion
 
 namespace CslibTests
 
@@ -13,6 +13,7 @@ namespace CslibTests
 I use `Proposition Nat` as the concrete instantiation for atoms.
 -/
 
+open Cslib
 open Cslib.Logic.CLL
 
 /-! ## Proposition construction tests -/
@@ -76,6 +77,10 @@ open scoped Cslib.Logic.InferenceSystem
 -- Axiom: ⊢ a, a⫠
 example : ⇓({a, a⫠} : Sequent Nat) := Proof.ax
 example : ⇓({a⫠, a} : Sequent Nat) := Proof.ax'
+
+-- A non-atomic axiom in the right premise alone must invalidate the tensor.
+example : (Proof.tensor (Proof.ax (a := a)) (Proof.ax (a := b ⊗ c))).onlyAtomicAxioms =
+    false := rfl
 
 -- One: ⊢ 1
 example : ⇓({1} : Sequent Nat) := Proof.one
