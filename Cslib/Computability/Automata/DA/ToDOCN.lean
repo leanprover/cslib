@@ -40,7 +40,7 @@ def toDOCNFinAcc (a : DA.FinAcc State Symbol) : DOCN.FinAcc State Symbol := {
 
 open Acceptor in
 /-- The `DOCN.FinAcc` constructed from a `DA.FinAcc` has the same language. -/
-@[simp, scoped grind _=_]
+@[simp]
 theorem toDOCNFinAcc_language_eq {a : DA.FinAcc State Symbol}
     : language a.toDOCNFinAcc = language a := by
   ext xs
