@@ -20,11 +20,15 @@ public import Mathlib.Algebra.Star.MonoidHom
 
 namespace Cslib
 
+theorem injective_iff_map_eq_bot {α β F : Type*} [BooleanAlgebra α] [BooleanAlgebra β]
+    [FunLike F α β] [BoundedLatticeHomClass F α β] (f : F) :
+    Function.Injective f ↔ ∀ a : α, f a = ⊥ → a = ⊥ :=
+  injective_iff_map_eq_zero (BoundedLatticeHom.ofClass f).asBoolRing
+
 theorem injective_iff_map_ne_bot {α β F : Type*} [BooleanAlgebra α] [BooleanAlgebra β]
     [FunLike F α β] [BoundedLatticeHomClass F α β] (f : F) :
     Function.Injective f ↔ ∀ a : α, a ≠ ⊥ → f a ≠ ⊥ :=
-  (injective_iff_map_eq_zero (BoundedLatticeHom.ofClass f).asBoolRing).trans
-    (forall_congr' fun _ => not_imp_not.symm)
+  (injective_iff_map_eq_bot f).trans congr(∀ _, $(not_imp_not.symm))
 
 /-- The type of relation algebra homomorphisms from `α` to `β`, preserving both the Boolean algebra
   and composition operations -/
