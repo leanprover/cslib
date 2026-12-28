@@ -189,13 +189,6 @@ theorem sub_comm {t : Term} {n m : Nat} {s u : Term} :
         (ih (n := n) (m := m + 1) (u := incre 1 0 u) (s := incre 1 0 s))
   | app t₁ t₂ ih₁ ih₂ => simp only [app_sub, ih₁, ih₂]
 
-/-- Specialization of `sub_comm` to substitution at index `0` with a lifted term
-as the other substituent. -/
-theorem sub_sub_incre {t : Term} {n k : Nat} {u s : Term} :
-    t[n + 1 := incre (1 + k) 0 u][0 := s[n := incre k 0 u]] = t[0 := s][n := incre k 0 u] := by
-  simpa only [incre_incre, Nat.add_zero] using
-    (sub_comm (t := t) (u := incre k 0 u) (s := s) (n := n) (m := 0))
-
 end Term
 
 end Cslib.LambdaCalculus.Unscoped.Untyped
