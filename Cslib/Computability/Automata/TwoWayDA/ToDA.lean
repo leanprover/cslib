@@ -141,7 +141,8 @@ theorem exists_run_of_reaches {a : TwoWayDA State Symbol} {w : List Symbol}
   | succ _ hc ih =>
     obtain ⟨n₁, hn₁⟩ := ih (by lia)
     obtain ⟨n₂, hn₂⟩ := exists_iterate_of_crosses (by lia) hc
-    exact ⟨n₂ + n₁, by rw [run, Function.iterate_add_apply, ← run, hn₁, hn₂]⟩
+    refine ⟨n₂ + n₁, ?_⟩
+    rw [run, Function.iterate_add_apply, ← run, hn₁, hn₂]
 
 /-- If `n` steps started at cell `i` end to the right of cell `i`, then the head crosses cell `i`
 within those `n` steps. -/
@@ -272,8 +273,6 @@ private def ResponseTable.equiv (State : Type*) :
     ResponseTable State ≃ Option State × (State → Option State) where
   toFun t := (t.firstExit, t.reentry)
   invFun p := ⟨p.1, p.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
 
 instance [Finite State] : Finite (ResponseTable State) :=
   Finite.of_equiv _ (ResponseTable.equiv State).symm
@@ -295,13 +294,12 @@ theorem mtr_toDAFinAcc_reentry (a : TwoWayDA State Symbol) (w : List Symbol) (q 
   induction w using List.reverseRecOn generalizing q s with
   | nil => simp [toDAFinAcc, crosses_tape_zero_iff]
   | append_singleton w x ih =>
-    have hτ : ∀ q s, (a.toDAFinAcc.mtr a.toDAFinAcc.start w).reentry q = some s ↔
-        a.Crosses (tape (w ++ [x])) w.length q s := fun q s =>
-      (ih q s).trans (Crosses.congr_iff fun _ hj => tape_append_singleton_of_le hj)
-    have hx : tape (w ++ [x]) (w.length + 1) = .sym x := by simp [tape]
+    have hτ (q s : State) : (a.toDAFinAcc.mtr a.toDAFinAcc.start w).reentry q = some s ↔
+        a.Crosses (tape (w ++ [x])) w.length q s :=
+      (ih q s).trans (Crosses.congr_iff fun _ hj => tape_append_of_le hj)
     rw [FLTS.mtr_concat_eq, List.length_append, List.length_singleton,
-      ← a.cross_eq_some_iff_crosses hτ, hx]
-    rfl
+      ← a.cross_eq_some_iff_crosses hτ]
+    simp [toDAFinAcc, tape]
 
 /-- The `firstExit` component of the state reached after reading `w` is the state in which the head
 first leaves `⊢w` to the right. -/
@@ -311,14 +309,12 @@ theorem mtr_toDAFinAcc_firstExit (a : TwoWayDA State Symbol) (w : List Symbol) (
   induction w using List.reverseRecOn generalizing s with
   | nil => simp [toDAFinAcc, reaches_succ_iff, reaches_zero_iff, crosses_tape_zero_iff]
   | append_singleton w x ih =>
-    have hu : ∀ q, (a.toDAFinAcc.mtr a.toDAFinAcc.start w).firstExit = some q ↔
-        a.Reaches (tape (w ++ [x])) (w.length + 1) q := fun q =>
-      (ih q).trans (Reaches.congr_iff fun _ hj =>
-        tape_append_singleton_of_le (Nat.le_of_lt_succ hj))
-    have hτ := a.mtr_toDAFinAcc_reentry (w ++ [x])
-    rw [FLTS.mtr_concat_eq, List.length_append, List.length_singleton] at hτ
-    rw [FLTS.mtr_concat_eq, List.length_append, List.length_singleton, reaches_succ_iff]
-    simp only [← hu, ← hτ]
+    have hu (q : State) : (a.toDAFinAcc.mtr a.toDAFinAcc.start w).firstExit = some q ↔
+        a.Reaches (tape (w ++ [x])) (w.length + 1) q :=
+      (ih q).trans (Reaches.congr_iff fun _ hj => tape_append_of_le (Nat.lt_add_one_iff.mp hj))
+    rw [reaches_succ_iff]
+    simp_rw [← a.mtr_toDAFinAcc_reentry (w ++ [x]), List.length_append, List.length_singleton,
+      FLTS.mtr_concat_eq, ← hu]
     exact Option.bind_eq_some_iff
 
 /-- Shepherdson's construction preserves the language. -/
@@ -328,19 +324,15 @@ theorem language_toDAFinAcc (a : TwoWayDA State Symbol) :
   rcases hmtr : a.toDAFinAcc.mtr a.toDAFinAcc.start w with ⟨u, τ⟩
   have hu : ∀ s, u = _ ↔ _ := hmtr ▸ a.mtr_toDAFinAcc_firstExit w
   have hτ : ∀ q s, τ q = _ ↔ _ := hmtr ▸ a.mtr_toDAFinAcc_reentry w
-  simp_rw [mem_language, Accepts, hmtr, toDAFinAcc, Option.bind_eq_some_iff]
+  simp_rw [mem_language, Accepts, hmtr, toDAFinAcc, mem_ofPred_eq, Option.bind_eq_some_iff,
+    ← tape_last w, a.cross_eq_some_iff_crosses hτ, hu, ← reaches_succ_iff,
+    show w.length + 1 + 1 = w.length + 2 from rfl, ← a.exists_run_iff_reaches]
   constructor
-  · rintro ⟨s, hs, q, hq, hc⟩
-    rw [← tape_last w, a.cross_eq_some_iff_crosses hτ] at hc
-    obtain ⟨n, hn⟩ := (a.exists_run_iff_reaches w s).mpr (.succ ((hu q).mp hq) hc)
-    exact ⟨n, by rw [TwoWayDACfg.IsAccepting, TwoWayDACfg.IsHalted, hn]; exact ⟨rfl, hs⟩⟩
+  · rintro ⟨s, hs, n, hn⟩
+    refine ⟨n, ?_⟩
+    simp [TwoWayDACfg.IsAccepting, TwoWayDACfg.IsHalted, hn, hs]
   · rintro ⟨n, hhalt, hacc⟩
-    have hn : a.run w n = ⟨(a.run w n).state, Fin.last _⟩ := TwoWayDACfg.ext rfl hhalt
-    cases (a.exists_run_iff_reaches w _).mp ⟨n, hn⟩ with
-    | succ hr hc =>
-      refine ⟨(a.run w n).state, hacc, _, (hu _).mpr hr, ?_⟩
-      rw [← tape_last w, a.cross_eq_some_iff_crosses hτ]
-      exact hc
+    exact ⟨(a.run w n).state, hacc, n, TwoWayDACfg.ext rfl hhalt⟩
 
 /-- Shepherdson's construction has `(n + 1) ^ (n + 1)` states. -/
 theorem card_toDAFinAcc_state [Finite State] :
