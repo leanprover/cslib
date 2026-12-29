@@ -50,7 +50,7 @@ variable {tm₀ : MultiTapeTM k Symbol State₀} {tm₁ : MultiTapeTM k Symbol S
 `d'` into `d''`, both within `cells`, then `seq tm₀ tm₁` transforms `d` into `d''` within `cells`,
 with the time bounds adding. -/
 theorem TransformsWithinCells.seq {d d' d'' : Tapes k Symbol input} {t₀ t₁ : ℕ}
-    {cells : Fin k → Finset ℤ} (h₀ : tm₀.TransformsWithinCells d d' t₀ cells)
+    {cells : Fin k → NonemptyInterval ℤ} (h₀ : tm₀.TransformsWithinCells d d' t₀ cells)
     (h₁ : tm₁.TransformsWithinCells d' d'' t₁ cells) :
     (tm₀.seq tm₁).TransformsWithinCells d d'' (t₀ + t₁) cells :=
   (h₀.mapRefl (combineLeftHom (handOver_some _)) fun _ h => h).trans
@@ -64,7 +64,7 @@ theorem transformsTapes_seq
     {P₀ P₁ : (input : List Symbol) → (Fin k → List Symbol) → Prop}
     {Q₀ Q₁ : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
       List Symbol → Prop}
-    {t₀ t₁ : ℕ} {cells : Fin k → Finset ℤ}
+    {t₀ t₁ : ℕ} {cells : Fin k → NonemptyInterval ℤ}
     (h₀ : TransformsTapes tm₀ P₀ Q₀ t₀ cells) (h₁ : TransformsTapes tm₁ P₁ Q₁ t₁ cells)
     (hmid : ∀ input ws ws' e, P₀ input ws → Q₀ input ws ws' e → P₁ input ws') :
     TransformsTapes (tm₀.seq tm₁) P₀

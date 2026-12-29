@@ -218,7 +218,7 @@ lemma storageBound_le_base_mul_pow [Fintype Symbol] [Fintype State] (s : ℕ) :
   have h2s1 : 2 * s + 1 ≤ 2 ^ (s + 1) := by grind [pow_succ, Nat.lt_two_pow_self]
   calc storageBound Symbol State k s
       = states * ((2 * s + 1) ^ k * syms ^ (2 * s + k)) := rfl
-    _ ≤ states * ((2 ^ (s + 1)) ^ k * (2 ^ syms) ^ (2 * s + k)) := by gcongr <;> omega
+    _ ≤ states * ((2 ^ (s + 1)) ^ k * (2 ^ syms) ^ (2 * s + k)) := by gcongr
     _ = states * 2 ^ ((s + 1) * k + syms * (2 * s + k)) := by ring
     _ = states * 2 ^ ((syms * k + k) + (2 * syms + k) * s) := by ring_nf
     _ = states * 2 ^ (syms * k + k) * 2 ^ ((2 * syms + k) * s) := by ring
@@ -258,14 +258,15 @@ namespace MultiTapeNTM
 the tapes start blank, with every head at `0`. -/
 lemma ComputationPath.storage_fitsIn {ntm : MultiTapeNTM k Symbol State}
     (p : ntm.ComputationPath input) : p.last.storage.FitsIn p.spaceUsedByTape := by
-  refine ⟨fun j => ?_, fun j z hz => ?_⟩
-  · simpa [Cfg.storage, p.head_eq, Cfg.init, ComputationPath.spaceUsedByTape] using
-      RunPath.natAbs_le_spaceUsedByTape_of_mem_visited p.toRunPath
-        ((RunPath.mem_visitedByTapeHead _).mpr ⟨_, RelSeries.last_mem _, rfl⟩)
-  · simpa [p.head_eq, Cfg.init, ComputationPath.spaceUsedByTape] using
-      RunPath.natAbs_le_spaceUsedByTape_of_mem_visited p.toRunPath
-        (RunPath.mem_visitedByTapeHead_of_workTapes_ne _
-          (by simpa [p.head_eq, Cfg.init, Cfg.storage] using hz))
+  -- a visited cell and the starting cell `0` both lie in the interval of the head
+  have h (j : Fin k) {z : ℤ} (hz : z ∈ RunPath.visitedByTapeHead p.toRunPath j) :
+      z.natAbs ≤ p.spaceUsedByTape j := by
+    simpa [p.head_eq, Cfg.init, ComputationPath.spaceUsedByTape, RunPath.spaceUsedByTape] using
+      (natAbs_sub_lt_numCells hz
+        (RunPath.workTapePos_mem_visitedByTapeHead _ (RelSeries.head_mem _) j)).le
+  exact ⟨fun j => h j (RunPath.workTapePos_mem_visitedByTapeHead _ (RelSeries.last_mem _) j),
+    fun j z hz => h j (RunPath.mem_visitedByTapeHead_of_workTapes_ne _
+      (by simpa [p.head_eq, Cfg.init, Cfg.storage] using hz))⟩
 
 end MultiTapeNTM
 

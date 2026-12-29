@@ -174,7 +174,8 @@ by `e` into those of `D'`, and `D'` agrees with `D` on the other tapes, then `tm
 transforms `D` into `D'`. The heads of the other tapes do not move, so `cells` only has to contain
 their positions. -/
 public theorem TransformsWithinCells.extendTapes {tm : MultiTapeTM k Symbol State}
-    (e : Fin k ↪ Fin k') {D D' : Tapes k' Symbol input} {t : ℕ} {cells : Fin k' → Finset ℤ}
+    (e : Fin k ↪ Fin k') {D D' : Tapes k' Symbol input} {t : ℕ}
+    {cells : Fin k' → NonemptyInterval ℤ}
     (h : tm.TransformsWithinCells (D.restrict e) (D'.restrict e) t fun j => cells (e j))
     (hD : ∀ l ∉ Set.range e, D'.workTapes l = D.workTapes l ∧ D'.workTapePos l = D.workTapePos l)
     (hcells : ∀ l ∉ Set.range e, D.workTapePos l ∈ cells l) :
@@ -210,13 +211,13 @@ other tapes stay at cell `0`. -/
 public theorem TransformsTapes.tapeEmb {tm : MultiTapeTM 1 Symbol State}
     {P : (input : List Symbol) → (Fin 1 → List Symbol) → Prop}
     {Q : (input : List Symbol) → (Fin 1 → List Symbol) → (Fin 1 → List Symbol) →
-      List Symbol → Prop} {t : ℕ} {cells : Fin 1 → Finset ℤ}
+      List Symbol → Prop} {t : ℕ} {cells : Fin 1 → NonemptyInterval ℤ}
     (h : TransformsTapes tm P Q t cells) (i : Fin k) :
     TransformsTapes (tm.extendTapes (MultiTapeTM.tapeEmb i))
       (fun input ws => P input fun _ => ws i)
       (fun input ws ws' emitted =>
         ∃ v, Q input (fun _ => ws i) v emitted ∧ ws' = Function.update ws i (v 0))
-      t (Function.update (fun _ => {0}) i (cells 0)) := by
+      t (Function.update (fun _ => .pure 0) i (cells 0)) := by
   intro input ws out hP
   obtain ⟨v, emitted, hQ, h⟩ := h input (fun _ => ws i) out hP
   refine ⟨Function.update ws i (v 0), emitted, ⟨v, hQ, rfl⟩,

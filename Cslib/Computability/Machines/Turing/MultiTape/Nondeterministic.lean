@@ -8,6 +8,7 @@ module
 
 public import Cslib.Foundations.Order.RelSeries
 public import Cslib.Computability.Machines.Turing.MultiTape.Configuration
+public import Mathlib.Order.Interval.Basic
 
 /-!
 # Nondeterministic Multi-Tape Turing Machines
@@ -143,10 +144,16 @@ def time (p : ntm.RunPath input) : ℕ := p.length
 end RunPath
 
 /-- `ntm` runs from `c` to `c'` in at most `t` steps, with the head of each work tape `i` staying
-within `cells i`. -/
+within the interval `cells i`. -/
 abbrev RunsWithinCells (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State input)
-    (t : ℕ) (cells : Fin k → Finset ℤ) : Prop :=
+    (t : ℕ) (cells : Fin k → NonemptyInterval ℤ) : Prop :=
   (ntm.stepRel input).ReachesWithin c c' t {c | ∀ i, c.workTapePos i ∈ cells i}
+
+/-- The time bound and the cells of a run can be enlarged independently. -/
+lemma RunsWithinCells.mono {c c' : Cfg k Symbol State input} {t t' : ℕ}
+    {cells cells' : Fin k → NonemptyInterval ℤ} (h : ntm.RunsWithinCells c c' t cells)
+    (ht : t ≤ t') (hcells : cells ≤ cells') : ntm.RunsWithinCells c c' t' cells' :=
+  SetRel.ReachesWithin.mono h ht fun _ hc i => NonemptyInterval.coe_subset_coe.mpr (hcells i) (hc i)
 
 /-- A run path starting at the initial configuration for `input`. -/
 structure ComputationPath (ntm : MultiTapeNTM k Symbol State) (input : List Symbol)

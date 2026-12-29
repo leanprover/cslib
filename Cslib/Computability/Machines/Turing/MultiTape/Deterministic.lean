@@ -301,7 +301,7 @@ lemma ComputationPath.spaceUsedByTape_le_of_space_le (p : tm.ComputationPath inp
       p.spaceUsedByTape ≤ q.spaceUsedByTape := fun i => by
     change RunPath.spaceUsedByTape p.toRunPath i ≤ RunPath.spaceUsedByTape q.toRunPath i
     rw [RunPath.eq_take (by rw [p.head_eq, q.head_eq]) h]
-    exact Finset.card_le_card (RunPath.visitedByTapeHead_take_subset _ _ i)
+    exact numCells_mono (RunPath.visitedByTapeHead_take_le _ _ i)
   rcases le_total p.time q.time with hpq | hqp
   · exact hmono hpq
   -- a longer `p` visits no more cells than `q`, so it visits exactly those of `q`

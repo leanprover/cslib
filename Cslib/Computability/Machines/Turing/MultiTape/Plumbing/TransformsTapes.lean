@@ -67,7 +67,7 @@ def TransformsTapes (tm : MultiTapeTM k Symbol State)
     (P : (input : List Symbol) → (Fin k → List Symbol) → Prop)
     (Q : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
       List Symbol → Prop)
-    (t : ℕ) (cells : Fin k → Finset ℤ) : Prop :=
+    (t : ℕ) (cells : Fin k → NonemptyInterval ℤ) : Prop :=
   ∀ (input : List Symbol) (ws : Fin k → List Symbol) (out : List Symbol), P input ws →
     ∃ ws' emitted, Q input ws ws' emitted ∧
       tm.TransformsWithinCells (.words input ws out) (.words input ws' (out ++ emitted)) t cells
@@ -78,7 +78,7 @@ theorem TransformsTapes.imp {tm : MultiTapeTM k Symbol State}
     {P P' : (input : List Symbol) → (Fin k → List Symbol) → Prop}
     {Q Q' : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
       List Symbol → Prop}
-    {t t' : ℕ} {cells cells' : Fin k → Finset ℤ} (h : TransformsTapes tm P Q t cells)
+    {t t' : ℕ} {cells cells' : Fin k → NonemptyInterval ℤ} (h : TransformsTapes tm P Q t cells)
     (hP : ∀ input ws, P' input ws → P input ws)
     (hQ : ∀ input ws ws' emitted, P' input ws → Q input ws ws' emitted → Q' input ws ws' emitted)
     (ht : t ≤ t') (hcells : cells ≤ cells') :
@@ -108,7 +108,7 @@ nothing. Its heads never move. This is the first machine of the interface: it ch
 specification format is inhabited exactly as intended. -/
 theorem transformsTapes_nop (k : ℕ) (Symbol : Type*) :
     TransformsTapes (nop k Symbol) (fun _ _ => True)
-      (fun _ ws ws' emitted => ws' = ws ∧ emitted = []) 1 fun _ => {0} :=
+      (fun _ ws ws' emitted => ws' = ws ∧ emitted = []) 1 fun _ => .pure 0 :=
   fun input ws out _ => ⟨ws, [], ⟨rfl, rfl⟩,
     .single (mem_stepRel_iff.mpr ((step_nop ws out).trans (by simp))) (by simp) (by simp)⟩
 

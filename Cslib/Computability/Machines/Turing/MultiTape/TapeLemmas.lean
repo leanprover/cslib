@@ -13,7 +13,8 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Space.Basic
 
 This file collects how a step moves the work-tape heads and changes the work tapes, and what this
 implies for the cells visited along a run path: a head moves by at most one cell per step, so it
-visits every cell between its first and last positions, and a cell changes only under its head.
+visits every cell of the interval between its leftmost and its rightmost position, and a cell
+changes only under its head.
 
 -/
 
@@ -45,20 +46,25 @@ lemma Step.workTapes_eq_of_ne {c c' : Cfg k Symbol State input} (h : ntm.Step c 
 
 namespace RunPath
 
-/-- Every position between the first and the last position of a head along a path is visited,
-since the head moves by at most one cell per step. -/
-lemma uIcc_workTapePos_subset_visitedByTapeHead (p : ntm.RunPath input) (i : Fin k) :
-    Finset.uIcc (p.head.workTapePos i) (p.last.workTapePos i) ⊆ p.visitedByTapeHead i := by
+/-- **The cells a head visits form an interval.** A cell lies in the interval of a head exactly when
+the head is on it in some configuration of the path, since the head moves by at most one cell per
+step. -/
+lemma mem_visitedByTapeHead (p : ntm.RunPath input) {i : Fin k} {z : ℤ} :
+    z ∈ p.visitedByTapeHead i ↔ ∃ c ∈ p, c.workTapePos i = z := by
+  refine ⟨fun hz => ?_, fun ⟨c, hc, h⟩ => h ▸ p.workTapePos_mem_visitedByTapeHead hc i⟩
   induction p using RelSeries.inductionOn' with
   | singleton c =>
-    simp +instances [visitedByTapeHead, RelSeries.singleton, RelSeries.head, RelSeries.last]
+    exact ⟨c, ⟨0, rfl⟩, by simpa [visitedByTapeHead, RelSeries.singleton, eq_comm] using hz⟩
   | snoc p c h ih =>
-    have hm := abs_le.mp (Step.workTapePos_le h i)
-    rw [RelSeries.head_snoc, RelSeries.last_snoc, visitedByTapeHead_snoc]
-    intro z hz
-    by_cases he : z = c.workTapePos i
-    · exact he ▸ Finset.mem_insert_self _ _
-    · exact Finset.mem_insert_of_mem (ih (by rw [Finset.mem_uIcc] at hz ⊢; omega))
+    by_cases hzp : z ∈ visitedByTapeHead p i
+    · exact (ih hzp).imp fun d hd => ⟨RelSeries.mem_snoc.mpr (.inl hd.1), hd.2⟩
+    -- the new position is next to the last one, so the interval grows by at most this cell
+    have hlast := workTapePos_mem_visitedByTapeHead p p.last_mem i
+    have := abs_le.mp (Step.workTapePos_le h i)
+    simp only [visitedByTapeHead_snoc, NonemptyInterval.mem_def, NonemptyInterval.fst_sup,
+      NonemptyInterval.snd_sup, NonemptyInterval.pure_fst, NonemptyInterval.pure_snd]
+      at hz hzp hlast
+    exact ⟨c, RelSeries.mem_snoc.mpr (.inr rfl), by omega⟩
 
 /-- A work-tape cell that differs between the first and the last configuration of a path was
 visited by its head. -/
@@ -68,24 +74,11 @@ lemma mem_visitedByTapeHead_of_workTapes_ne (p : ntm.RunPath input) {i : Fin k} 
   | singleton c => exact absurd rfl h
   | snoc p c hs ih =>
     rw [visitedByTapeHead_snoc]
-    refine Finset.mem_insert_of_mem ?_
+    refine NonemptyInterval.coe_subset_coe.mpr le_sup_left ?_
     by_cases hz : z = p.last.workTapePos i
-    · exact hz ▸ Finset.mem_image_of_mem _ (Finset.mem_univ (Fin.last _))
+    · exact hz ▸ workTapePos_mem_visitedByTapeHead p p.last_mem i
     · rw [RelSeries.last_snoc, RelSeries.head_snoc, Step.workTapes_eq_of_ne hs hz] at h
       exact ih h
-
-/-- Every position visited by a head lies within the space of its tape from its first position. -/
-lemma natAbs_le_spaceUsedByTape_of_mem_visited (p : ntm.RunPath input) {i : Fin k} {z : ℤ}
-    (hz : z ∈ p.visitedByTapeHead i) :
-    (z - p.head.workTapePos i).natAbs ≤ p.spaceUsedByTape i := by
-  obtain ⟨n, -, rfl⟩ := Finset.mem_image.mp hz
-  -- the prefix up to `n` visits every position between the first position and the one at `n`
-  have h := Finset.card_le_card
-    ((uIcc_workTapePos_subset_visitedByTapeHead (p.take n) i).trans
-      (p.visitedByTapeHead_take_subset n i))
-  rw [RelSeries.head_take, RelSeries.last_take, Int.card_uIcc] at h
-  change _ ≤ (p.visitedByTapeHead i).card
-  omega
 
 end RunPath
 
