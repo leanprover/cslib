@@ -11,10 +11,12 @@ public import Mathlib.Data.Finset.Union
 public import Mathlib.Data.List.Infix
 
 /-!
-# Prefixes of finitely many code words
+# Shared prefix utilities for `AlmostConstant` and `Match`
 
-A machine can track a word in finite control while it is a prefix of one of finitely many
-encodings. Once a word leaves this set, appending more bits cannot bring it back.
+This utility module defines `encPrefixes` and proves the membership lemmas used by both
+combinators. `AlmostConstant` tracks the input read so far, and `Match` tracks the output
+of the tag machine. Both can stop tracking a word once it leaves the finite set of prefixes,
+since appending more bits cannot bring it back.
 -/
 
 @[expose] public section

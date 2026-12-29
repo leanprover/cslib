@@ -9,7 +9,6 @@ module
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.RewindInput
 
 import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.Sequential
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Basic.Finite.Sum
 
 /-!
@@ -43,31 +42,10 @@ theorem ComputesInTimeAndSpace.concatenate {tm₁ : MultiTapeTM k₁ Symbol Stat
     (h₂ : tm₂.ComputesInTimeAndSpace input out₂ t₂ s₂) :
     (tm₁.concatenate tm₂).ComputesInTimeAndSpace input (out₁ ++ out₂)
       (2 * t₁ + t₂ + 2) (s₁ + s₂) := by
-  obtain ⟨d₁, cells₁, r₁, rfl, hs₁⟩ := computesInTimeAndSpace_iff_transformsWithinCells.mp h₁
-  obtain ⟨d₂, cells₂, r₂, rfl, hs₂⟩ := computesInTimeAndSpace_iff_transformsWithinCells.mp h₂
-  have h0 (l : Fin (k₁ + k₂)) : (0 : ℤ) ∈ Fin.append cells₁ cells₂ l := by
-    cases l using Fin.addCases with
-    | left i => simpa using r₁.head_mem i
-    | right i => simpa using r₂.head_mem i
-  let D₁ : Tapes (k₁ + k₂) Symbol input := ⟨d₁.inputPos, Fin.append d₁.workTapes fun _ _ => none,
-    Fin.append d₁.workTapePos fun _ => 0, d₁.output⟩
-  have ha : (tm₁.extendTapes (Fin.castAddEmb k₂)).TransformsWithinCells (.init _ input) D₁ t₁
-      (Fin.append cells₁ cells₂) :=
-    .extendTapes _ (by simpa [Tapes.restrict, Tapes.init, D₁] using r₁)
-      (fun l hl => by cases l using Fin.addCases <;> simp_all [D₁, Tapes.init]) fun l _ => h0 l
-  have hb : (tm₂.extendTapes (Fin.natAddEmb k₁)).TransformsWithinCells
-      { D₁ with inputPos := 1 }
-      ⟨d₂.inputPos, Fin.append d₁.workTapes d₂.workTapes,
-        Fin.append d₁.workTapePos d₂.workTapePos, d₁.output ++ d₂.output⟩ t₂
-      (Fin.append cells₁ cells₂) :=
-    .extendTapes _ (by simpa [Tapes.restrict, Tapes.init, D₁] using r₂.prependOutput d₁.output)
-      (fun l hl => by cases l using Fin.addCases <;> simp_all [D₁]) fun l _ => ha.last_mem l
-  have hin : d₁.inputPos.val ≤ 1 + t₁ := by
-    obtain ⟨p, hh, hl, ht, -⟩ := SetRel.reachesWithin_iff.mp r₁
-    simpa [hh, hl, Tapes.init] using (inputPos_last_runPath_le p).trans (Nat.add_le_add_left ht _)
-  exact computesInTimeAndSpace_iff_transformsWithinCells.mpr ⟨_, _,
-    ((ha.seq (transformsWithinCells_rewindInput D₁ ha.last_mem)).seq hb).mono (by grind)
-      le_rfl, rfl, by simp [Fin.sum_univ_add]; lia⟩
+  obtain ⟨_, _, cells, ha, rfl, hrewind, hb, hout, hs⟩ :=
+    h₁.disjointTapes h₂ le_rfl out₁
+  exact computesInTimeAndSpace_iff_transformsWithinCells.mpr ⟨_, cells,
+    ((ha.seq hrewind).seq hb).mono (by omega) le_rfl, hout, by simpa using hs⟩
 
 /-- Compute a function whose encoded output is the concatenation of two computed outputs.
 The input encoding is shared; the output types and encodings may differ. -/

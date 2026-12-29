@@ -10,7 +10,6 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.RewindInput
 
 import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Prefixes
 import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.Sequential
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Basic.Finite.Sigma
 import Mathlib.Basic.Finite.Sum
@@ -202,37 +201,11 @@ private theorem computes_dispatch {enc : ι ↪ List Bool} {input output : List 
     ComputesInTimeAndSpace
       (dispatch enc (test.extendTapes (Fin.castAddEmb m)) (rewound hkb branch))
       input output (2 * t₁ + t₂ + 2) (s₁ + s₂ + (m - kb b)) := by
-  obtain ⟨d₁, cells₁, r₁, hout, hs₁⟩ := computesInTimeAndSpace_iff_transformsWithinCells.mp htest
-  obtain ⟨d₂, cells₂, r₂, rfl, hs₂⟩ := computesInTimeAndSpace_iff_transformsWithinCells.mp hbranch
-  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le (hkb b)
-  -- Each unused branch tape contributes only its initial cell.
-  let cells := Fin.append cells₁ (Fin.append cells₂ fun _ : Fin l => {(0 : ℤ)})
-  have h0 : ∀ i, (0 : ℤ) ∈ cells i := by
-    simpa [cells, Fin.forall_fin_add] using And.intro r₁.head_mem r₂.head_mem
-  let D : Tapes (kc + (kb b + l)) Bool input :=
-    ⟨d₁.inputPos, Fin.append d₁.workTapes fun _ _ => none,
-      Fin.append d₁.workTapePos fun _ => 0, d₁.output⟩
-  have htag : (test.extendTapes (Fin.castAddEmb (kb b + l))).TransformsWithinCells
-      (.init _ input) D t₁ cells :=
-    .extendTapes _ (by simpa [Tapes.restrict, Tapes.init, D, cells] using r₁)
-      (by simp [Fin.forall_fin_add, D, Tapes.init]) (fun i _ => h0 i)
-  let e := (Fin.castAddEmb (n := kb b) l).trans (Fin.natAddEmb kc)
-  have hrun : ((branch b).extendTapes e).TransformsWithinCells
-      { D with inputPos := 1, output := [] }
-      ⟨d₂.inputPos, Fin.append d₁.workTapes (Fin.append d₂.workTapes fun _ _ => none),
-        Fin.append d₁.workTapePos (Fin.append d₂.workTapePos fun _ => 0), d₂.output⟩ t₂ cells :=
-    .extendTapes _ (by simpa [Tapes.restrict, Tapes.init, D, cells, e] using r₂)
-      (by simp [Fin.forall_fin_add, D, e]) (fun i _ => htag.last_mem i)
-  have hin : d₁.inputPos.val ≤ 1 + t₁ := by
-    obtain ⟨p, hh, hl, ht, -⟩ := SetRel.reachesWithin_iff.mp r₁
-    simpa [hh, hl, Tapes.init] using (inputPos_last_runPath_le p).trans (Nat.add_le_add_left ht _)
-  have hrewind := transformsWithinCells_rewindInput { D with output := [] }
-    (cells := cells) htag.last_mem
-  refine computesInTimeAndSpace_iff_transformsWithinCells.mpr ⟨_, cells,
+  obtain ⟨_, _, cells, htag, hout, hrewind, hrun, houtput, hs⟩ :=
+    htest.disjointTapes hbranch (hkb b) []
+  exact computesInTimeAndSpace_iff_transformsWithinCells.mpr ⟨_, cells,
     (transforms_dispatch enc _ (rewound hkb branch) htag (b := b) hout
-      (hrewind.seq hrun)).mono ?_ le_rfl, rfl, ?_⟩
-  · simp [D]; omega
-  · simp [cells, Fin.sum_univ_add]; omega
+      (hrewind.seq hrun)).mono (by omega) le_rfl, houtput, hs⟩
 
 end
 
