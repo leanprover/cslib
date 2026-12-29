@@ -8,6 +8,7 @@ module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 
+import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Prefixes
 import Mathlib.Data.Fintype.Sum
 
 /-!
@@ -46,28 +47,6 @@ of `f` is the fixed Boolean string `out` outside of the finite set `S`. -/
 
 variable {α β : Type*} {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {f : α → β}
   {S : Finset α} {out : List Bool}
-
-/-- The prefixes of the encodings of the elements of a finite set `S`, together with the empty list.
-
-The empty list has to be added explicitly for the case where `S` is empty: `almostConstTM` uses
-the elements of this set as its states while reading the input, so the set has to contain the
-starting state `[]` even if there is nothing to distinguish. -/
-def encPrefixes (encIn : α ↪ List Bool) (S : Finset α) : Finset (List Bool) :=
-  insert [] (S.biUnion fun a => (encIn a).inits.toFinset)
-
-lemma mem_encPrefixes {p : List Bool} {a : α} (ha : a ∈ S) (h : p <+: encIn a) :
-    p ∈ encPrefixes encIn S := by
-  simp only [encPrefixes, Finset.mem_insert, Finset.mem_biUnion, List.mem_toFinset, List.mem_inits]
-  exact Or.inr ⟨a, ha, h⟩
-
-/-- The set of prefixes is closed under taking prefixes. -/
-lemma prefix_mem_encPrefixes {p q : List Bool} (h : p ∈ encPrefixes encIn S) (hq : q <+: p) :
-    q ∈ encPrefixes encIn S := by
-  simp only [encPrefixes, Finset.mem_insert, Finset.mem_biUnion, List.mem_toFinset,
-    List.mem_inits] at h ⊢
-  rcases h with rfl | ⟨a, ha, hp⟩
-  · exact Or.inl (List.prefix_nil.mp hq)
-  · exact Or.inr ⟨a, ha, hq.trans hp⟩
 
 /-- The suffixes of the default output and of the encoded values of `f` on `S`. -/
 def outSuffixes (encOut : β ↪ List Bool) (f : α → β) (S : Finset α) (out : List Bool) :
@@ -151,7 +130,7 @@ before halting. -/
 noncomputable def almostConstTM (encIn : α ↪ List Bool) (encOut : β ↪ List Bool) (f : α → β)
     (S : Finset α) (out : List Bool) :
     MultiTapeTM 0 Bool (AlmostConstState encIn encOut f S out) :=
-  ofTr (Sum.inl ⟨[], by simp [encPrefixes]⟩) fun q input _ =>
+  ofTr (Sum.inl ⟨[], by simp [mem_encPrefixes_iff]⟩) fun q input _ =>
     match q with
     | Sum.inl p =>
       match input with
@@ -255,9 +234,7 @@ public def almostConstTime (encIn : α ↪ List Bool) (encOut : β ↪ List Bool
 
 lemma length_le_sup_of_mem_encPrefixes {p : List Bool} (h : p ∈ encPrefixes encIn S) :
     p.length ≤ S.sup fun a => (encIn a).length + (encOut (f a)).length := by
-  simp only [encPrefixes, Finset.mem_insert, Finset.mem_biUnion, List.mem_toFinset,
-    List.mem_inits] at h
-  rcases h with rfl | ⟨a, ha, hp⟩
+  rcases mem_encPrefixes_iff.mp h with rfl | ⟨a, ha, hp⟩
   · simp
   · have hsup : (encIn a).length + (encOut (f a)).length ≤
         S.sup fun a => (encIn a).length + (encOut (f a)).length :=
@@ -282,7 +259,7 @@ lemma reaches_write (h : ∀ a ∉ S, encOut (f a) = out) (a : α) :
     with hjdef
   have hmem : (encIn a).take j ∈ encPrefixes encIn S :=
     Nat.findGreatest_spec (P := fun j => (encIn a).take j ∈ encPrefixes encIn S)
-      (Nat.zero_le _) (by simp [encPrefixes])
+      (Nat.zero_le _) (by simp [mem_encPrefixes_iff])
   have hjle : j ≤ (encIn a).length := Nat.findGreatest_le _
   have hjsup : j ≤ S.sup fun a => (encIn a).length + (encOut (f a)).length := by
     have hlen := length_le_sup_of_mem_encPrefixes (encOut := encOut) (f := f) hmem
