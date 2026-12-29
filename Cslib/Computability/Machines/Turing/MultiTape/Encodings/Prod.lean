@@ -58,13 +58,13 @@ theorem ComputableInTimeAndSpace.sigma_fst {δ : α → Type*} {encδ : ∀ a, �
   h.undelimit fun _ => by simp
 
 /-- Pairing two computable functions is computable in time `4 * t₁ + t₂ + 4` and space
-`3 * (s₁ + s₂)`: the first machine runs with its output delimited, the input is rewound, and the
+`s₁ + s₂`: the first machine runs with its output delimited, the input is rewound, and the
 second machine appends its output. -/
 theorem ComputableInTimeAndSpace.prod_mk {f₁ : γ → α} {f₂ : γ → β} {encIn : γ ↪ List Bool}
     {t₁ t₂ s₁ s₂ : γ → ℕ} (h₁ : ComputableInTimeAndSpace f₁ encIn enc₁ t₁ s₁)
     (h₂ : ComputableInTimeAndSpace f₂ encIn enc₂ t₂ s₂) :
     ComputableInTimeAndSpace (fun x => (f₁ x, f₂ x)) encIn (encProd enc₁ enc₂)
-      (fun x => 4 * t₁ x + t₂ x + 4) (fun x => 3 * (s₁ x + s₂ x)) :=
+      (fun x => 4 * t₁ x + t₂ x + 4) (fun x => s₁ x + s₂ x) :=
   (h₁.delimit.concatenate h₂ fun _ => rfl).mono (fun _ => by lia) fun _ => le_rfl
 
 end Turing.MultiTapeTM
