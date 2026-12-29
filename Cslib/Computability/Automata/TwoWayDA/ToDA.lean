@@ -127,9 +127,7 @@ theorem exists_iterate_of_crosses {a : TwoWayDA State Symbol} {w : List Symbol}
     obtain ⟨n₁, hn₁⟩ := ih1 (by lia)
     obtain ⟨n₂, hn₂⟩ := ih2 hi
     refine ⟨n₂ + (n₁ + 1), ?_⟩
-    have hstep : a.step w ⟨q, ⟨j + 1, by lia⟩⟩ = ⟨p, ⟨j, by lia⟩⟩ := by
-      simp [step, hi, hl]
-    simp [Function.iterate_add_apply, hstep, hn₁, hn₂]
+    simp [Function.iterate_add_apply, step, hi, hl, hn₁, hn₂]
 
 /-- If the head reaches cell `i` in state `s`, then the run gets there after finitely many
 steps. -/
@@ -297,9 +295,7 @@ theorem mtr_toDAFinAcc_reentry (a : TwoWayDA State Symbol) (w : List Symbol) (q 
     have hτ (q s : State) : (a.toDAFinAcc.mtr a.toDAFinAcc.start w).reentry q = some s ↔
         a.Crosses (tape (w ++ [x])) w.length q s :=
       (ih q s).trans (Crosses.congr_iff fun _ hj => tape_append_of_le hj)
-    rw [FLTS.mtr_concat_eq, List.length_append, List.length_singleton,
-      ← a.cross_eq_some_iff_crosses hτ]
-    simp [toDAFinAcc, tape]
+    simp [toDAFinAcc, ← a.cross_eq_some_iff_crosses hτ, tape]
 
 /-- The `firstExit` component of the state reached after reading `w` is the state in which the head
 first leaves `⊢w` to the right. -/
@@ -312,9 +308,9 @@ theorem mtr_toDAFinAcc_firstExit (a : TwoWayDA State Symbol) (w : List Symbol) (
     have hu (q : State) : (a.toDAFinAcc.mtr a.toDAFinAcc.start w).firstExit = some q ↔
         a.Reaches (tape (w ++ [x])) (w.length + 1) q :=
       (ih q).trans (Reaches.congr_iff fun _ hj => tape_append_of_le (Nat.lt_add_one_iff.mp hj))
-    rw [reaches_succ_iff]
-    simp_rw [← a.mtr_toDAFinAcc_reentry (w ++ [x]), List.length_append, List.length_singleton,
+    simp_rw [reaches_succ_iff, ← a.mtr_toDAFinAcc_reentry (w ++ [x]), List.length_append, List.length_singleton,
       FLTS.mtr_concat_eq, ← hu]
+    exact Option.bind_eq_some_iff
     exact Option.bind_eq_some_iff
 
 /-- Shepherdson's construction preserves the language. -/
@@ -326,7 +322,7 @@ theorem language_toDAFinAcc (a : TwoWayDA State Symbol) :
   have hτ : ∀ q s, τ q = _ ↔ _ := hmtr ▸ a.mtr_toDAFinAcc_reentry w
   simp_rw [mem_language, Accepts, hmtr, toDAFinAcc, mem_ofPred_eq, Option.bind_eq_some_iff,
     ← tape_last w, a.cross_eq_some_iff_crosses hτ, hu, ← reaches_succ_iff,
-    show w.length + 1 + 1 = w.length + 2 from rfl, ← a.exists_run_iff_reaches]
+    ← a.exists_run_iff_reaches]
   constructor
   · rintro ⟨s, hs, n, hn⟩
     refine ⟨n, ?_⟩
