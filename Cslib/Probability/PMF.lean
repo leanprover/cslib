@@ -29,6 +29,9 @@ Original sampler copyright (c) 2024 Josha Dekker. All rights reserved.
 
 ## Main results
 
+- `Cslib.Probability.PMF.tsum_toReal`: real-valued masses sum to one
+- `Cslib.Probability.PMF.bind_apply_toReal_tsum`: the law of total probability for a kernel
+
 - `Cslib.Probability.PMF.bind_pair_apply`: the "pairing" bind at `(a, b)` equals `p a * f a b`
 - `Cslib.Probability.PMF.bind_pair_tsum_fst`: marginalizing over the first component
 - `Cslib.Probability.PMF.uniformOfFintype_map_equiv`:
@@ -144,5 +147,34 @@ theorem posteriorDist_eq_prior_of_outputIndist (p : PMF α) (f : α → PMF β)
   rw [posteriorDist_apply, bind_pair_apply, hbind]
   exact ENNReal.mul_div_cancel_right ((PMF.mem_support_iff _ _).mp (hbind ▸ hb))
     (PMF.apply_ne_top _ _)
+
+/-- Real-valued probability masses are summable, even on an infinite ambient type. -/
+theorem summable_toReal (p : PMF α) : Summable (fun a => (p a).toReal) :=
+  ENNReal.summable_toReal p.tsum_coe_ne_top
+
+/-- The real-valued masses of any discrete distribution sum to one. -/
+@[simp] theorem tsum_toReal (p : PMF α) : ∑' a, (p a).toReal = 1 := by
+  rw [← ENNReal.tsum_toReal_eq p.apply_ne_top, p.tsum_coe, ENNReal.toReal_one]
+
+/-- The real-valued probabilities of a finite distribution sum to one. -/
+theorem sum_toReal [Fintype α] (p : PMF α) :
+    ∑ a, (p a).toReal = 1 := by simpa using tsum_toReal p
+
+/-- The law of total probability for `A` drawn from `p` and `B` drawn from `kernel A`:
+`Pr[B = b] = ∑' a, Pr[A = a] * Pr[kernel a = b]`. The sum ranges over all inputs,
+including when their type is infinite. -/
+theorem bind_apply_toReal_tsum (p : PMF α) (kernel : α → PMF β) (b : β) :
+    (p.bind kernel b).toReal = ∑' a, (p a).toReal * (kernel a b).toReal := by
+  rw [PMF.bind_apply, ENNReal.tsum_toReal_eq (fun a =>
+    ENNReal.mul_ne_top (p.apply_ne_top a) ((kernel a).apply_ne_top b))]
+  simp
+
+/-- Finite-input version of `bind_apply_toReal_tsum`. It exposes a `Finset.sum` directly,
+for example to sum over a uniformly chosen index in `Fin n`. The output type can be infinite. -/
+theorem bind_apply_toReal [Fintype α] (p : PMF α)
+    (kernel : α → PMF β) (b : β) :
+    (p.bind kernel b).toReal =
+      ∑ a, (p a).toReal * (kernel a b).toReal := by
+  simpa using bind_apply_toReal_tsum p kernel b
 
 end Cslib.Probability.PMF
