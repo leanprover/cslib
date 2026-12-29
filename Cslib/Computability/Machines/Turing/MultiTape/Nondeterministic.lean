@@ -56,36 +56,6 @@ requires every path of at least `t` steps to end in a halted configuration.
 
 @[expose] public section
 
-namespace RelSeries
-
-variable {α : Type*} {r : SetRel α α}
-
-/-- Construct a path from segments where every element satisfies a property `Q`, by induction on
-the number of segments. The boundary invariant `Boundary i b t` holds after `i` segments, when the
-path ends at `b` and has total length `t`. Each new segment must preserve `Q` throughout and
-establish the next boundary invariant with its length added to `t`. -/
-lemma exists_of_segments {n : ℕ} {start : α}
-    {Boundary : Fin (n + 1) → α → ℕ → Prop} {Q : α → Prop}
-    (hstart : Boundary 0 start 0) (hQ : Q start)
-    (step : ∀ i : Fin n, ∀ b t, Boundary i.castSucc b t → ∃ q : RelSeries r, q.head = b ∧
-      Boundary i.succ q.last (t + q.length) ∧ ∀ x ∈ q, Q x) :
-    ∃ p : RelSeries r, p.head = start ∧ Boundary (Fin.last n) p.last p.length ∧
-      ∀ x ∈ p, Q x := by
-  suffices ∀ i, ∃ p : RelSeries r, p.head = start ∧ Boundary i p.last p.length ∧
-      ∀ x ∈ p, Q x from
-    this (Fin.last n)
-  intro i
-  induction i using Fin.induction with
-  | zero =>
-    exact ⟨.singleton _ start, rfl, hstart, fun _ ⟨_, h⟩ => h ▸ hQ⟩
-  | succ i ih =>
-    obtain ⟨p, hh, hp, hm⟩ := ih
-    obtain ⟨q, hq, hpq, hmq⟩ := step i _ _ hp
-    exact ⟨p.smash q hq.symm, by simpa using hh, by simpa using hpq,
-      fun x hx => (mem_or_mem_of_mem_smash hx).elim (hm x) (hmq x)⟩
-
-end RelSeries
-
 namespace Turing
 
 variable {k : ℕ} {State Symbol : Type*} {input : List Symbol}
