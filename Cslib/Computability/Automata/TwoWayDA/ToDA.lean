@@ -308,9 +308,8 @@ theorem mtr_toDAFinAcc_firstExit (a : TwoWayDA State Symbol) (w : List Symbol) (
     have hu (q : State) : (a.toDAFinAcc.mtr a.toDAFinAcc.start w).firstExit = some q ↔
         a.Reaches (tape (w ++ [x])) (w.length + 1) q :=
       (ih q).trans (Reaches.congr_iff fun _ hj => tape_append_of_le (Nat.lt_add_one_iff.mp hj))
-    simp_rw [reaches_succ_iff, ← a.mtr_toDAFinAcc_reentry (w ++ [x]), List.length_append, List.length_singleton,
-      FLTS.mtr_concat_eq, ← hu]
-    exact Option.bind_eq_some_iff
+    simp_rw [reaches_succ_iff, ← a.mtr_toDAFinAcc_reentry (w ++ [x]), List.length_append,
+      List.length_singleton, FLTS.mtr_concat_eq, ← hu]
     exact Option.bind_eq_some_iff
 
 /-- Shepherdson's construction preserves the language. -/
