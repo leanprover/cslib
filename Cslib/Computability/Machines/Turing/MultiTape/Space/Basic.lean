@@ -122,17 +122,9 @@ lemma space_le_sum (p : ntm.RunPath input) {cells : Fin k → NonemptyInterval �
     (h : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ cells i) : p.space ≤ ∑ i, numCells (cells i) :=
   Finset.sum_le_sum fun i _ ↦ numCells_mono (p.visitedByTapeHead_le_iff.mpr fun c hc ↦ h c hc i)
 
-/-- A path uses no more space than another if its head positions all occur on the other path. -/
-lemma space_le_of_workTapePos {other : MultiTapeNTM k Symbol State'}
-    {p : ntm.RunPath input} {q : other.RunPath input'}
-    (h : ∀ c ∈ q, ∃ d ∈ p, c.workTapePos = d.workTapePos) : q.space ≤ p.space :=
-  q.space_le_sum fun c hc i ↦
-    let ⟨_, hd, heq⟩ := h c hc
-    heq ▸ p.workTapePos_mem_visitedByTapeHead hd i
-
 /-- A path whose configurations all lie on another path visits no more cells. -/
 lemma space_le_of_subset {p q : ntm.RunPath input} (h : ∀ c ∈ q, c ∈ p) : q.space ≤ p.space :=
-  space_le_of_workTapePos fun c hc => ⟨c, h c hc, rfl⟩
+  q.space_le_sum fun c hc ↦ p.workTapePos_mem_visitedByTapeHead (h c hc)
 
 /-- A prefix of a path visits only cells that the path visits. -/
 lemma visitedByTapeHead_take_le (p : ntm.RunPath input) (j : Fin (p.length + 1)) (i : Fin k) :
