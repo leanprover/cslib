@@ -108,8 +108,13 @@ theorem valid_of_derivableIn_ipl {Γ : Ctx Atom}
     {A : Proposition Atom} (h : DerivableIn (ND <| IPL Atom) (Γ ⊢ A)) :
     v.Valid (Γ ⊢ A) := valid_of_derivableIn (by simp) h
 
-theorem isConsistent_ipl : IsConsistent (ND₁ <| IPL Atom) (Proposition Atom) := by
+theorem isConsistent_nd₁_ipl : IsConsistent (ND₁ <| IPL Atom) (Proposition Atom) := by
   rw [isConsistent_iff_not_derivableIn_bot]
+  intro h
+  simpa using valid_of_derivableIn_ipl h (v := fun _ ↦ True)
+
+theorem isConsistent_nd_ipl : IsConsistent (ND <| IPL Atom) (Sequent (Atom := Atom)) := by
+  use ∅ ⊢ ⊥
   intro h
   simpa using valid_of_derivableIn_ipl h (v := fun _ ↦ True)
 
@@ -118,8 +123,13 @@ theorem valid_of_derivableIn_cpl {H : Type*} [BooleanAlgebra H]
     (h : DerivableIn (ND <| CPL Atom) (Γ ⊢ A)) : v.Valid (Γ ⊢ A) :=
   valid_of_derivableIn (by simp) h
 
-theorem isConsistent_cpl : IsConsistent (ND₁ <| CPL Atom) (Proposition Atom) := by
+theorem isConsistent_nd₁_cpl : IsConsistent (ND₁ <| CPL Atom) (Proposition Atom) := by
   rw [isConsistent_iff_not_derivableIn_bot]
+  intro h
+  simpa using valid_of_derivableIn_cpl h (v := fun _ ↦ True)
+
+theorem isConsistent_nd_cpl : IsConsistent (ND <| CPL Atom) (Sequent (Atom := Atom)) := by
+  use ∅ ⊢ ⊥
   intro h
   simpa using valid_of_derivableIn_cpl h (v := fun _ ↦ True)
 
@@ -179,7 +189,7 @@ theorem Lindenbaum.val_spec (A : Proposition Atom) : (Lindenbaum.val T).interp A
   | or A B ihA ihB => simp [Valuation.interp, ihA, ihB]; rfl
   | imp A B ihA ihB => simp [Valuation.interp, ihA, ihB]; rfl
 
-theorem val_interp_of_mem (A : Proposition Atom) (hA : A ∈ T) :
+theorem Lindenbaum.val_interp_of_mem (A : Proposition Atom) (hA : A ∈ T) :
     (Lindenbaum.val T).interp A = ⊤ := by
   rw [eq_top_iff, Lindenbaum.val_spec]
   exact ⟨ax hA⟩
@@ -205,14 +215,14 @@ theorem derivableIn_iff_forall_interp_eq_top {A : Proposition Atom} :
     DerivableIn (ND₁ T) A ↔ ∀ {H : Type u} [HeytingAlgebra H] {v : Valuation Atom H},
       (∀ B ∈ T, v.interp B = ⊤) → v.interp A = ⊤ :=
   ⟨fun h _ _ _ hv ↦ interp_eq_top_of_derivableIn hv h,
-    fun h ↦ Lindenbaum.derivableIn_of_interp_eq_top <| h val_interp_of_mem⟩
+    fun h ↦ Lindenbaum.derivableIn_of_interp_eq_top <| h Lindenbaum.val_interp_of_mem⟩
 
 /-- Natural deduction is strongly sound and complete for valuations into Heyting algebras. -/
 theorem derivableIn_iff_forall_valid {Γ : Ctx Atom} {A : Proposition Atom} :
     DerivableIn (ND T) (Γ ⊢ A) ↔ ∀ {H : Type u} [HeytingAlgebra H] {v : Valuation Atom H},
       (∀ B ∈ T, v.interp B = ⊤) → Γ.inf v.interp ≤ v.interp A :=
   ⟨fun h _ _ _ hv ↦ valid_of_derivableIn hv h,
-    fun h ↦ Lindenbaum.derivableIn_of_valid <| h val_interp_of_mem⟩
+    fun h ↦ Lindenbaum.derivableIn_of_valid <| h Lindenbaum.val_interp_of_mem⟩
 
 theorem derivableIn_ipl_iff_forall_valid {Γ : Ctx Atom} {A : Proposition Atom} :
     DerivableIn (ND <| IPL Atom) (Γ ⊢ A) ↔
