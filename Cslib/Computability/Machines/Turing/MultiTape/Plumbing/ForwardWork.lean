@@ -28,8 +28,8 @@ tape are then untouched by construction.
 
 * `Turing.MultiTapeTM.forwardWork`: the one-tape machine that moves its head to the frontier of
   its word.
-* `Turing.MultiTapeTM.transformsWithinCells_forwardWork`: its run from the initial state, with the
-  head staying within `[p, w.length]`.
+* `Turing.MultiTapeTM.transformsWithinCells_forwardWork`: the run of `forwardWork` from the initial
+  state, with the head staying within `[p, w.length]`.
 -/
 
 namespace Turing.MultiTapeTM
