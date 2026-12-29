@@ -6,7 +6,7 @@ Authors: Aviv Bar Natan
 
 module
 
-public import Mathlib.Order.RelSeries
+public import Cslib.Foundations.Order.RelSeries
 public import Cslib.Computability.Machines.Turing.MultiTape.Configuration
 
 /-!
@@ -38,10 +38,12 @@ requires every path of at least `t` steps to end in a halted configuration.
 * `MultiTapeNTM`: the machine, an initial state and a transition relation
 * `Step`: the one-step relation on configurations
 * `RunPath`: finite relation series of steps
+* `RunsWithinCells`: a run between two configurations during which the work heads stay within
+  given cells, defined as `SetRel.ReachesWithin` for the step relation
 * `ComputationPath`: a run path starting at the initial configuration
 * `Adapter`, `Follows`: a machine follows another when it performs each of its transitions,
   reading and acting through an adapter
-* `Follows.step`, `Follows.runningStepHom`, `Follows.stepHom`: a configuration map that agrees with
+* `Follows.step`, `Follows.stepReflHom`, `Follows.stepHom`: a configuration map that agrees with
   the adapter maps steps to steps, so it is a homomorphism of step relations and maps run paths
 * `RunsInTime`: every computation path of at least the given length ends in a halted
   configuration
@@ -53,49 +55,6 @@ requires every path of at least `t` steps to end in a halted configuration.
 -/
 
 @[expose] public section
-
-namespace RelSeries
-
-variable {α β : Type*} {r : SetRel α α} {s : SetRel β β}
-
-/-- A member of a mapped series is the image of a member. -/
-lemma exists_of_mem_map {p : RelSeries r} {f : r.Hom s} {b : β} (hb : b ∈ p.map f) :
-    ∃ a ∈ p, f a = b :=
-  let ⟨i, hi⟩ := hb
-  ⟨p i, ⟨i, rfl⟩, hi⟩
-
-/-- A member of two joined series lies on one of them. -/
-lemma mem_or_mem_of_mem_smash {p q : RelSeries r} {h : p.last = q.head} {a : α}
-    (ha : a ∈ p.smash q h) : a ∈ p ∨ a ∈ q := by
-  obtain ⟨j, rfl⟩ := ha
-  refine Fin.addCases (m := p.length) (n := q.length + 1) (fun j => .inl ⟨j.castSucc, ?_⟩)
-    (fun j => .inr ⟨j, ?_⟩) j <;> simp [smash]
-
-/-- Construct a path from segments where every element satisfies a property `Q`, by induction on
-the number of segments. The boundary invariant `Boundary i b t` holds after `i` segments, when the
-path ends at `b` and has total length `t`. Each new segment must preserve `Q` throughout and
-establish the next boundary invariant with its length added to `t`. -/
-lemma exists_of_segments {n : ℕ} {start : α}
-    {Boundary : Fin (n + 1) → α → ℕ → Prop} {Q : α → Prop}
-    (hstart : Boundary 0 start 0) (hQ : Q start)
-    (step : ∀ i : Fin n, ∀ b t, Boundary i.castSucc b t → ∃ q : RelSeries r, q.head = b ∧
-      Boundary i.succ q.last (t + q.length) ∧ ∀ x ∈ q, Q x) :
-    ∃ p : RelSeries r, p.head = start ∧ Boundary (Fin.last n) p.last p.length ∧
-      ∀ x ∈ p, Q x := by
-  suffices ∀ i, ∃ p : RelSeries r, p.head = start ∧ Boundary i p.last p.length ∧
-      ∀ x ∈ p, Q x from
-    this (Fin.last n)
-  intro i
-  induction i using Fin.induction with
-  | zero =>
-    exact ⟨.singleton _ start, rfl, hstart, fun _ ⟨_, h⟩ => h ▸ hQ⟩
-  | succ i ih =>
-    obtain ⟨p, hh, hp, hm⟩ := ih
-    obtain ⟨q, hq, hpq, hmq⟩ := step i _ _ hp
-    exact ⟨p.smash q hq.symm, by simpa using hh, by simpa using hpq,
-      fun x hx => (mem_or_mem_of_mem_smash hx).elim (hm x) (hmq x)⟩
-
-end RelSeries
 
 namespace Turing
 
@@ -143,11 +102,6 @@ abbrev stepRel (ntm : MultiTapeNTM k Symbol State) (input : List Symbol) :
     SetRel (Cfg k Symbol State input) (Cfg k Symbol State input) :=
   {(c, c') | ntm.Step c c'}
 
-/-- The steps of `ntm` from running configurations: the steps within a run until it halts. -/
-abbrev runningStepRel (ntm : MultiTapeNTM k Symbol State) (input : List Symbol) :
-    SetRel (Cfg k Symbol State input) (Cfg k Symbol State input) :=
-  {(c, c') | ¬c.Halted ∧ ntm.Step c c'}
-
 /-- A nonempty list of configurations joined by steps of `ntm`. -/
 abbrev RunPath (ntm : MultiTapeNTM k Symbol State) (input : List Symbol) :=
   RelSeries (ntm.stepRel input)
@@ -186,20 +140,13 @@ lemma last_eq_of_halted (p : ntm.RunPath input) (i : Fin (p.length + 1))
 /-- The number of steps taken by a run path. -/
 def time (p : ntm.RunPath input) : ℕ := p.length
 
-/-- A path that ends halted runs from its head to its last configuration in running steps, up to
-its first halted configuration. -/
-lemma exists_running (p : ntm.RunPath input) (h : p.last.Halted) :
-    ∃ q : RelSeries (ntm.runningStepRel input), q.head = p.head ∧ q.last = p.last ∧
-      q.length ≤ p.length ∧ ∀ c ∈ q, c ∈ p := by
-  classical
-  -- cut the path at its first halted configuration
-  have hex : ∃ n, ∃ hn : n < p.length + 1, (p ⟨n, hn⟩).Halted := ⟨p.length, by lia, h⟩
-  obtain ⟨hn, hhalt⟩ := Nat.find_spec hex
-  refine ⟨⟨Nat.find hex, fun i => p ⟨i, by lia⟩, fun i =>
-    ⟨fun hi => Nat.find_min hex i.isLt ⟨_, hi⟩, p.step ⟨i, by lia⟩⟩⟩, rfl,
-    (p.last_eq_of_halted _ hhalt).symm, Nat.lt_succ_iff.mp hn, fun _ ⟨i, hi⟩ => ⟨_, hi⟩⟩
-
 end RunPath
+
+/-- `ntm` runs from `c` to `c'` in at most `t` steps, with the head of each work tape `i` staying
+within `cells i`. -/
+abbrev RunsWithinCells (ntm : MultiTapeNTM k Symbol State) (c c' : Cfg k Symbol State input)
+    (t : ℕ) (cells : Fin k → Finset ℤ) : Prop :=
+  (ntm.stepRel input).ReachesWithin c c' t {c | ∀ i, c.workTapePos i ∈ cells i}
 
 /-- A run path starting at the initial configuration for `input`. -/
 structure ComputationPath (ntm : MultiTapeNTM k Symbol State) (input : List Symbol)
@@ -275,22 +222,27 @@ lemma step (h : ntm'.Follows ntm state adapter)
     rw [Step, ← hstate]
     exact ⟨_, h q _ action (by rwa [hread]), (haction action rfl).symm⟩
 
-/-- **A follower mirrors the running steps.** If `ntm'` follows `ntm`, and `f` sends a configuration
-in state `q` to one in state `state q`, from which `adapter` reads what the configuration reads and
-on which each adapted action acts as the action acts on the configuration, then `f` maps each
-running step of `ntm` to a step of `ntm'`. -/
-def runningStepHom (h : ntm'.Follows ntm state adapter)
+/-- **A follower mirrors the steps, up to stutters.** If `ntm'` follows `ntm`, and `f` sends a
+configuration in state `q` to one in state `state q`, from which `adapter` reads what the
+configuration reads and on which each adapted action acts as the action acts on the configuration,
+then `f` maps each running step of `ntm` to a step of `ntm'`. The target is
+`SetRel.id ∪ ntm'.stepRel` because `f` may send a halted configuration, which steps to itself, to a
+running one. -/
+def stepReflHom (h : ntm'.Follows ntm state adapter)
     (f : Cfg k Symbol State input → Cfg k' Symbol State' input')
     (hstate : ∀ c q, c.state = some q → (f c).state = some (state q))
     (hread : ∀ c, adapter.read (f c).headSymbols = c.headSymbols)
     (haction : ∀ c action,
       (adapter.action (f c).headSymbols action).apply (f c) = f (action.apply c)) :
-    (ntm.runningStepRel input).Hom (ntm'.stepRel input') :=
-  ⟨f, fun {c _} ⟨hrunning, hstep⟩ ↦ (Option.ne_none_iff_exists'.mp hrunning).elim fun q hq ↦
-    h.step f hstep (by rw [hq, hstate c q hq]; rfl) (hread c) fun action h ↦ h ▸ haction c action⟩
+    (ntm.stepRel input).Hom (SetRel.id ∪ ntm'.stepRel input') :=
+  ⟨f, fun {c c'} hstep ↦ by
+    rcases hq : c.state with _ | q
+    · exact .inl (congrArg f ((step_of_halt hq).mp hstep).symm)
+    · exact .inr (h.step f hstep (by rw [hq, hstate c q hq]; rfl) (hread c)
+        fun action h ↦ h ▸ haction c action)⟩
 
-/-- **A follower mirrors the steps.** As `runningStepHom`, for an `f` that relabels every state
-through `state`, so that it also keeps halted configurations halted. -/
+/-- **A follower mirrors the steps.** As `stepReflHom`, for an `f` that relabels every state
+through `state`, so that it keeps halted configurations halted and maps every step to a step. -/
 def stepHom (h : ntm'.Follows ntm state adapter)
     (f : Cfg k Symbol State input → Cfg k' Symbol State' input')
     (hstate : ∀ c, c.state.map state = (f c).state)

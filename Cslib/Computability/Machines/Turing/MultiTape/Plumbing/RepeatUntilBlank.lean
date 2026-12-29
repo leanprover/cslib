@@ -71,19 +71,20 @@ lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Pr
       p.last = wordsCfg input (if w' i = [] then none else some (.inl tm.q₀)) w' (out ++ e) ∧
       p.length ≤ t + 1 ∧ p.InWindow s := by
   obtain ⟨w', e, hQ, p, hhead, hlast, htime, hspace⟩ := h input w out hP
-  obtain ⟨q, hqhead, hqlast, hqlen, hqmem⟩ := p.exists_running (by rw [hlast]; rfl)
-  let f : (tm.runningStepRel input).Hom ((repeatUntilBlank i tm).stepRel input) :=
+  let f : (tm.stepRel input).Hom (SetRel.id ∪ (repeatUntilBlank i tm).stepRel input) :=
     combineLeftHom (handOver_some _)
-  refine ⟨w', e, hQ, (q.map f).snoc
+  obtain ⟨q, hqhead, hqlast, hqlen, hqmem⟩ := (RelSeries.map p f).exists_of_id_union
+  refine ⟨w', e, hQ, q.snoc
     (wordsCfg input (if w' i = [] then none else some (.inl tm.q₀)) w' (out ++ e))
     (by simp [f, hqlast, hlast, step_check]),
-    by simp [f, hqhead, hhead], by simp, by simp [MultiTapeNTM.RunPath.time] at htime ⊢; lia, ?_⟩
+    by simp [f, hqhead, hhead], by simp,
+    by simp [MultiTapeNTM.RunPath.time] at htime hqlen ⊢; lia, ?_⟩
   -- the heads of `tm` stay within `[-s, s]`, and reading tape `i` moves none of them
   have hwin := MultiTapeNTM.RunPath.inWindow_of_space_le (p := p) (by simp [hhead]) hspace
   intro c hc
   rcases RelSeries.mem_snoc.mp hc with hc | rfl
-  · obtain ⟨c₀, hc₀, rfl⟩ := RelSeries.exists_of_mem_map hc
-    exact hwin c₀ (hqmem c₀ hc₀)
+  · obtain ⟨c₀, hc₀, rfl⟩ := RelSeries.exists_of_mem_map (hqmem _ hc)
+    exact hwin c₀ hc₀
   · simp [mem_window]
 
 end RepeatUntilBlank
