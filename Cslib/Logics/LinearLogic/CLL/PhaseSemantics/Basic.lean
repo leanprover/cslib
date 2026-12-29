@@ -43,10 +43,6 @@ correspond to specific set-theoretic operations.
 
 Several lemmas about facts and orthogonality useful in the proof of soundness are proven here.
 
-## TODO
-- Soundness theorem
-- Completeness theorem
-
 ## References
 
 * [J.-Y. Girard, *Linear logic*][Girard1987]
@@ -90,7 +86,9 @@ def orthogonal (G : Set P) : Set P :=
 
 /-! ## Properties of orthogonality -/
 
-@[scoped grind =, simp] lemma orthogonal_def (X : Set P) : X⫠ = {m | ∀ x ∈ X, m * x ∈ bot} := rfl
+@[scoped grind =] lemma orthogonal_def (X : Set P) : X⫠ = {m | ∀ x ∈ X, m * x ∈ bot} := rfl
+
+@[simp] lemma mem_orthogonal {X : Set P} : p ∈ X⫠ ↔ ∀ x ∈ X, p * x ∈ bot := Iff.rfl
 
 /-- The orthogonal operation is antitone: if X ⊆ Y then Y⫠ ⊆ X⫠. -/
 lemma orth_antitone {X Y : Set P} (hXY : X ⊆ Y) : Y⫠ ⊆ X⫠ := by grind
@@ -112,6 +110,10 @@ def biorthogonalClosure : ClosureOperator (Set P) where
   idempotent' X := triple_orth X⫠
 
 /-! # Basic theory of phase spaces -/
+
+lemma orth_union (X Y : Set P) : (X ∪ Y)⫠ = X⫠ ∩ Y⫠ := by
+  ext m
+  simp [or_imp, forall_and]
 
 /--
 Given a phase space (P, ⊥) and a family of subsets (Gᵢ) of P indexed by i ∈ I, we have that
@@ -190,17 +192,20 @@ lemma coe_mk {X : Set P} {h : isFact X} : ((⟨X, h⟩ : Fact P) : Set P) = X :=
 
 /-- In any phase space, `{1}⫠ = ⊥`. -/
 lemma orth_one_eq_bot : ({(1 : P)} : Set P)⫠ = (PhaseSpace.bot : Set P) := by
-  simp_all
+  ext p
+  simp
 
 /-- The fact given by the dual of G. -/
-@[simps!] def dualFact (G : Set P) : Fact P := Fact.mkDual (G⫠) G rfl
+def dualFact (G : Set P) : Fact P := Fact.mkDual (G⫠) G rfl
+
+lemma dualFact_coe (G : Set P) : (dualFact G : Set P) = G⫠ := rfl
 
 lemma dual_dual_subset_Fact_iff {G : Set P} {H : Fact P} : G⫠⫠ ⊆ H ↔ G ⊆ H := by
   constructor <;> rw [H.eq] <;> grind
 
 lemma dual_dual_subset_dual_iff {G H : Set P} :
-    G⫠⫠ ⊆ H⫠ ↔ G ⊆ H⫠ := by
-  simpa using (dual_dual_subset_Fact_iff (H := dualFact H))
+    G⫠⫠ ⊆ H⫠ ↔ G ⊆ H⫠ :=
+  dual_dual_subset_Fact_iff (H := dualFact H)
 
 instance : One (Fact P) where one := dualFact (PhaseSpace.bot : Set P)
 
@@ -221,10 +226,12 @@ instance : Top (Fact P) where
 
 @[simp] lemma mem_top : x ∈ (⊤ : Fact P) := Set.mem_univ _
 
-@[scoped grind =] lemma dual_empty : (∅ : Set P)⫠ = Set.univ := by simp
+@[scoped grind =] lemma dual_empty : (∅ : Set P)⫠ = Set.univ := by
+  ext p
+  simp
 
 @[scoped grind =, simp]
-lemma dualFact_empty : dualFact (∅ : Set P) = ⊤ := SetLike.coe_injective (by simp)
+lemma dualFact_empty : dualFact (∅ : Set P) = ⊤ := SetLike.coe_injective dual_empty
 
 instance : Zero (Fact P) where zero := dualFact ⊤
 
@@ -247,7 +254,7 @@ lemma zero_least_fact :
     ∀ {F : Set P}, isFact F → (0 : Fact P).carrier ⊆ F := by
   intro F hF
   have h := biorth_least_fact (G := (∅ : Set P)) hF (by simp)
-  simpa using h
+  simpa [dual_empty] using h
 
 lemma isFact_iff_closed (X : Set P) :
   isFact X ↔ biorthogonalClosure.IsClosed X := eq_comm
@@ -294,7 +301,7 @@ instance : Min (Fact P) where
 def idempotentsIn [Monoid M] (X : Set M) : Set M := {m | IsIdempotentElem m ∧ m ∈ X}
 
 /-- The set I of idempotents that "belong to 1" in the phase semantics. -/
-def I : Set P := idempotentsIn (1 : Set P)
+def I : Set P := idempotentsIn (1 : Fact P)
 
 /-! ## Interpretation of the connectives -/
 
@@ -420,7 +427,11 @@ lemma par_le_par {G H K L : Fact P} (hGK : G ≤ K) (hHL : H ≤ L) : (G ⅋ H) 
 
 @[simp] lemma par_assoc {G H K : Fact P} : ((G ⅋ H) ⅋ K) = (G ⅋ H ⅋ K) := by simp [par_of_tensor]
 
+instance parAssociative : Std.Associative (α := Fact P) (· ⅋ ·) := ⟨fun _ _ _ => par_assoc⟩
+
 lemma par_comm (G H : Fact P) : (G ⅋ H) = (H ⅋ G) := by simp [par_of_tensor, tensor_comm]
+
+instance parCommutative : Std.Commutative (α := Fact P) (· ⅋ ·) := ⟨par_comm⟩
 
 /--
 Linear implication between facts,
@@ -465,7 +476,7 @@ lemma linImpl_par' {G H K : Fact P} : (G ⊸ H ⅋ K) = (H ⅋ (G ⊸ K)) := by
 
 lemma linImpl_iff_implies {G H : Fact P} : p ∈ G ⊸ H ↔ p ∈ imp G H := by
   rw [← SetLike.mem_coe, linImpl]
-  simp only [dualFact_coe, mem_dual, Set.mem_mul, SetLike.mem_coe,
+  simp only [dualFact_coe, mem_orthogonal, Set.mem_mul, SetLike.mem_coe,
     forall_exists_index, and_imp]
   constructor
   · intro h q hq
@@ -496,21 +507,20 @@ The exponential `!X` (of course) of a fact,
 defined as the dual of the orthogonal of the intersection with the idempotents.
 -/
 def bang (X : Fact P) : Fact P := dualFact (X ∩ I)⫠
-@[inherit_doc] prefix:100 " ! " => bang
+@[inherit_doc] prefix:100 "!" => bang
 
 /--
 The exponential `?X` (why not) of a fact,
 defined as the dual of the intersection of the orthogonal with the idempotents.
 -/
 def quest (X : Fact P) : Fact P := dualFact (X⫠ ∩ I)
-@[inherit_doc] prefix:100 " ʔ " => quest
+@[inherit_doc] prefix:100 "ʔ" => quest
 
 /-! ### Properties of Additives -/
 
 lemma plus_eq_with_dual : (G ⊕ H : Fact P) = (Gᗮ & Hᗮ)ᗮ := by
   apply SetLike.coe_injective
-  rw [oplus, withh]
-  aesop
+  rw [oplus, withh, dualFact_coe, coe_neg, coe_min, orth_union, coe_neg, coe_neg]
 
 lemma with_eq_plus_dual : (G & H : Fact P) = (Gᗮ ⊕ Hᗮ)ᗮ := by simp [plus_eq_with_dual]
 
@@ -629,6 +639,8 @@ A fact `G` is valid if the unit `1` belongs to `G`.
 -/
 abbrev IsValid (G : Fact P) : Prop := 1 ∈ G
 
+theorem isValid_monotone {G H : Fact P} (hGH : G ≤ H) (hG : G.IsValid) : H.IsValid := hGH hG
+
 lemma valid_with {G H : Fact P} : (G & H).IsValid ↔ G.IsValid ∧ H.IsValid := Iff.rfl
 
 end Fact
@@ -655,6 +667,64 @@ def interpProp [PhaseSpace M] (v : Atom → Fact M) : Proposition Atom → Fact 
   | .quest  A     => ʔ(interpProp v A)
 
 @[inherit_doc] scoped notation:max "⟦" P "⟧" v:90 => interpProp v P
+
+@[simp] theorem interpProp_atom (v : Atom → Fact P) (a : Atom) :
+    ⟦Proposition.atom a⟧v = v a := rfl
+
+@[simp] theorem interpProp_atomDual (v : Atom → Fact P) (a : Atom) :
+    ⟦Proposition.atomDual a⟧v = (v a)ᗮ := rfl
+
+@[simp] theorem interpProp_one (v : Atom → Fact P) : ⟦1⟧v = 1 := rfl
+
+@[simp] theorem interpProp_zero (v : Atom → Fact P) : ⟦0⟧v = 0 := rfl
+
+@[simp] theorem interpProp_top (v : Atom → Fact P) : ⟦⊤⟧v = ⊤ := rfl
+
+@[simp] theorem interpProp_bot (v : Atom → Fact P) : ⟦⊥⟧v = ⊥ := rfl
+
+@[simp] theorem interpProp_tensor (v : Atom → Fact P) (a b : Proposition Atom) :
+    ⟦a ⊗ b⟧v = ⟦a⟧v ⊗ ⟦b⟧v := rfl
+
+@[simp] theorem interpProp_parr (v : Atom → Fact P) (a b : Proposition Atom) :
+    ⟦a ⅋ b⟧v = ⟦a⟧v ⅋ ⟦b⟧v := rfl
+
+@[simp] theorem interpProp_with (v : Atom → Fact P) (a b : Proposition Atom) :
+    ⟦a & b⟧v = ⟦a⟧v & ⟦b⟧v := rfl
+
+@[simp] theorem interpProp_oplus (v : Atom → Fact P) (a b : Proposition Atom) :
+    ⟦a ⊕ b⟧v = ⟦a⟧v ⊕ ⟦b⟧v := rfl
+
+@[simp] theorem interpProp_bang (v : Atom → Fact P) (a : Proposition Atom) :
+    ⟦!a⟧v = !⟦a⟧v := rfl
+
+@[simp] theorem interpProp_quest (v : Atom → Fact P) (a : Proposition Atom) :
+    ⟦ʔa⟧v = ʔ⟦a⟧v := rfl
+
+/-- Semantic interpretation of a sequent as the par-fold of its members. -/
+def Sequent.toFact (v : Atom → Fact P) (Γ : Sequent Atom) : Fact P :=
+  (Γ.map (interpProp v)).fold (· ⅋ ·) ⊥
+
+@[simp] theorem Sequent.toFact_nil (v : Atom → Fact P) :
+    Sequent.toFact v (0 : Sequent Atom) = ⊥ := rfl
+
+theorem Sequent.toFact_add (v : Atom → Fact P) (Γ Δ : Sequent Atom) :
+    Sequent.toFact v (Γ + Δ) = Sequent.toFact v Γ ⅋ Sequent.toFact v Δ := by
+  simpa [toFact, bot_par] using Multiset.fold_add (fun (x y : Fact P) => x ⅋ y) ⊥ ⊥
+    (Γ.map (interpProp v)) (Δ.map (interpProp v))
+
+@[simp] theorem Sequent.toFact_cons (v : Atom → Fact P) (a : Proposition Atom)
+    (Γ : Sequent Atom) : Sequent.toFact v (a ::ₘ Γ) = ⟦a⟧v ⅋ Sequent.toFact v Γ := by
+  simp [Sequent.toFact]
+
+theorem Sequent.singleton_eq_cons_zero (A : Proposition Atom) :
+    {A} = A ::ₘ 0 := rfl
+
+@[simp] theorem Sequent.toFact_singleton (v : Atom → Fact P) (A : Proposition Atom) :
+    Sequent.toFact v ({A} : Sequent Atom) = ⟦A⟧v := by
+  rw [Sequent.singleton_eq_cons_zero, Sequent.toFact_cons, Sequent.toFact_nil, par_bot]
+
+theorem Sequent.pair_eq_cons_cons (A B : Proposition Atom) :
+    ({A, B} : Sequent Atom) = A ::ₘ B ::ₘ 0 := rfl
 
 end PhaseSpace
 
