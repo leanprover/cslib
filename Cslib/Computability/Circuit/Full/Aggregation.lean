@@ -41,6 +41,9 @@ For a nonempty list `fs` of `z > 0` functions in a monoid (or additive monoid), 
 of `fs` as `init` leaves `z - 1` remaining functions to fold in, giving the bound
 `(z - 1) ⌈/⌉ (k - 1)` for pointwise products (`full_prod`) and sums (`full_sum`), including zero
 gates for a singleton list.
+
+When each available value is zero or a common target, `full_select` uses the same gate
+budget to keep the first nonzero value. This works without a monoid structure.
 -/
 
 @[expose] public section
@@ -192,5 +195,36 @@ theorem full_prod [Monoid U] (hk : 1 < k) (fs : List ((Fin n → U) → U))
     rw [hprod, List.length_cons, Nat.add_sub_cancel]
     exact full_foldl hk (· * ·) fs init (hfs init List.mem_cons_self)
       (fun f hf => hfs f (List.mem_cons_of_mem init hf))
+
+private theorem foldl_select_eq [Zero U] [DecidableEq U] (values : List U) (seed value : U)
+    (hall : ∀ u ∈ seed :: values, u = 0 ∨ u = value)
+    (hmem : value ∈ seed :: values) :
+    values.foldl (fun a b => if a = 0 then b else a) seed = value := by
+  induction values generalizing seed with
+  | nil => simpa [eq_comm] using hmem
+  | cons head tail ih =>
+    simp only [List.foldl_cons]
+    apply ih <;> simp only [List.mem_cons, forall_eq_or_imp] at * <;> grind
+
+/-- Select a target from available values that, at each input, are either zero or the target,
+with at least one equal to the target. Use the first value as the accumulator, then keep
+the first nonzero value while incorporating up to `k - 1` further values per gate. -/
+theorem full_select [Zero U] (hk : 1 < k)
+    (fs : List ((Fin n → U) → U)) (target : (Fin n → U) → U)
+    (hfs : ∀ f ∈ fs, f ∈ s) (hvalues : ∀ x, ∀ f ∈ fs, f x = 0 ∨ f x = target x)
+    (hselect : ∀ x, ∃ f ∈ fs, f x = target x) :
+    Synthesis (fullInterpretation (k := k)) s {target}
+      ((fs.length - 1) ⌈/⌉ (k - 1)) := by
+  classical
+  cases fs with
+  | nil => have := hselect 0; simp at this
+  | cons seed fs =>
+    have hfold (x : Fin n → U) :
+        fs.foldl (fun a f => if a = 0 then f x else a) (seed x) = target x := by
+      simpa [List.foldl_map] using
+        foldl_select_eq (fs.map (fun f => f x)) (seed x) (target x)
+          (by simpa using hvalues x) (by simpa [eq_comm] using hselect x)
+    simpa [hfold] using full_foldl hk (fun a b => if a = 0 then b else a) fs seed
+      (hfs seed (by simp)) (fun f hf => hfs f (by simp [hf]))
 
 end Cslib.Circuits.Synthesis
