@@ -53,6 +53,7 @@ public import Cslib.Computability.Automata.NA.Total
 public import Cslib.Computability.Automata.Transducers.Transducer
 public import Cslib.Computability.Automata.TwoWayDA.Basic
 public import Cslib.Computability.Automata.TwoWayDA.OfDA
+public import Cslib.Computability.Automata.TwoWayDA.ToDA
 public import Cslib.Computability.Automata.TwoWayDA.ToTwoWayNA
 public import Cslib.Computability.Automata.TwoWayNA.Basic
 public import Cslib.Computability.Automata.TwoWayNA.ComplToNA
@@ -122,7 +123,10 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Basic
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Delimit
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.HeadCases
+public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.List
 public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Nat
+public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Prod
+public import Cslib.Computability.Machines.Turing.MultiTape.Encodings.Sum
 public import Cslib.Computability.Machines.Turing.MultiTape.Nondeterministic
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.ClearWork
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.ExtendTapes
@@ -146,6 +150,9 @@ public import Cslib.Computability.Machines.Turing.SingleTape.NonDeterministic
 public import Cslib.Computability.Machines.WordRAM.Defs
 public import Cslib.Computability.Machines.WordRAM.Execution
 public import Cslib.Computability.Machines.WordRAM.Operations
+public import Cslib.Computability.PetriNet.Basic
+public import Cslib.Computability.PetriNet.MarkingLTS
+public import Cslib.Computability.PetriNet.Reachability
 public import Cslib.Computability.QueryComplexity.Defs
 public import Cslib.Computability.QueryComplexity.Measures
 public import Cslib.Computability.URM.Basic
