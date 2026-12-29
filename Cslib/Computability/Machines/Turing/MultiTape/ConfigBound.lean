@@ -38,9 +38,9 @@ The results are layered, from the purely combinatorial to the machine-specific:
 * `MultiTapeTM.encard_cores_le` adds the input head position, giving the bound
   `(n + 2) * storageBound Symbol State k s` on the number of reachable *cores* (`Cfg.core`,
   a configuration without its output tape) for an input of length `n`.
-* `MultiTapeTM.storageBound_le_base_mul_pow` restates `storageBound Symbol State k s` as
-  `storageBoundBase Symbol State k * 2 ^ (storageBoundExp Symbol k * s)`, so that the bounds can
-  be used to time-bound space-bounded machines.
+* `MultiTapeTM.storageBound_le_mul_pow` bounds `storageBound Symbol State k s` by
+  `(|State| + 1) * 2 ^ ((|Symbol| + 1 + k) * s)`, so that the bounds can be used to time-bound
+  space-bounded machines.
 
 ## Design
 
@@ -55,7 +55,7 @@ has visited (`MultiTapeNTM.RunPath.visitedByTapeHead`).
 
 Hence a storage is determined by finite data over these intervals, and counting it gives the
 per-tape product `∏ᵢ sᵢ · (|Symbol| + 1) ^ sᵢ`. Since the tapes share the total space budget
-(`∑ᵢ sᵢ ≤ s`), this is at most `s ^ k · (|Symbol| + 1) ^ s`, which `storageBound` rounds up.
+(`∑ᵢ sᵢ ≤ s`), this is at most `s ^ k · (|Symbol| + 1) ^ s`, the tape part of `storageBound`.
 
 The intervals for a whole run are available because the computation paths of a deterministic
 machine are prefixes of one another, so the one visiting the most cells visits the cells of every
@@ -142,11 +142,10 @@ intervals can take, without reference to a machine or a run.
 -/
 
 /-- An upper bound on the number of storages a `k`-tape machine can be in while using
-at most `s` cells of total work-tape space, over the given alphabet and state set. The `(2s + 1)^k`
-factor counts the possible head positions; the dominant factor `(|Symbol| + 1)^(2s + k)` uses the
-*total* space `s` in the exponent (the `k` tapes share the space budget). -/
+at most `s` cells of total work-tape space, over the given alphabet and state set. The factor
+`s ^ k` counts the possible head positions, and `(|Symbol| + 1) ^ s` the contents of the cells. -/
 def storageBound (Symbol State : Type*) [Fintype Symbol] [Fintype State] (k s : ℕ) : ℕ :=
-  (Fintype.card State + 1) * ((2 * s + 1) ^ k * (Fintype.card Symbol + 1) ^ (2 * s + k))
+  (Fintype.card State + 1) * (s ^ k * (Fintype.card Symbol + 1) ^ s)
 
 /-- The number of bounded storages is at most `storageBound`. Counting the tapes separately gives
 the per-tape product `∏ᵢ nᵢ · (|Symbol| + 1) ^ nᵢ` for intervals of `nᵢ` cells; each tape uses at
@@ -154,16 +153,13 @@ most the total space `s`, and the tapes together use at most `s`. -/
 lemma card_boundedStorage_le [Fintype Symbol] [Fintype State]
     {cells : Fin k → NonemptyInterval ℤ} {s : ℕ} (hsum : ∑ i, numCells (cells i) ≤ s) :
     Fintype.card (BoundedStorage Symbol State cells) ≤ storageBound Symbol State k s := by
-  have hle : ∀ i, numCells (cells i) ≤ s := fun i =>
-    (Finset.single_le_sum (fun i _ => Nat.zero_le _) (Finset.mem_univ i)).trans hsum
   simp only [BoundedStorage, storageBound, Fintype.card_prod, Fintype.card_option,
     Fintype.card_pi, Finset.prod_const, Finset.card_univ, card_cells]
   rw [mul_comm (∏ i, (Fintype.card Symbol + 1) ^ numCells (cells i)),
     Finset.prod_pow_eq_pow_sum]
   gcongr
-  · simpa using Finset.prod_le_pow_card Finset.univ (fun i => numCells (cells i)) (2 * s + 1)
-      fun i _ => by have := hle i; omega
-  · omega
+  · simpa using Finset.prod_le_pow_card Finset.univ (fun i => numCells (cells i)) s fun i _ =>
+      (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)).trans hsum
   · omega
 
 /-- The counting result at the heart of this file: a `Storage` whose non-blank cells and head
@@ -183,45 +179,23 @@ theorem encard_fitsIn_le [Fintype Symbol] [Fintype State]
     _ ≤ storageBound Symbol State k s := by
         exact_mod_cast card_boundedStorage_le hsum
 
-/-! ### The exponential form of `storageBound`
-
-This proves that `storageBound` is exponential in the space `s`.
- -/
-
-/-- The base factor in the resulting exponential form of `storageBound`. -/
-def storageBoundBase (Symbol State : Type*) [Fintype Symbol] [Fintype State] (k : ℕ) : ℕ :=
-  (Fintype.card State + 1) * 2 ^ ((Fintype.card Symbol + 1) * k + k)
-
-/-- The factor in the exponent of the exponential form of `storageBound`. -/
-def storageBoundExp (Symbol : Type*) [Fintype Symbol] (k : ℕ) : ℕ :=
-  2 * (Fintype.card Symbol + 1) + k
-
 /-- `storageBound` grows at most exponentially in the space `s`, with a constant factor and a
 factor in the exponent that only depend on the machine's alphabet, state set and tape count. -/
-lemma storageBound_le_base_mul_pow [Fintype Symbol] [Fintype State] (s : ℕ) :
+lemma storageBound_le_mul_pow [Fintype Symbol] [Fintype State] (s : ℕ) :
     storageBound Symbol State k s
-      ≤ storageBoundBase Symbol State k * 2 ^ (storageBoundExp Symbol k * s) := by
-  set syms := Fintype.card Symbol + 1 with hB
-  set states := Fintype.card State + 1 with hQ
-  -- The strategy is to bound each factor of `storageBound` by a power of `2`, using
-  -- `syms ≤ 2 ^ syms` and `2 * s + 1 ≤ 2 ^ (s + 1)`. Collecting the exponents then yields
-  -- `(s + 1) * k + syms * (2 * s + k)`, which splits into the constant part `syms * k + k`
-  -- (which is in `storageBoundBase`) and the part `(2 * syms + k) * s` linear in `s`.
-  have hB2 : syms ≤ 2 ^ syms := Nat.lt_two_pow_self.le
-  have h2s1 : 2 * s + 1 ≤ 2 ^ (s + 1) := by grind [pow_succ, Nat.lt_two_pow_self]
+      ≤ (Fintype.card State + 1) * 2 ^ ((Fintype.card Symbol + 1 + k) * s) :=
   calc storageBound Symbol State k s
-      = states * ((2 * s + 1) ^ k * syms ^ (2 * s + k)) := rfl
-    _ ≤ states * ((2 ^ (s + 1)) ^ k * (2 ^ syms) ^ (2 * s + k)) := by gcongr
-    _ = states * 2 ^ ((s + 1) * k + syms * (2 * s + k)) := by ring
-    _ = states * 2 ^ ((syms * k + k) + (2 * syms + k) * s) := by ring_nf
-    _ = states * 2 ^ (syms * k + k) * 2 ^ ((2 * syms + k) * s) := by ring
+    _ ≤ (Fintype.card State + 1) * ((2 ^ s) ^ k * (2 ^ (Fintype.card Symbol + 1)) ^ s) := by
+      unfold storageBound
+      gcongr <;> exact Nat.lt_two_pow_self.le
+    _ = _ := by ring
 
 /-- `storageBound` grows at most exponentially in the space `s`: there exist constants `a` and `c`
 (depending on the machine's alphabet, state set and tape count) with
 `storageBound Symbol State k s ≤ a * 2 ^ (c * s)` for all `s`. -/
 lemma storageBound_le_pow [Fintype Symbol] [Fintype State] :
     ∃ a c : ℕ, ∀ s : ℕ, storageBound Symbol State k s ≤ a * 2 ^ (c * s) :=
-  ⟨_, _, storageBound_le_base_mul_pow⟩
+  ⟨_, _, storageBound_le_mul_pow⟩
 
 /-! ## The storage and the core of a configuration
 
