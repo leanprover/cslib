@@ -13,7 +13,7 @@ public import Cslib.Foundations.Semantics.FLTS.Basic
 public import Cslib.Computability.Automata.Acceptors.Acceptor
 
 /-!
-# Deterministic One Counter Net (DOCN)
+# Deterministic One Counter Net (DetOneCounterNet)
 
 A Deterministic One Counter Net is an extension of `DA` where
 the transition function also provides updates to a counter.
@@ -36,17 +36,17 @@ namespace Cslib
 open Cslib.Automata
 
 /--
-A Deterministic One Counter Net (DOCN) for a type of states (`State`)
+A Deterministic One Counter Net (DetOneCounterNet) for a type of states (`State`)
 and a type of transition Symbols (`Symbol`) consists of a labeled transition function (`tr`).
 Update values can either increment (+1), decrement (-1) or leave the counter unchanged (0).
 -/
-structure DOCN (State Symbol : Type*) where
+structure DetOneCounterNet (State Symbol : Type*) where
   /-- The transition function. -/
   tr : State → Symbol → State × SignType
   /-- The initial state of the automaton. -/
   start : State
 
-namespace DOCN
+namespace DetOneCounterNet
 
 variable {State Symbol : Type*}
 /--
@@ -56,7 +56,7 @@ a valid configuration as some (s,c) where c ≥ 0, so that after a step,
 we either reach a new valid configuration or an invalid configuration which kills the run (none).
 -/
 @[scoped grind =]
-def toNatFLTS (docn : DOCN State Symbol) : FLTS (Option (State × Nat)) Symbol where
+def toNatFLTS (docn : DetOneCounterNet State Symbol) : FLTS (Option (State × Nat)) Symbol where
   tr
     | none, _ => none
     | some (q, c), μ =>
@@ -69,7 +69,7 @@ One Counter configuration transition function on integer count.
 This 'allows' for invalid runs.
 -/
 @[scoped grind =]
-def toIntFLTS (docn : DOCN State Symbol) : FLTS (State × ℤ) Symbol where
+def toIntFLTS (docn : DetOneCounterNet State Symbol) : FLTS (State × ℤ) Symbol where
   tr := fun (q, c) μ =>
     let (p, u) := docn.tr q μ
     let c' := c + u
@@ -80,7 +80,7 @@ The `reaching` of a list of Symbols is the resultant state reached as
 a result of these Symbols on the initial state.
 -/
 @[scoped grind =]
-def reaching (docn : DOCN State Symbol) (q : State) (μs : List Symbol) : State :=
+def reaching (docn : DetOneCounterNet State Symbol) (q : State) (μs : List Symbol) : State :=
   (docn.toIntFLTS.mtr (q, 0) μs).1
 
 /--
@@ -88,10 +88,10 @@ The `effect` of a list of Symbols is the overall change in the counter as
 a result of these Symbols on the initial state. This change can be negative.
 -/
 @[scoped grind =]
-def effect (docn : DOCN State Symbol) (q : State) (μs : List Symbol) : ℤ :=
+def effect (docn : DetOneCounterNet State Symbol) (q : State) (μs : List Symbol) : ℤ :=
   (docn.toIntFLTS.mtr (q, 0) μs).2
 
-variable {docn : DOCN State Symbol}
+variable {docn : DetOneCounterNet State Symbol}
 
 @[scoped grind =]
 theorem generalized_reaching_effect (c : ℤ) (q : State) (μs : List Symbol)
@@ -135,7 +135,7 @@ theorem concat_effect (q : State) (μs1 μs2 : List Symbol)
   simp only [effect, FLTS.mtr_append_eq] at *
   grind
 
-/-- Valid DOCN.mtr resulting configuration includes `reaching` -/
+/-- Valid DetOneCounterNet.mtr resulting configuration includes `reaching` -/
 @[scoped grind .]
 theorem mtr_valid_reaching
     {q q' : State} {c c' : Nat} {μs : List Symbol}
@@ -148,7 +148,7 @@ theorem mtr_valid_reaching
     simp only [FLTS.mtr_concat_eq] at *
     grind
 
-/-- Valid DOCN.mtr resulting configuration includes `effect` -/
+/-- Valid DetOneCounterNet.mtr resulting configuration includes `effect` -/
 @[scoped grind .]
 theorem mtr_valid_effect
     {q q' : State} {c c' : Nat} {μs : List Symbol}
@@ -192,21 +192,21 @@ theorem monotonicity
     grind
 
 /-- A deterministic one counter net that accepts finite strings (lists of symbols). -/
-structure FinAcc (State Symbol : Type*) extends DOCN State Symbol where
+structure FinAcc (State Symbol : Type*) extends DetOneCounterNet State Symbol where
   /-- The set of accepting states. -/
   accept : Set State
 
 namespace FinAcc
 
 /--
-A `DOCN.FinAcc` accepts a string if its
+A `DetOneCounterNet.FinAcc` accepts a string if its
 multistep transition function maps the configuration
 of the start state and a counter of 0 and the string
 to a valid configuration with an accepting state.
 -/
 @[simp, scoped grind =]
-instance : Acceptor (DOCN.FinAcc State Symbol) Symbol where
-  Accepts (a : DOCN.FinAcc State Symbol) (xs : List Symbol) :=
+instance : Acceptor (DetOneCounterNet.FinAcc State Symbol) Symbol where
+  Accepts (a : DetOneCounterNet.FinAcc State Symbol) (xs : List Symbol) :=
     let result := a.toNatFLTS.mtr (Option.some (a.start, 0)) xs
     match result with
     | none => False
@@ -214,7 +214,7 @@ instance : Acceptor (DOCN.FinAcc State Symbol) Symbol where
 
 @[scoped grind .]
 theorem accepts_valid
-    (docn : DOCN.FinAcc State Symbol) (w : List Symbol) (wacc : Acceptor.Accepts docn w)
+    (docn : DetOneCounterNet.FinAcc State Symbol) (w : List Symbol) (wacc : Acceptor.Accepts docn w)
     : (docn.toNatFLTS.mtr (some (docn.start, 0)) w).isSome := by
   simp only [Acceptor.Accepts] at wacc
   cases wrun : docn.toNatFLTS.mtr (some (docn.start, 0)) w with
@@ -222,6 +222,6 @@ theorem accepts_valid
   | some qc => trivial
 
 end FinAcc
-end DOCN
+end DetOneCounterNet
 
 end Cslib

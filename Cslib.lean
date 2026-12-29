@@ -26,10 +26,11 @@ public import Cslib.Computability.Automata.DA.Congr
 public import Cslib.Computability.Automata.DA.Prod
 public import Cslib.Computability.Automata.DA.RabinPair
 public import Cslib.Computability.Automata.DA.Reachable
-public import Cslib.Computability.Automata.DA.ToDOCN
 public import Cslib.Computability.Automata.DA.ToNA
 public import Cslib.Computability.Automata.DA.Transducer
-public import Cslib.Computability.Automata.DOCN.Basic
+public import Cslib.Computability.Automata.DetOneCounterNet.Basic
+public import Cslib.Computability.Automata.DetOneCounterNet.ExampleNonRegular
+public import Cslib.Computability.Automata.DetOneCounterNet.toDetOneCounterNet
 public import Cslib.Computability.Automata.EpsilonNA.Basic
 public import Cslib.Computability.Automata.EpsilonNA.OfRegularExpression
 public import Cslib.Computability.Automata.EpsilonNA.ThompsonConstruction
