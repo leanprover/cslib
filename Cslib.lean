@@ -30,7 +30,7 @@ public import Cslib.Computability.Automata.DA.ToNA
 public import Cslib.Computability.Automata.DA.Transducer
 public import Cslib.Computability.Automata.DetOneCounterNet.Basic
 public import Cslib.Computability.Automata.DetOneCounterNet.ExampleNonRegular
-public import Cslib.Computability.Automata.DetOneCounterNet.toDetOneCounterNet
+public import Cslib.Computability.Automata.DetOneCounterNet.OfDA
 public import Cslib.Computability.Automata.EpsilonNA.Basic
 public import Cslib.Computability.Automata.EpsilonNA.OfRegularExpression
 public import Cslib.Computability.Automata.EpsilonNA.ThompsonConstruction
