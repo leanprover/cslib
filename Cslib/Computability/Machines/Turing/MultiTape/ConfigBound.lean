@@ -8,6 +8,7 @@ module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Interval.Set.ProjIcc
 
 import Cslib.Computability.Machines.Turing.MultiTape.TapeLemmas
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -27,9 +28,9 @@ The results are layered, from the purely combinatorial to the machine-specific:
 
 * `MultiTapeTM.encard_fitsIn_le` is a counting statement about the type `Storage` alone and does
   not mention Turing machines: a memory whose non-blank cells and heads stay within per-tape
-  windows of total size `s` can hold at most `storageBound Symbol State k s` different values.
+  intervals of `s` cells in total can hold at most `storageBound Symbol State k s` different values.
 * `MultiTapeNTM.ComputationPath.storage_fitsIn` is the geometric input: the storage at the end of a
-  computation path stays within the windows given by the per-tape space of the path.
+  computation path stays within the cells its heads visited.
 * `MultiTapeTM.encard_storages_le` combines the two: a machine bounded by space `s` passes through
   at most `storageBound Symbol State k s` storages *during its whole run*, no matter how long it
   runs and how long its input is. This is the form needed for arguments below logarithmic space,
@@ -48,21 +49,17 @@ react to is its `Cfg.core`, the pair of the input head position and the `Storage
 position, in contrast, *is* read, so it cannot be dropped and has to be counted, which is where
 the factor `n + 2` comes from (the input head may move one step off the input in either direction).
 
-Starting from the all-blank tapes with every head at `0` and moving by at most one cell per step,
-a computation in which tape `i` has visited at most `sᵢ` cells keeps that tape's head position and
-every non-blank cell within the per-tape window `[-sᵢ, sᵢ]`.
+A computation starts from all-blank tapes, and a cell changes only under its head. So the head
+position and every non-blank cell of tape `i` stay within the interval of the `sᵢ` cells its head
+has visited (`MultiTapeNTM.RunPath.visitedByTapeHead`).
 
-Hence a storage is determined by finite data over these windows, and counting it gives the
-per-tape product `∏ᵢ (2 sᵢ + 1) · (|Symbol| + 1)^(2 sᵢ + 1)`. Since the tapes share the total space
-budget (`∑ᵢ sᵢ ≤ s`), this collapses to an expression with the *total* space (`2s + k`) as the
-alphabet exponent.
+Hence a storage is determined by finite data over these intervals, and counting it gives the
+per-tape product `∏ᵢ sᵢ · (|Symbol| + 1) ^ sᵢ`. Since the tapes share the total space budget
+(`∑ᵢ sᵢ ≤ s`), this is at most `s ^ k · (|Symbol| + 1) ^ s`, which `storageBound` rounds up.
 
-We lose a factor of `2 * k` by simplifying the windows to `[-sᵢ, sᵢ]` instead of the actually used
-area, but this is absorbed by the `O(s)` exponent in the final bound.
-
-The windows for a whole run are available because the computation paths of a deterministic
-machine are prefixes of one another, so the one visiting the most cells contains the windows of
-every other (`MultiTapeNTM.ComputationPath.spaceUsedByTape_le_of_space_le`).
+The intervals for a whole run are available because the computation paths of a deterministic
+machine are prefixes of one another, so the one visiting the most cells visits the cells of every
+other (`MultiTapeNTM.ComputationPath.visitedByTapeHead_le_of_space_le`).
 -/
 
 @[expose] public section
@@ -82,10 +79,10 @@ tapes of a multi-tape Turing machine, with the work tape cells indexed over all 
 thus equivalent to a projection of `Cfg`.
 
 Then `BoundedStorage` is introduced, which restricts the cells and the head position of each tape
-to a window `[-s, s]` (with a different `s` for each tape) and is therefore a finite type. It is
-proven that the restriction map is injective on those `Storage`s whose non-blank cells and head
-positions all lie inside the `[-s, s]` windows, so that counting `BoundedStorage` bounds the
-number of such `Storage`s.
+to an interval (a different one for each tape) and is therefore a finite type. It is proven that
+the restriction map is injective on those `Storage`s whose non-blank cells and head positions all
+lie inside these intervals, so that counting `BoundedStorage` bounds the number of such
+`Storage`s.
 -/
 
 /-- The state and work-tape data of a machine. -/
@@ -99,51 +96,49 @@ structure Storage (Symbol State : Type*) (k : ℕ) where
   workTapePos (i : Fin k) : ℤ
 
 /-- A bounded storage: the state and work-tape data of a machine, but with the cells and the head
-position of tape `i` restricted to the finite window `[-(w i), w i]`. -/
-abbrev BoundedStorage (Symbol State : Type*) {k : ℕ} (w : Fin k → ℕ) :=
-  Option State × ((i : Fin k) → window (w i) → Option Symbol) × ((i : Fin k) → window (w i))
+position of tape `i` restricted to the interval `cells i`. -/
+abbrev BoundedStorage (Symbol State : Type*) {k : ℕ} (cells : Fin k → NonemptyInterval ℤ) :=
+  Option State × ((i : Fin k) → cells i → Option Symbol) × ((i : Fin k) → cells i)
 
-/-- A storage fits in the per-tape windows `w`: on each tape `j`, the head position and every
-non-blank cell have absolute value `≤ w j`. -/
-structure Storage.FitsIn (x : Storage Symbol State k) (w : Fin k → ℕ) : Prop where
-  /-- the head position on every tape lies within its window -/
-  pos_le : ∀ j, (x.workTapePos j).natAbs ≤ w j
-  /-- every non-blank cell on every tape lies within its window -/
-  cell_le : ∀ j z, x.workTapes j z ≠ none → z.natAbs ≤ w j
+/-- A storage fits in the per-tape intervals `cells`: on each tape `j`, the head position and every
+non-blank cell lie in `cells j`. -/
+structure Storage.FitsIn (x : Storage Symbol State k) (cells : Fin k → NonemptyInterval ℤ) :
+    Prop where
+  /-- the head position on every tape lies within its interval -/
+  pos_mem : ∀ j, x.workTapePos j ∈ cells j
+  /-- every non-blank cell on every tape lies within its interval -/
+  cell_mem : ∀ j z, x.workTapes j z ≠ none → z ∈ cells j
 
-/-- If a `Storage` fits in a smaller window, it also fits in the larger window. -/
-lemma Storage.FitsIn_mono {x : Storage Symbol State k} : Monotone x.FitsIn := by
-  intro w₁ w₂ h_le h_fits
-  refine ⟨?_, ?_⟩
-  · intro j
-    exact (h_fits.pos_le j).trans (h_le j)
-  · intro j z h_ne
-    exact (h_fits.cell_le j z h_ne).trans (h_le j)
+/-- If a `Storage` fits in smaller intervals, it also fits in larger ones. -/
+lemma Storage.FitsIn_mono {x : Storage Symbol State k} : Monotone x.FitsIn := fun _ _ h hx =>
+  ⟨fun j => NonemptyInterval.coe_subset_coe.mpr (h j) (hx.pos_mem j),
+    fun j z hz => NonemptyInterval.coe_subset_coe.mpr (h j) (hx.cell_mem j z hz)⟩
 
-/-- Restriction of a storage to the finite windows `w` (with heads outside their window
-clamped to `0`). -/
-def Storage.toBounded (x : Storage Symbol State k) (w : Fin k → ℕ) :
-    BoundedStorage Symbol State w :=
+/-- Restriction of a storage to the intervals `cells` (with heads outside their interval clamped
+to it). -/
+def Storage.toBounded (x : Storage Symbol State k) (cells : Fin k → NonemptyInterval ℤ) :
+    BoundedStorage Symbol State cells :=
   (x.state, fun j z => x.workTapes j z.val,
-    fun j => if h : x.workTapePos j ∈ window (w j) then ⟨x.workTapePos j, h⟩
-      else ⟨0, mem_window.mpr (Nat.zero_le _)⟩)
+    fun j => Set.projIcc _ _ (cells j).fst_le_snd (x.workTapePos j))
 
-/-- The restriction is injective on storages that fit in the windows. -/
-lemma Storage.toBounded_injOn (w : Fin k → ℕ) :
-    Set.InjOn (Storage.toBounded (Symbol := Symbol) (State := State) · w) {x | x.FitsIn w} := by
-  rintro x ⟨_, _⟩ y ⟨_, _⟩ hxy
+/-- The restriction is injective on storages that fit in the intervals. -/
+lemma Storage.toBounded_injOn (cells : Fin k → NonemptyInterval ℤ) :
+    Set.InjOn (Storage.toBounded (Symbol := Symbol) (State := State) · cells)
+      {x | x.FitsIn cells} := by
+  rintro x (hx : x.FitsIn cells) y (hy : y.FitsIn cells) hxy
   simp only [Storage.toBounded, Prod.mk.injEq] at hxy
   obtain ⟨hstate, htapes, hpos⟩ := hxy
-  apply Storage.ext hstate (funext₂ fun j z => ?_) (funext fun j => ?_)
-  · by_cases hz : z ∈ window (w j)
+  refine Storage.ext hstate (funext₂ fun j z => ?_) (funext fun j => ?_)
+  · by_cases hz : z ∈ cells j
     · exact congrFun (congrFun htapes j) ⟨z, hz⟩
-    · grind
-  · grind [congrFun hpos j]
+    · rw [of_not_not (mt (hx.cell_mem j z) hz), of_not_not (mt (hy.cell_mem j z) hz)]
+  · simpa [Set.projIcc_of_mem _ (hx.pos_mem j), Set.projIcc_of_mem _ (hy.pos_mem j)] using
+      congrFun hpos j
 
 /-! ## Counting storages
 
 This section is purely combinatorial: it counts how many values a `Storage` restricted to given
-windows can take, without reference to a machine or a run.
+intervals can take, without reference to a machine or a run.
 -/
 
 /-- An upper bound on the number of storages a `k`-tape machine can be in while using
@@ -154,38 +149,36 @@ def storageBound (Symbol State : Type*) [Fintype Symbol] [Fintype State] (k s : 
   (Fintype.card State + 1) * ((2 * s + 1) ^ k * (Fintype.card Symbol + 1) ^ (2 * s + k))
 
 /-- The number of bounded storages is at most `storageBound`. Counting the tapes separately gives
-the per-tape product `∏ᵢ (2 wᵢ + 1) · (|Symbol| + 1) ^ (2 wᵢ + 1)`; each tape uses at most the
-total space `s`, and the tapes together use at most `s`, which collapses the alphabet exponent
-to `2s + k`. -/
+the per-tape product `∏ᵢ nᵢ · (|Symbol| + 1) ^ nᵢ` for intervals of `nᵢ` cells; each tape uses at
+most the total space `s`, and the tapes together use at most `s`. -/
 lemma card_boundedStorage_le [Fintype Symbol] [Fintype State]
-    {w : Fin k → ℕ} {s : ℕ} (hsum : ∑ i, w i ≤ s) :
-    Fintype.card (BoundedStorage Symbol State w) ≤ storageBound Symbol State k s := by
-  have hle : ∀ i, w i ≤ s := fun i =>
-    (Finset.single_le_sum (fun i _ => Nat.zero_le (w i)) (Finset.mem_univ i)).trans hsum
+    {cells : Fin k → NonemptyInterval ℤ} {s : ℕ} (hsum : ∑ i, numCells (cells i) ≤ s) :
+    Fintype.card (BoundedStorage Symbol State cells) ≤ storageBound Symbol State k s := by
+  have hle : ∀ i, numCells (cells i) ≤ s := fun i =>
+    (Finset.single_le_sum (fun i _ => Nat.zero_le _) (Finset.mem_univ i)).trans hsum
   simp only [BoundedStorage, storageBound, Fintype.card_prod, Fintype.card_option,
-    Fintype.card_pi, Finset.prod_const, Finset.card_univ, Fintype.card_coe, card_window]
-  rw [mul_comm (∏ i, (Fintype.card Symbol + 1) ^ (2 * w i + 1)), Finset.prod_pow_eq_pow_sum]
-  have hsc : ∑ i : Fin k, (2 * w i + 1) = 2 * (∑ i, w i) + k := by
-    simp [two_mul, Finset.sum_add_distrib]
+    Fintype.card_pi, Finset.prod_const, Finset.card_univ, card_cells]
+  rw [mul_comm (∏ i, (Fintype.card Symbol + 1) ^ numCells (cells i)),
+    Finset.prod_pow_eq_pow_sum]
   gcongr
-  · simpa using Finset.prod_le_pow_card Finset.univ (fun i => 2 * w i + 1) (2 * s + 1)
+  · simpa using Finset.prod_le_pow_card Finset.univ (fun i => numCells (cells i)) (2 * s + 1)
       fun i _ => by have := hle i; omega
   · omega
   · omega
 
 /-- The counting result at the heart of this file: a `Storage` whose non-blank cells and head
-positions stay within per-tape windows of total size at most `s` can take at most
+positions stay within per-tape intervals of at most `s` cells in total can take at most
 `storageBound Symbol State k s` different values. -/
 theorem encard_fitsIn_le [Fintype Symbol] [Fintype State]
-    {w : Fin k → ℕ} {s : ℕ} (hsum : ∑ i, w i ≤ s) :
-    {x : Storage Symbol State k | x.FitsIn w}.encard
+    {cells : Fin k → NonemptyInterval ℤ} {s : ℕ} (hsum : ∑ i, numCells (cells i) ≤ s) :
+    {x : Storage Symbol State k | x.FitsIn cells}.encard
       ≤ storageBound Symbol State k s := by
-  calc {x : Storage Symbol State k | x.FitsIn w}.encard
-      = ((Storage.toBounded · w) '' {x | x.FitsIn w}).encard :=
-        ((Storage.toBounded_injOn w).encard_image).symm
-    _ ≤ (Set.univ : Set (BoundedStorage Symbol State w)).encard :=
+  calc {x : Storage Symbol State k | x.FitsIn cells}.encard
+      = ((Storage.toBounded · cells) '' {x | x.FitsIn cells}).encard :=
+        ((Storage.toBounded_injOn cells).encard_image).symm
+    _ ≤ (Set.univ : Set (BoundedStorage Symbol State cells)).encard :=
         Set.encard_le_encard (Set.subset_univ _)
-    _ = Fintype.card (BoundedStorage Symbol State w) := by
+    _ = Fintype.card (BoundedStorage Symbol State cells) := by
         simp [Set.encard_univ, ENat.card_eq_coe_fintype_card]
     _ ≤ storageBound Symbol State k s := by
         exact_mod_cast card_boundedStorage_le hsum
@@ -254,19 +247,14 @@ reachable in bounded space.
 
 namespace MultiTapeNTM
 
-/-- The storage at the end of a computation path fits in the windows given by its per-tape space:
-the tapes start blank, with every head at `0`. -/
+/-- The storage at the end of a computation path fits in the cells its heads visited: the tapes
+start blank, and a cell changes only under its head. -/
 lemma ComputationPath.storage_fitsIn {ntm : MultiTapeNTM k Symbol State}
-    (p : ntm.ComputationPath input) : p.last.storage.FitsIn p.spaceUsedByTape := by
-  -- a visited cell and the starting cell `0` both lie in the interval of the head
-  have h (j : Fin k) {z : ℤ} (hz : z ∈ RunPath.visitedByTapeHead p.toRunPath j) :
-      z.natAbs ≤ p.spaceUsedByTape j := by
-    simpa [p.head_eq, Cfg.init, ComputationPath.spaceUsedByTape, RunPath.spaceUsedByTape] using
-      (natAbs_sub_lt_numCells hz
-        (RunPath.workTapePos_mem_visitedByTapeHead _ (RelSeries.head_mem _) j)).le
-  exact ⟨fun j => h j (RunPath.workTapePos_mem_visitedByTapeHead _ (RelSeries.last_mem _) j),
-    fun j z hz => h j (RunPath.mem_visitedByTapeHead_of_workTapes_ne _
-      (by simpa [p.head_eq, Cfg.init, Cfg.storage] using hz))⟩
+    (p : ntm.ComputationPath input) :
+    p.last.storage.FitsIn (RunPath.visitedByTapeHead p.toRunPath) :=
+  ⟨RunPath.workTapePos_mem_visitedByTapeHead _ (RelSeries.last_mem _),
+    fun _ _ hz => RunPath.mem_visitedByTapeHead_of_workTapes_ne _
+      (by simpa [p.head_eq, Cfg.init, Cfg.storage] using hz)⟩
 
 end MultiTapeNTM
 
@@ -279,11 +267,11 @@ theorem encard_storages_le [Fintype Symbol] [Fintype State] {s : ℕ}
     (hs : tm.RunsInSpace input s) :
     (Set.range fun p : tm.ComputationPath input => p.last.storage).encard
       ≤ storageBound Symbol State k s := by
-  -- every storage fits in the windows of a computation path visiting the most cells
+  -- every storage fits in the cells of a computation path visiting the most cells
   obtain ⟨p, hp⟩ := hs.exists_space_max
   refine le_trans (Set.encard_le_encard ?_) (encard_fitsIn_le (hs p))
   rintro _ ⟨q, rfl⟩
-  exact Storage.FitsIn_mono (q.spaceUsedByTape_le_of_space_le (hp q)) q.storage_fitsIn
+  exact Storage.FitsIn_mono (q.visitedByTapeHead_le_of_space_le (hp q)) q.storage_fitsIn
 
 /-- The number of configuration cores that a machine bounded by space `s` can reach is at most
 `(n + 2) * storageBound Symbol State k s`, where `n` is the length of the input. -/

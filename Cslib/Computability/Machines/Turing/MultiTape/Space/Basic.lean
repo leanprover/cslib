@@ -18,7 +18,10 @@ import Mathlib.Order.Lattice.Nat
 # Space usage of multi-tape Turing machines
 
 Defines the space used by a run path of a multi-tape Turing machine. Space usage counts the
-positions visited by each work-tape head along the path and sums over the tapes.
+positions visited by each work-tape head along the path and sums over the tapes. A head moves by at
+most one cell per step, so the cells it visits form an interval: `RunPath.visitedByTapeHead` is the
+interval from its leftmost to its rightmost position, a `NonemptyInterval ℤ`, and
+`RunPath.mem_visitedByTapeHead` shows that the head is on each of its cells at some point.
 
 `MultiTapeNTM.RunPath.space_map_le` bounds the space of a run path mapped by `RunPath.map` through
 the head positions of the original path.
@@ -50,18 +53,6 @@ which `DSPACE(1)` is exactly the class of regular languages.
 
 namespace Turing
 
-/-- The window `[-s, s]` of tape positions allotted to a tape that uses `s` cells. -/
-@[scoped grind =]
-def window (s : ℕ) : Finset ℤ := Finset.Icc (-(s : ℤ)) s
-
-@[scoped grind =]
-lemma mem_window {s : ℕ} {z : ℤ} : z ∈ window s ↔ z.natAbs ≤ s := by
-  grind
-
-@[simp]
-lemma card_window (s : ℕ) : (window s).card = 2 * s + 1 := by
-  grind [Int.card_Icc]
-
 /-- The interval `0` is the single cell `0`. -/
 @[simp]
 lemma _root_.NonemptyInterval.mem_zero {z : ℤ} : z ∈ (0 : NonemptyInterval ℤ) ↔ z = 0 :=
@@ -75,21 +66,24 @@ lemma numCells_mk (a b : ℤ) (h : (a, b).1 ≤ (a, b).2) :
     numCells ⟨(a, b), h⟩ = (b - a).toNat + 1 :=
   rfl
 
-@[simp]
-lemma numCells_pure (z : ℤ) : numCells (.pure z) = 1 := by
-  simp [numCells]
-
-@[gcongr]
-lemma numCells_mono {cells cells' : NonemptyInterval ℤ} (h : cells ≤ cells') :
-    numCells cells ≤ numCells cells' := by
-  have := NonemptyInterval.le_def.mp h
+/-- A strictly larger interval has more cells. -/
+lemma numCells_strictMono : StrictMono numCells := fun cells cells' h => by
+  have := cells.fst_le_snd
+  simp only [lt_iff_le_not_ge, NonemptyInterval.le_def] at h
   simp only [numCells, NonemptyInterval.length]
   lia
 
-/-- Two cells of an interval are closer to each other than its number of cells. -/
-lemma natAbs_sub_lt_numCells {cells : NonemptyInterval ℤ} {z z' : ℤ} (hz : z ∈ cells)
-    (hz' : z' ∈ cells) : (z - z').natAbs < numCells cells := by
-  rw [NonemptyInterval.mem_def] at hz hz'
+lemma numCells_mono {cells cells' : NonemptyInterval ℤ} (h : cells ≤ cells') :
+    numCells cells ≤ numCells cells' :=
+  numCells_strictMono.monotone h
+
+instance (cells : NonemptyInterval ℤ) : Fintype cells :=
+  inferInstanceAs (Fintype (Set.Icc cells.fst cells.snd))
+
+@[simp]
+lemma card_cells (cells : NonemptyInterval ℤ) : Fintype.card cells = numCells cells := by
+  have hle := cells.fst_le_snd
+  have h : (Fintype.card cells : ℤ) = _ := Int.card_fintype_Icc_of_le _ _ (by lia)
   simp only [numCells, NonemptyInterval.length]
   lia
 
@@ -119,12 +113,8 @@ lemma workTapePos_mem_visitedByTapeHead (p : ntm.RunPath input) {c : Cfg k Symbo
     (hc : c ∈ p) (i : Fin k) : c.workTapePos i ∈ p.visitedByTapeHead i :=
   p.visitedByTapeHead_le_iff.mp le_rfl c hc
 
-/-- The number of cells visited by the head of work tape `i` along a run path. -/
-def spaceUsedByTape (p : ntm.RunPath input) (i : Fin k) : ℕ :=
-  numCells (p.visitedByTapeHead i)
-
 /-- The number of work tape cells visited along a run path. -/
-def space (p : ntm.RunPath input) : ℕ := ∑ i, p.spaceUsedByTape i
+def space (p : ntm.RunPath input) : ℕ := ∑ i, numCells (p.visitedByTapeHead i)
 
 /-- Intervals containing every position of the heads along a path bound its space by their total
 number of cells. -/
@@ -185,10 +175,6 @@ lemma space_map_le (p : ntm.RunPath input) (f : (ntm.stepRel input).Hom (ntm'.st
   exact hwindow (p n) ⟨n, rfl⟩ l (by simpa using hl)
 
 end RunPath
-
-/-- The number of positions visited by the head of work tape `i` along a computation path. -/
-def ComputationPath.spaceUsedByTape (p : ntm.ComputationPath input) (i : Fin k) : ℕ :=
-  RunPath.spaceUsedByTape p.toRunPath i
 
 /-- The number of work tape cells visited along a computation path. -/
 def ComputationPath.space (p : ntm.ComputationPath input) : ℕ := RunPath.space p.toRunPath
