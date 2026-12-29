@@ -77,7 +77,7 @@ lemma numCells_mono {cells cells' : NonemptyInterval ℤ} (h : cells ≤ cells')
     numCells cells ≤ numCells cells' :=
   numCells_strictMono.monotone h
 
-instance (cells : NonemptyInterval ℤ) : Fintype cells :=
+instance _root_.NonemptyInterval.instFintypeCoe (cells : NonemptyInterval ℤ) : Fintype cells :=
   inferInstanceAs (Fintype (Set.Icc cells.fst cells.snd))
 
 @[simp]
