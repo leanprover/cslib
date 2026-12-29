@@ -262,7 +262,7 @@ lemma substTy_fresh (nmem : X ∉ t.fvTy) (δ : Ty Var) : t = t[X := δ] :=
 
 /-- Substitution of a locally closed type distributes with term opening to a type . -/
 lemma openRecTy_substTy (Y : ℕ) (t : Term Var) (σ : Ty Var) (lc : δ.LC) (X : Var) :
-    (t⟦Y ↝ σ⟧ᵗᵞ)[X := δ] = (t[X := δ])⟦Y ↝  σ[X := δ]⟧ᵗᵞ := by
+    (t⟦Y ↝ σ⟧ᵗᵞ)[X := δ] = (t[X := δ])⟦Y ↝ σ[X := δ]⟧ᵗᵞ := by
   induction t generalizing Y <;> grind [Ty.openRec_subst]
 
 /-- Specialize `Term.openRecTy_subst` to the first opening. -/
@@ -334,7 +334,7 @@ lemma substTm_fresh (nmem : x ∉ t.fvTm) (s : Term Var) : t = t[x := s] := by
 
 /-- Substitution of a locally closed term distributes with term opening to a term. -/
 lemma openRecTm_substTm (y : ℕ) (t₁ t₂ : Term Var) (lc : s.LC) (x : Var) :
-    (t₁⟦y ↝ t₂⟧ᵗᵗ)[x := s] = (t₁[x := s])⟦y ↝  t₂[x := s]⟧ᵗᵗ := by
+    (t₁⟦y ↝ t₂⟧ᵗᵗ)[x := s] = (t₁[x := s])⟦y ↝ t₂[x := s]⟧ᵗᵗ := by
   induction t₁ generalizing y <;> grind
 
 /-- Specialize `Term.openRecTm_substTm` to the first opening. -/
@@ -347,7 +347,7 @@ lemma openTm_substTm_var (t : Term Var) (neq : y ≠ x) (lc : s.LC) :
 
 /-- Substitution of a locally closed type distributes with term opening to a term. -/
 lemma openRecTm_substTy (y : ℕ) (t₁ t₂ : Term Var) (δ : Ty Var) (X : Var) :
-    (t₁⟦y ↝ t₂⟧ᵗᵗ)[X := δ] = (t₁[X := δ])⟦y ↝  t₂[X := δ]⟧ᵗᵗ := by
+    (t₁⟦y ↝ t₂⟧ᵗᵗ)[X := δ] = (t₁[X := δ])⟦y ↝ t₂[X := δ]⟧ᵗᵗ := by
   induction t₁ generalizing y <;> grind
 
 /-- Specialize `Term.openRecTm_substTy` to the first opening -/
@@ -386,7 +386,7 @@ variable [HasFresh Var]
 
 lemma substTy_lc (t_lc : t.LC) (δ_lc : δ.LC) (X : Var) : t[X := δ].LC := by
   induction t_lc
-  case' abs  => apply LC.abs (free_union Var)
+  case' abs => apply LC.abs (free_union Var)
   case' tabs => apply LC.tabs (free_union Var)
   case' let' => apply LC.let' (free_union Var)
   case' case => apply LC.case (free_union Var)
@@ -394,7 +394,7 @@ lemma substTy_lc (t_lc : t.LC) (δ_lc : δ.LC) (X : Var) : t[X := δ].LC := by
 
 lemma substTm_lc (t_lc : t.LC) (s_lc : s.LC) (x : Var) : t[x := s].LC := by
   induction t_lc
-  case' abs  => apply LC.abs (free_union Var)
+  case' abs => apply LC.abs (free_union Var)
   case' let' => apply LC.let' (free_union Var)
   case' case => apply LC.case (free_union Var)
   case' tabs => apply LC.tabs (free_union Var)
