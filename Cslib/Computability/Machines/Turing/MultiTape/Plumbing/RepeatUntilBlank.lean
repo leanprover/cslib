@@ -20,7 +20,7 @@ the word on tape `i` is empty. The body always runs at least once.
 
 * `Turing.MultiTapeTM.transformsTapes_repeatUntilBlank`: a loop invariant preserved by every round
   gives a specification of `repeatUntilBlank i tm`, with time bound `(rounds + 1) * (t + 1)` and
-  space bound `2 * k * s + k`.
+  the heads within the same cells as in every round.
 -/
 
 namespace Turing.MultiTapeTM
