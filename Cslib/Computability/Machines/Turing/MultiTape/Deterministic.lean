@@ -353,29 +353,24 @@ lemma runsInTime_of_halted {input : List Symbol} {t : ℕ}
   rw [computationPath_last_eq_runFrom p, runFrom_eq_of_halt _ _ hp h]
   exact h
 
-/-- In `t` steps the input head moves at most `t` positions to the right. -/
-lemma inputPos_runFrom_le (tm : MultiTapeTM k Symbol State)
-    (cfg : Cfg k Symbol State input) (t : ℕ) :
-    ((tm.runFrom cfg t).inputPos : ℕ) ≤ (cfg.inputPos : ℕ) + t := by
-  induction t with
-  | zero => simp [runFrom]
-  | succ t ih =>
-    rw [runFrom, Function.iterate_succ_apply', ← runFrom]
-    by_cases hq : (tm.runFrom cfg t).state = none
-    · rw [step_of_halt hq]
-      omega
-    · obtain ⟨q, hq⟩ := Option.ne_none_iff_exists'.mp hq
-      have h : ((tm.step (tm.runFrom cfg t)).inputPos : ℕ) ≤
-          ((tm.runFrom cfg t).inputPos : ℕ) + 1 := by
-        rw [step_inputPos_of_state hq]
-        exact val_moveInputPos_le _ _
-      omega
-
 /-- Along a run path the input head moves at most one position to the right per step. -/
 lemma inputPos_last_runPath_le (p : tm.RunPath input) :
     (p.last.inputPos : ℕ) ≤ (p.head.inputPos : ℕ) + p.length := by
-  rw [runPath_last_eq_runFrom]
-  exact inputPos_runFrom_le ..
+  have h : (tm.stepRel input).Reaches p.head p.last p.length := ⟨p, rfl, rfl, le_rfl⟩
+  apply h.apply_le_apply_add (fun c => c.inputPos.val)
+  intro c c' hc
+  rw [← mem_stepRel_iff.mp hc]
+  cases hq : c.state with
+  | none => simp [step_of_halt hq]
+  | some q =>
+    rw [step_inputPos_of_state hq]
+    exact val_moveInputPos_le _ _
+
+/-- In `t` steps the input head moves at most `t` positions to the right. -/
+lemma inputPos_runFrom_le (tm : MultiTapeTM k Symbol State)
+    (cfg : Cfg k Symbol State input) (t : ℕ) :
+    ((tm.runFrom cfg t).inputPos : ℕ) ≤ (cfg.inputPos : ℕ) + t :=
+  inputPos_last_runPath_le (MultiTapeNTM.RunPath.ofDeterministic tm cfg t)
 
 /-- The machine eventually halts on `input` with the given `output`. -/
 def Computes (tm : MultiTapeTM k Symbol State) (input output : List Symbol) : Prop :=

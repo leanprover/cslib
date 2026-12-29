@@ -9,12 +9,15 @@ module
 public import Cslib.Computability.Automata.NA.Basic
 public import Cslib.Computability.Automata.Transducers.Transducer
 public import Cslib.Computability.Machines.Turing.SingleTape.Defs
-public import Cslib.Foundations.Relation.RelatesInSteps
+public import Cslib.Foundations.Order.RelSeries
 
 /-! # Single-Tape Nondeterministic Turing Machines (NTMs)
 
 Nondeterministic Turing Machines (NTMs), defined as nondeterministic automata (`NA`) that act on a
 bidirectional tape (`BiTape`).
+
+A `SingleTapeNTM.RunPath` records a finite execution. Its length counts machine steps,
+including zero steps when the initial state already accepts.
 
 ## References
 
@@ -51,6 +54,13 @@ def Yields (m : SingleTapeNTM State Symbol)
 @[scoped grind =]
 theorem yields_tr {m : SingleTapeNTM State Symbol} :
     m.Yields c c' ↔ ∃ μ, m.Tr c.state μ c'.state ∧ μ.applyToTape c.tape = c'.tape := by rfl
+
+/-- The one-step relation on pairs of configurations. -/
+abbrev stepRel (m : SingleTapeNTM State Symbol) : SetRel (Cfg State Symbol) (Cfg State Symbol) :=
+  {(c, c') | m.Yields c c'}
+
+/-- A finite execution, with one transition for each step of the series. -/
+abbrev RunPath (m : SingleTapeNTM State Symbol) := RelSeries m.stepRel
 
 /-- Multistep execution of an NTM, defined as the reflexive and transitive closure of one-step
 execution.
@@ -97,13 +107,23 @@ instance : Acceptor (SingleTapeNTM State Symbol) Symbol where
     Accepts (m : SingleTapeNTM State Symbol) (xs : List Symbol) :=
   ∃ s ∈ m.start, ∃ c', c'.state ∈ m.accept ∧ m.MYields (Cfg.mk₁ s xs) c'
 
-/-- The NTM `m` accepts `xs` in `n` execution steps. -/
+/-- The NTM `m` accepts `xs` in exactly `n` execution steps. -/
 def AcceptsInSteps (m : SingleTapeNTM State Symbol) (xs : List Symbol) (n : ℕ) : Prop :=
-  ∃ s ∈ m.start, ∃ c', c'.state ∈ m.accept ∧ Relation.RelatesInSteps m.Yields (Cfg.mk₁ s xs) c' n
+  ∃ s ∈ m.start, ∃ p : m.RunPath, p.head = Cfg.mk₁ s xs ∧ p.last.state ∈ m.accept ∧ p.length = n
 
 /-- The NTM `m` accepts `xs` in at most `n` execution steps. -/
 def AcceptsInAtMostSteps (m : SingleTapeNTM State Symbol) (xs : List Symbol) (n : ℕ) : Prop :=
   ∃ k ≤ n, m.AcceptsInSteps xs k
+
+/-- Acceptance is witnessed by an accepting run of some finite length. -/
+theorem accepts_iff_exists_acceptsInSteps {m : SingleTapeNTM State Symbol} {xs : List Symbol} :
+    Acceptor.Accepts m xs ↔ ∃ n, m.AcceptsInSteps xs n := by
+  constructor
+  · rintro ⟨s, hs, c, hc, h⟩
+    obtain ⟨p, hh, hl⟩ := Relation.ReflTransGen.exists_relSeries h
+    exact ⟨p.length, s, hs, p, hh, hl.symm ▸ hc, rfl⟩
+  · rintro ⟨_, s, hs, p, hh, hc, _⟩
+    exact ⟨s, hs, p.last, hc, hh ▸ p.reflTransGen⟩
 
 /-- An NTM is a transducer of finite lists of symbols. -/
 instance : Transducer (SingleTapeNTM State Symbol) Symbol Symbol where

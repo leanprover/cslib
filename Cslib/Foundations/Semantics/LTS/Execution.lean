@@ -7,7 +7,8 @@ Authors: Fabrizio Montesi, Ching-Tsun Chou, Thomas Waring
 module
 
 public import Cslib.Foundations.Semantics.LTS.Basic
-public import Cslib.Foundations.Data.List.IsChainFromTo
+
+import Mathlib.Data.List.Chain
 
 /-!
 # Finite executions of LTS
@@ -183,18 +184,12 @@ theorem to_mTr (hex : lts.Execution s μs t ss) :
   | refl => exact .refl
   | stepL htr he ih => exact ih.stepL htr
 
-/-- The states visited by an execution form a chain from the initial to the final state
-in the underlying unlabelled relation. -/
-theorem isChainFromTo (hex : lts.Execution s μs t ss) :
-    ss.IsChainFromTo lts.UnlabelledTr s t := by
-  induction hex with
-  | refl => exact List.isChainFromTo_singleton
-  | stepL htr _ ih => exact ih.cons ⟨_, htr⟩
-
 /-- The states visited by an execution form a chain in the underlying unlabelled relation. -/
 theorem isChain (hex : lts.Execution s μs t ss) :
-    ss.IsChain lts.UnlabelledTr :=
-  (Execution.isChainFromTo hex).isChain
+    ss.IsChain lts.UnlabelledTr := by
+  induction hex with
+  | refl => exact .singleton _
+  | stepL htr he ih => exact ih.cons_of_ne_nil he.ss_ne_nil (he.head.symm ▸ ⟨_, htr⟩)
 
 /-- Correspondence of multistep transitions and executions. -/
 @[scoped grind =]
