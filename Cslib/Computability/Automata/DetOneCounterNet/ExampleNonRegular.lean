@@ -36,8 +36,7 @@ theorem anbm_not_regular : ¬anbmLang.IsRegular := by
   simp only at hij
   by_contra
   wlog h : i < j generalizing i j with H
-  · specialize @H j i
-    grind
+  · grind
   · let z := List.replicate j S.b
     let w1 := List.replicate i S.a
     let w2 := List.replicate j S.a
@@ -55,7 +54,6 @@ theorem anbm_not_regular : ¬anbmLang.IsRegular := by
       have hb := congrArg (List.count S.b) h
       grind
     have weq : ∀ z, w1 ++ z ∈ anbmLang ↔ w2 ++ z ∈ anbmLang := Quotient.exact hij
-    specialize weq z
     grind
 
 /-- Define states for the DetOneCounterNet -/
