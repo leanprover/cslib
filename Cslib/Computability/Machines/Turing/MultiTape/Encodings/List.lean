@@ -45,22 +45,22 @@ variable {α γ : Type*} {enc : α ↪ List Bool} {encIn : γ ↪ List Bool}
 /-! ### Constructors -/
 
 /-- Prepending a computable element to a computable list is computable in time `4 * t₁ + t₂ + 4`
-and space `3 * (s₁ + s₂)`: the machine for the element runs with its output delimited, the input
+and space `s₁ + s₂`: the machine for the element runs with its output delimited, the input
 is rewound, and the machine for the list appends its output. -/
 theorem ComputableInTimeAndSpace.list_cons {f₁ : γ → α} {f₂ : γ → List α} {t₁ t₂ s₁ s₂ : γ → ℕ}
     (h₁ : ComputableInTimeAndSpace f₁ encIn enc t₁ s₁)
     (h₂ : ComputableInTimeAndSpace f₂ encIn (encList enc) t₂ s₂) :
     ComputableInTimeAndSpace (fun x => f₁ x :: f₂ x) encIn (encList enc)
-      (fun x => 4 * t₁ x + t₂ x + 4) (fun x => 3 * (s₁ x + s₂ x)) :=
+      (fun x => 4 * t₁ x + t₂ x + 4) (fun x => s₁ x + s₂ x) :=
   (h₁.delimit.concatenate h₂ fun _ => rfl).mono (fun _ => by lia) fun _ => le_rfl
 
 /-- Concatenating two computable lists is computable in time `2 * t₁ + t₂ + 2` and space
-`3 * (s₁ + s₂)`: the codes of the lists are concatenated. -/
+`s₁ + s₂`: the codes of the lists are concatenated. -/
 theorem ComputableInTimeAndSpace.list_append {f₁ f₂ : γ → List α} {t₁ t₂ s₁ s₂ : γ → ℕ}
     (h₁ : ComputableInTimeAndSpace f₁ encIn (encList enc) t₁ s₁)
     (h₂ : ComputableInTimeAndSpace f₂ encIn (encList enc) t₂ s₂) :
     ComputableInTimeAndSpace (fun x => f₁ x ++ f₂ x) encIn (encList enc)
-      (fun x => 2 * t₁ x + t₂ x + 2) (fun x => 3 * (s₁ x + s₂ x)) :=
+      (fun x => 2 * t₁ x + t₂ x + 2) (fun x => s₁ x + s₂ x) :=
   h₁.concatenate h₂ fun _ => encList_append ..
 
 /-- The list with one computable element is computable in time `2 * t + 1` and space `s`: its
