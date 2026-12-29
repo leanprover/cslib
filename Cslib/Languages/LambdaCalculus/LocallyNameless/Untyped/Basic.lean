@@ -66,7 +66,7 @@ lemma openRec_abs : M.abs⟦i ↝ s⟧ = M⟦i + 1 ↝ s⟧.abs := by rfl
 
 /-- Variable opening of the closest binding. -/
 @[scoped grind =]
-def open' {X} (e u):= @Term.openRec X 0 u e
+def open' {X} (e u) := @Term.openRec X 0 u e
 
 @[inherit_doc]
 scoped infixr:80 " ^ " => Term.open'
@@ -86,7 +86,7 @@ variable {x : Var}
 
 /-- Variable closing of the closest binding. -/
 @[scoped grind =]
-def close {Var} [DecidableEq Var] (e u):= @Term.closeRec Var _ 0 u e
+def close {Var} [DecidableEq Var] (e u) := @Term.closeRec Var _ 0 u e
 
 @[inherit_doc]
 scoped infixr:80 " ^* " => Term.close

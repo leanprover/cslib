@@ -88,7 +88,7 @@ theorem lcAt_open_fvar_iff_lcAt (M : Term Var) (x : Var) : LcAt 0 (M ^ fvar x) =
 
 /-- Locally closed terms. -/
 inductive LC : Term Var → Prop
-| fvar (x : Var)  : LC (fvar x)
+| fvar (x : Var) : LC (fvar x)
 | abs (L : Finset Var) (e : Term Var) : (∀ x ∉ L, LC (e ^ fvar x)) → LC (abs e)
 | app {l r} : l.LC → r.LC → LC (app l r)
 
@@ -132,12 +132,12 @@ instance [HasFresh Var] (t : Term Var) : Decidable t.LC := by
   rw [← lcAt_iff_LC]
   infer_instance
 
-/- Opening for some term at i-th bound variable increments `LcAt` by one -/
+/-- Opening for some term at i-th bound variable increments `LcAt` by one -/
 lemma lcAt_openRec_lcAt (M N : Term Var) (i : ℕ) :
     LcAt i (M⟦i ↝ N⟧) → LcAt (i + 1) M := by
   induction M generalizing i <;> grind
 
-/- When `M ^ N` is locally closed, then `M.abs` is locally closed. This is proven by translating LC
+/-- When `M ^ N` is locally closed, then `M.abs` is locally closed. This is proven by translating LC
    to LcAt, applying lcAt_openRec_lcAt, then translating back to LC -/
 lemma open_abs_lc [HasFresh Var] {M N : Term Var} (hlc : LC (M ^ N)) : LC (M.abs) := by
   rw [← lcAt_iff_LC] at *
