@@ -304,8 +304,9 @@ lemma ComputationPath.visitedByTapeHead_le_of_space_le (p : tm.ComputationPath i
   rcases le_total p.time q.time with hpq | hqp
   · exact hmono hpq
   -- a longer `p` visiting a cell that `q` does not visit would use more space than `q`
-  exact fun i => of_not_not fun hi => (Finset.sum_lt_sum (fun j _ => numCells_mono (hmono hqp j))
-    ⟨i, Finset.mem_univ i, numCells_strictMono ((hmono hqp i).lt_of_not_ge hi)⟩).not_ge h
+  refine fun i => of_not_not fun hi => (Finset.sum_lt_sum
+    (fun j _ => NonemptyInterval.card_mono (hmono hqp j)) ⟨i, Finset.mem_univ i, ?_⟩).not_ge h
+  exact NonemptyInterval.card_strictMono ((hmono hqp i).lt_of_not_ge hi)
 
 end MultiTapeNTM
 

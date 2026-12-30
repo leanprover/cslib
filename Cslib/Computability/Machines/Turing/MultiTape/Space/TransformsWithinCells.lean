@@ -75,7 +75,7 @@ total number is at most the space bound. -/
 theorem computesInTimeAndSpace_iff_transformsWithinCells {output : List Symbol} {t s : ℕ} :
     tm.ComputesInTimeAndSpace input output t s ↔
       ∃ d' cells, tm.TransformsWithinCells (.init k input) d' t cells ∧ d'.output = output ∧
-        ∑ i, numCells (cells i) ≤ s := by
+        ∑ i, Fintype.card (cells i) ≤ s := by
   rw [computesInTimeAndSpace_iff_exists_runPath]
   constructor
   · rintro ⟨p, hh, hl, rfl, ht, hs⟩

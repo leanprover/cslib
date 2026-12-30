@@ -7,8 +7,8 @@ Authors: Christian Reitwiessner, Samuel Schlesinger, Aviv Bar Natan
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Nondeterministic
+public import Cslib.Foundations.Order.NonemptyInterval
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
-public import Mathlib.Algebra.Order.Interval.Basic
 public import Mathlib.Data.Int.Interval
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -51,44 +51,6 @@ which `DSPACE(1)` is exactly the class of regular languages.
 
 @[expose] public section
 
-namespace Turing
-
-/-- The interval `0` is the single cell `0`. -/
-@[simp]
-lemma _root_.NonemptyInterval.mem_zero {z : ℤ} : z ∈ (0 : NonemptyInterval ℤ) ↔ z = 0 :=
-  NonemptyInterval.mem_pure
-
-/-- The number of cells of an interval of tape positions. -/
-def numCells (cells : NonemptyInterval ℤ) : ℕ := cells.length.toNat + 1
-
-@[simp]
-lemma numCells_mk (a b : ℤ) (h : (a, b).1 ≤ (a, b).2) :
-    numCells ⟨(a, b), h⟩ = (b - a).toNat + 1 :=
-  rfl
-
-/-- A strictly larger interval has more cells. -/
-lemma numCells_strictMono : StrictMono numCells := fun cells cells' h => by
-  have := cells.fst_le_snd
-  simp only [lt_iff_le_not_ge, NonemptyInterval.le_def] at h
-  simp only [numCells, NonemptyInterval.length]
-  lia
-
-lemma numCells_mono {cells cells' : NonemptyInterval ℤ} (h : cells ≤ cells') :
-    numCells cells ≤ numCells cells' :=
-  numCells_strictMono.monotone h
-
-instance _root_.NonemptyInterval.instFintypeCoe (cells : NonemptyInterval ℤ) : Fintype cells :=
-  inferInstanceAs (Fintype (Set.Icc cells.fst cells.snd))
-
-@[simp]
-lemma card_cells (cells : NonemptyInterval ℤ) : Fintype.card cells = numCells cells := by
-  have hle := cells.fst_le_snd
-  have h : (Fintype.card cells : ℤ) = _ := Int.card_fintype_Icc_of_le _ _ (by lia)
-  simp only [numCells, NonemptyInterval.length]
-  lia
-
-end Turing
-
 namespace Turing.MultiTapeNTM
 
 variable {k k' : ℕ} {State State' Symbol : Type*} {input input' : List Symbol}
@@ -114,13 +76,14 @@ lemma workTapePos_mem_visitedByTapeHead (p : ntm.RunPath input) {c : Cfg k Symbo
   p.visitedByTapeHead_le_iff.mp le_rfl c hc
 
 /-- The number of work tape cells visited along a run path. -/
-def space (p : ntm.RunPath input) : ℕ := ∑ i, numCells (p.visitedByTapeHead i)
+def space (p : ntm.RunPath input) : ℕ := ∑ i, Fintype.card (p.visitedByTapeHead i)
 
 /-- Intervals containing every position of the heads along a path bound its space by their total
 number of cells. -/
 lemma space_le_sum (p : ntm.RunPath input) {cells : Fin k → NonemptyInterval ℤ}
-    (h : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ cells i) : p.space ≤ ∑ i, numCells (cells i) :=
-  Finset.sum_le_sum fun i _ ↦ numCells_mono (p.visitedByTapeHead_le_iff.mpr fun c hc ↦ h c hc i)
+    (h : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ cells i) : p.space ≤ ∑ i, Fintype.card (cells i) :=
+  Finset.sum_le_sum fun i _ ↦
+    NonemptyInterval.card_mono (p.visitedByTapeHead_le_iff.mpr fun c hc ↦ h c hc i)
 
 /-- A path whose configurations all lie on another path visits no more cells. -/
 lemma space_le_of_subset {p q : ntm.RunPath input} (h : ∀ c ∈ q, c ∈ p) : q.space ≤ p.space :=
@@ -158,11 +121,11 @@ lemma space_map_le (p : ntm.RunPath input) (f : (ntm.stepRel input).Hom (ntm'.st
     (e : Fin k ↪ Fin k') (window : Fin k' → NonemptyInterval ℤ)
     (hfollow : ∀ c ∈ p, ∀ j, (f c).workTapePos (e j) = c.workTapePos j)
     (hwindow : ∀ c ∈ p, ∀ l ∉ Set.range e, (f c).workTapePos l ∈ window l) :
-    (p.map f).space ≤ p.space + ∑ l ∈ (Finset.univ.map e)ᶜ, numCells (window l) := by
+    (p.map f).space ≤ p.space + ∑ l ∈ (Finset.univ.map e)ᶜ, Fintype.card (window l) := by
   rw [space, space, ← Finset.sum_add_sum_compl (Finset.univ.map e), Finset.sum_map]
-  refine add_le_add (Finset.sum_le_sum fun j _ ↦ (congrArg numCells
-    (p.visitedByTapeHead_map f fun c hc ↦ hfollow c hc j)).le) (Finset.sum_le_sum fun l hl ↦
-    numCells_mono ((visitedByTapeHead_le_iff _).mpr ?_))
+  refine add_le_add (Finset.sum_le_sum fun j _ ↦ NonemptyInterval.card_mono
+    (p.visitedByTapeHead_map f fun c hc ↦ hfollow c hc j).le) (Finset.sum_le_sum fun l hl ↦
+    NonemptyInterval.card_mono ((visitedByTapeHead_le_iff _).mpr ?_))
   rintro _ ⟨n, rfl⟩
   exact hwindow (p n) ⟨n, rfl⟩ l (by simpa using hl)
 

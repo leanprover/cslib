@@ -151,14 +151,14 @@ def storageBound (Symbol State : Type*) [Fintype Symbol] [Fintype State] (k s : 
 the per-tape product `∏ᵢ nᵢ · (|Symbol| + 1) ^ nᵢ` for intervals of `nᵢ` cells; each tape uses at
 most the total space `s`, and the tapes together use at most `s`. -/
 lemma card_boundedStorage_le [Fintype Symbol] [Fintype State]
-    {cells : Fin k → NonemptyInterval ℤ} {s : ℕ} (hsum : ∑ i, numCells (cells i) ≤ s) :
+    {cells : Fin k → NonemptyInterval ℤ} {s : ℕ} (hsum : ∑ i, Fintype.card (cells i) ≤ s) :
     Fintype.card (BoundedStorage Symbol State cells) ≤ storageBound Symbol State k s := by
   simp only [BoundedStorage, storageBound, Fintype.card_prod, Fintype.card_option,
-    Fintype.card_pi, Finset.prod_const, Finset.card_univ, card_cells]
-  rw [mul_comm (∏ i, (Fintype.card Symbol + 1) ^ numCells (cells i)),
+    Fintype.card_pi, Finset.prod_const, Finset.card_univ]
+  rw [mul_comm (∏ i, (Fintype.card Symbol + 1) ^ Fintype.card (cells i)),
     Finset.prod_pow_eq_pow_sum]
   gcongr
-  · simpa using Finset.prod_le_pow_card Finset.univ (fun i => numCells (cells i)) s fun i _ =>
+  · simpa using Finset.prod_le_pow_card Finset.univ (fun i => Fintype.card (cells i)) s fun i _ =>
       (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)).trans hsum
   · omega
 
@@ -166,7 +166,7 @@ lemma card_boundedStorage_le [Fintype Symbol] [Fintype State]
 positions stay within per-tape intervals of at most `s` cells in total can take at most
 `storageBound Symbol State k s` different values. -/
 theorem encard_fitsIn_le [Fintype Symbol] [Fintype State]
-    {cells : Fin k → NonemptyInterval ℤ} {s : ℕ} (hsum : ∑ i, numCells (cells i) ≤ s) :
+    {cells : Fin k → NonemptyInterval ℤ} {s : ℕ} (hsum : ∑ i, Fintype.card (cells i) ≤ s) :
     {x : Storage Symbol State k | x.FitsIn cells}.encard
       ≤ storageBound Symbol State k s := by
   calc {x : Storage Symbol State k | x.FitsIn cells}.encard
