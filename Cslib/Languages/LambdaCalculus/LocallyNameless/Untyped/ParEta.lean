@@ -6,9 +6,7 @@ Authors: Yijun Leng
 
 module
 
-public import Cslib.Foundations.Relation.Attr
 public import Cslib.Foundations.Relation.Confluence
-public import Cslib.Foundations.Relation.Defs
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.BetaNfLc
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBetaConfluence
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullEta
