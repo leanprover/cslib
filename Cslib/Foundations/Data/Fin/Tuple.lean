@@ -13,8 +13,9 @@ public import Mathlib.Data.Fin.Tuple.Basic
 # Appending tuples
 
 Lemmas about `Fin.append` not (yet) in Mathlib: the two parts of an appended tuple never overlap,
-`simp` evaluates the right part on `Fin (n + n)`, and appending commutes with post-composition and
-with updating an entry on either side.
+appending constant tuples with the same value gives a constant tuple, and appending commutes with
+post-composition and with updating an entry on either side. `Fin.append_addNat` is
+`Fin.append_right` in the form that `simp` gives to an index of `Fin (n + n)`.
 -/
 
 @[expose] public section
