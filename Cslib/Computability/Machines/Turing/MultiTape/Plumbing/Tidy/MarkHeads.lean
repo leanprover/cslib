@@ -19,11 +19,17 @@ a work tape, never moves a head and never outputs.
 With `s = some a` it marks: a blank helper cell gets the symbol `a`, and a cell that already holds
 a symbol keeps it. With `s = none` it erases the helper cell.
 
-## Main results
+## Main definitions
 
 * `Turing.MultiTapeTM.markCell`: what the machine writes on a helper tape.
 * `Turing.MultiTapeTM.markHeads`: the machine.
-* `Turing.MultiTapeTM.transformsWithinCells_markHeads`: its run, of one step.
+
+## Main results
+
+* `Turing.MultiTapeTM.transformsWithinCells_markHeads`: the run of `markHeads` from tapes with
+  helper tapes, of one step and with no head moving.
+* `Turing.MultiTapeTM.transformsWithinCells_markHeads_pair`: the same on one work tape with its
+  helper tape.
 -/
 
 @[expose] public section
@@ -32,8 +38,8 @@ namespace Turing.MultiTapeTM
 
 variable {k : ℕ} {Symbol State : Type*} {input : List Symbol}
 
-/-- The tape `helper` with cell `x` marked by `s`: with `s = some a` a blank cell gets `a` and any
-other cell keeps its symbol, and with `s = none` the cell is erased. -/
+/-- The tape `helper` with cell `x` marked by `s`: with `s = some a` the cell gets `a` if it is
+blank and keeps its symbol otherwise, and with `s = none` it is erased. -/
 def markCell (s : Option Symbol) (helper : ℤ → Option Symbol) (x : ℤ) : ℤ → Option Symbol :=
   Function.update helper x (s.map (helper x).getD)
 
@@ -44,7 +50,8 @@ def markHeads (k : ℕ) (s : Option Symbol) : MultiTapeTM (k + k) Symbol Unit :=
       some (s.map (work (Fin.natAdd k i)).getD)
 
 /-- **The run of `markHeads`.** Started on tapes with helper tapes, it halts after one step, having
-marked the helper cell under each head. -/
+marked the helper cell under each head. The heads do not move, so `cells` only has to contain their
+positions. -/
 theorem transformsWithinCells_markHeads (s : Option Symbol) (c : Cfg k Symbol State input)
     (helpers : Fin k → ℤ → Option Symbol) {cells : Fin k → Finset ℤ}
     (hcells : ∀ i, c.workTapePos i ∈ cells i) :

@@ -13,9 +13,10 @@ public import Mathlib.Data.Fin.Tuple.Basic
 # Appending tuples
 
 Lemmas about `Fin.append` not (yet) in Mathlib: the two parts of an appended tuple never overlap,
-appending constant tuples with the same value gives a constant tuple, and appending commutes with
-post-composition and with updating an entry on either side. `Fin.append_addNat` is
-`Fin.append_right` in the form that `simp` gives to an index of `Fin (n + n)`.
+appending constant tuples with the same value gives a constant tuple, appending preserves entrywise
+membership, and appending commutes with post-composition and with updating an entry on either side.
+`Fin.append_addNat` is `Fin.append_right` in the form that `simp` gives to an index of
+`Fin (n + n)`.
 -/
 
 @[expose] public section
@@ -40,8 +41,8 @@ theorem append_const (a : α) : append (fun _ : Fin m => a) (fun _ : Fin n => a)
 
 /-- Entrywise membership is preserved by `Fin.append`. -/
 theorem append_mem_append {α γ : Type*} [Membership α γ] {a : Fin m → α} {b : Fin n → α}
-    {S : Fin m → γ} {T : Fin n → γ} (ha : ∀ i, a i ∈ S i) (hb : ∀ i, b i ∈ T i) (j : Fin (m + n)) :
-    append a b j ∈ append S T j := by
+    {s : Fin m → γ} {t : Fin n → γ} (ha : ∀ i, a i ∈ s i) (hb : ∀ i, b i ∈ t i) (j : Fin (m + n)) :
+    append a b j ∈ append s t j := by
   cases j using addCases <;> simp [ha, hb]
 
 /-- Post-composition commutes with `Fin.append`. -/
