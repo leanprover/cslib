@@ -28,6 +28,9 @@ public import Cslib.Computability.Automata.DA.RabinPair
 public import Cslib.Computability.Automata.DA.Reachable
 public import Cslib.Computability.Automata.DA.ToNA
 public import Cslib.Computability.Automata.DA.Transducer
+public import Cslib.Computability.Automata.DetOneCounterNet.Basic
+public import Cslib.Computability.Automata.DetOneCounterNet.ExampleNonRegular
+public import Cslib.Computability.Automata.DetOneCounterNet.OfDA
 public import Cslib.Computability.Automata.EpsilonNA.Basic
 public import Cslib.Computability.Automata.EpsilonNA.OfRegularExpression
 public import Cslib.Computability.Automata.EpsilonNA.ThompsonConstruction
@@ -352,6 +355,7 @@ public import Cslib.Logics.Modal.Unimodal.Lean.SMul
 public import Cslib.Logics.Propositional.Defs
 public import Cslib.Logics.Propositional.NaturalDeduction.Basic
 public import Cslib.Logics.Propositional.NaturalDeduction.Lemmas
+public import Cslib.Logics.Propositional.NaturalDeduction.Semantics
 public import Cslib.MachineLearning.PACLearning.Defs
 public import Cslib.MachineLearning.PACLearning.VCDimension
 public import Cslib.MachineLearning.PACLearning.VersionSpace
