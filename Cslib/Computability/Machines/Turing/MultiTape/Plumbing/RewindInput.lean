@@ -34,8 +34,8 @@ From position `p` the run halts after `p + 1` steps, or after `2` steps if `p = 
 
 ## Main results
 
-* `Turing.MultiTapeTM.transformsWithinCells_rewindInput`: its run inside a machine with `k` work
-  tapes, started on any tapes.
+* `Turing.MultiTapeTM.transformsWithinCells_rewindInput`: the run of `rewindInput` inside a machine
+  with `k` work tapes, started on any tapes.
 -/
 
 namespace Turing.MultiTapeTM

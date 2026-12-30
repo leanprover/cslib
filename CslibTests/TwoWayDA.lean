@@ -5,6 +5,7 @@ Authors: Ehab Saade, Mohamd Assi
 -/
 
 import Cslib.Computability.Automata.TwoWayDA.OfDA
+import Cslib.Computability.Automata.TwoWayDA.ToDA
 import Cslib.Computability.Automata.TwoWayDA.ToTwoWayNA
 
 namespace CslibTests.TwoWayDA
@@ -125,5 +126,24 @@ example : Accepts oddTrues.toTwoWayDA [true, false] := by
 example : ¬ Accepts oddTrues.toTwoWayDA [true, true] := by
   rw [TwoWayDA.accepts_toTwoWayDA_iff]
   exact Bool.false_ne_true
+
+/-! Shepherdson's 2DFA → DFA construction (`TwoWayDA.toDAFinAcc`) and state bound. -/
+
+example : Accepts lastTrue.toDAFinAcc [false, true] := by
+  rw [← Acceptor.mem_language, lastTrue.language_toDAFinAcc, Acceptor.mem_language]
+  refine ⟨6, ?_⟩
+  rw [TwoWayDACfg.IsAccepting, TwoWayDACfg.IsHalted, lastTrue_run_false_true]
+  exact ⟨rfl, rfl⟩
+
+example : ¬ Accepts lastTrue.toDAFinAcc [true, false] := by
+  rw [← Acceptor.mem_language, lastTrue.language_toDAFinAcc, Acceptor.mem_language]
+  have hh : (lastTrue.run [true, false] 6).IsHalted := by
+    rw [TwoWayDACfg.IsHalted, lastTrue_run_true_false]
+  rw [lastTrue.accepts_iff_of_isHalted hh, lastTrue_run_true_false]
+  simp [lastTrue]
+
+example : Nat.card (TwoWayDA.ResponseTable Bool) = 27 := by
+  rw [TwoWayDA.card_toDAFinAcc_state]
+  simp
 
 end CslibTests.TwoWayDA
