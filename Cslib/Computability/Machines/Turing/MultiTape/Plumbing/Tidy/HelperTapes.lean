@@ -30,6 +30,8 @@ Work tape `i` is tape `Fin.castAdd k i` and its helper tape is tape `Fin.natAdd 
 
 * `Turing.Action.apply_withHelpers`: such an action acts on such a configuration as the action acts
   on the configuration, and it writes on the helper cells under the heads.
+* `Turing.Cfg.init_withHelpers`: with blank helper tapes, the initial configuration is the initial
+  configuration on `k + k` work tapes.
 * `Turing.pairAction_apply` and `Turing.MultiTapeTM.step_pair`: the effect of a pair action, and
   the step of a machine on one work tape with its helper tape.
 -/
@@ -92,8 +94,8 @@ section Pair
 variable {q q' : Option State} {ip : Fin (input.length + 2)} {tape helper : ℤ → Option Symbol}
   {x : ℤ} {out : List Symbol}
 
-/-- The tapes of one work tape with its helper tape: they hold `tape` and `helper` and both heads
-are on cell `x`. -/
+/-- The tapes of one work tape with its helper tape: they hold `tape` and `helper`, both heads are
+on cell `x`, the input head is at `ip` and the output is `out`. -/
 def Tapes.pair (ip : Fin (input.length + 2)) (tape helper : ℤ → Option Symbol) (x : ℤ)
     (out : List Symbol) : Tapes (1 + 1) Symbol input :=
   ⟨ip, Fin.append (fun _ => tape) fun _ => helper, Fin.append (fun _ => x) fun _ => x, out⟩
@@ -105,7 +107,7 @@ def pairAction (w h : Option (Option Symbol)) (d : SignType) (q : Option State) 
     Action (1 + 1) Symbol State :=
   Action.withHelpers ⟨0, fun _ => (w, d), none, q⟩ fun _ => h
 
-/-- The heads read the two cells on cell `x`. -/
+/-- The heads of a pair read cell `x` of the work tape and of the helper tape. -/
 @[simp]
 lemma workTapeSymbols_pair : ((Tapes.pair ip tape helper x out).cfg q).workTapeSymbols =
     Fin.append (fun _ => tape x) fun _ => helper x :=
@@ -128,8 +130,8 @@ lemma pairAction_apply {w h : Option (Option Symbol)} {d : SignType} :
     fun _ => helper).trans ?_
   refine Cfg.ext rfl ?_ ?_ ?_ ?_ <;> cases w <;> simp [Action.apply, Tapes.pair]
 
-/-- The step of a machine on one work tape with its helper tape: the action that its transition
-function gives for the two cells under the heads. -/
+/-- On one work tape with its helper tape, a machine steps by applying the action that its
+transition function gives for the symbols on cell `x` of the two tapes. -/
 @[simp]
 theorem MultiTapeTM.step_pair (tm : MultiTapeTM (1 + 1) Symbol State) (q : State) :
     tm.step ((Tapes.pair ip tape helper x out).cfg (some q)) =
