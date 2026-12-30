@@ -20,7 +20,8 @@ Work tape `i` is tape `Fin.castAdd k i` and its helper tape is tape `Fin.natAdd 
 
 ## Main definitions
 
-* `Turing.Cfg.withHelpers`: a configuration with a helper tape for each work tape.
+* `Turing.Tapes.withHelpers` and `Turing.Cfg.withHelpers`: tapes, and a configuration, with a
+  helper tape for each work tape.
 * `Turing.Action.withHelpers`: an action that also writes on the helper tapes and moves their heads
   with the heads of the work tapes.
 * `Turing.Tapes.pair` and `Turing.pairAction`: the tapes of one work tape with its helper tape, and
@@ -30,8 +31,8 @@ Work tape `i` is tape `Fin.castAdd k i` and its helper tape is tape `Fin.natAdd 
 
 * `Turing.Action.apply_withHelpers`: such an action acts on such a configuration as the action acts
   on the configuration, and it writes on the helper cells under the heads.
-* `Turing.Cfg.init_withHelpers`: with blank helper tapes, the initial configuration is the initial
-  configuration on `k + k` work tapes.
+* `Turing.Tapes.init_withHelpers`: the initial tapes with blank helper tapes are the initial tapes
+  on `k + k` work tapes.
 * `Turing.pairAction_apply` and `Turing.MultiTapeTM.step_pair`: the effect of a pair action, and
   the step of a machine on one work tape with its helper tape.
 -/
@@ -42,13 +43,18 @@ namespace Turing
 
 variable {k : ℕ} {Symbol State : Type*} {input : List Symbol}
 
-/-- The configuration `c` with a helper tape for each work tape: helper tape `i` holds `helpers i`
-and its head is where the head of work tape `i` is. -/
+/-- The tapes `d` with a helper tape for each work tape: helper tape `i` holds `helpers i` and its
+head is where the head of work tape `i` is. -/
 @[simps -fullyApplied]
+def Tapes.withHelpers (d : Tapes k Symbol input) (helpers : Fin k → ℤ → Option Symbol) :
+    Tapes (k + k) Symbol input :=
+  ⟨d.inputPos, Fin.append d.workTapes helpers, Fin.append d.workTapePos d.workTapePos, d.output⟩
+
+/-- The configuration `c` with a helper tape for each work tape. -/
+@[simps! -fullyApplied]
 def Cfg.withHelpers (c : Cfg k Symbol State input) (helpers : Fin k → ℤ → Option Symbol) :
     Cfg (k + k) Symbol State input :=
-  ⟨c.state, c.inputPos, Fin.append c.workTapes helpers, Fin.append c.workTapePos c.workTapePos,
-    c.output⟩
+  (c.tapes.withHelpers helpers).cfg c.state
 
 /-- The action `a` with helper tapes: it also performs `write i` on helper tape `i` and moves its
 head as `a` moves the head of work tape `i`. -/
@@ -71,11 +77,10 @@ lemma Cfg.workTapeSymbols_withHelpers : (c.withHelpers helpers).workTapeSymbols 
   funext l
   cases l using Fin.addCases <;> simp [Cfg.workTapeSymbols]
 
-/-- The initial configuration with blank helper tapes is the initial configuration on `k + k` work
-tapes. -/
-lemma Cfg.init_withHelpers (q₀ : State) (input : List Symbol) :
-    (Cfg.init (k := k) q₀ input).withHelpers (fun _ _ => none) = Cfg.init q₀ input := by
-  refine Cfg.ext rfl rfl ?_ ?_ rfl <;> funext l <;> cases l using Fin.addCases <;> simp
+/-- The initial tapes with blank helper tapes are the initial tapes on `k + k` work tapes. -/
+lemma Tapes.init_withHelpers (k : ℕ) (input : List Symbol) :
+    (Tapes.init k input).withHelpers (fun _ _ => none) = Tapes.init (k + k) input := by
+  refine Tapes.ext rfl ?_ ?_ rfl <;> funext l <;> cases l using Fin.addCases <;> simp
 
 /-- An action with helper tapes acts on a configuration with helper tapes as the action acts on the
 configuration, and it writes on the helper cells under the heads. -/
@@ -98,7 +103,7 @@ variable {q q' : Option State} {ip : Fin (input.length + 2)} {tape helper : ℤ 
 on cell `x`, the input head is at `ip` and the output is `out`. -/
 def Tapes.pair (ip : Fin (input.length + 2)) (tape helper : ℤ → Option Symbol) (x : ℤ)
     (out : List Symbol) : Tapes (1 + 1) Symbol input :=
-  ⟨ip, Fin.append (fun _ => tape) fun _ => helper, Fin.append (fun _ => x) fun _ => x, out⟩
+  Tapes.withHelpers ⟨ip, fun _ => tape, fun _ => x, out⟩ fun _ => helper
 
 /-- The action on one work tape with its helper tape that writes `w` and `h` on the two cells under
 the heads, moves both heads by `d` and goes to state `q`. It leaves the input head and the output
