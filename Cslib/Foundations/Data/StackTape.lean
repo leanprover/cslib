@@ -30,9 +30,9 @@ more straightforward.
 Future design work might explore this alternative representation and compare its
 advantages and disadvantages.
 
-## TODO
+## Notation
 
-- Make a `::`-like notation.
+The scoped notation `x ::ₜ xs` denotes `StackTape.cons x xs`, mirroring `::` on lists.
 
 -/
 
@@ -82,6 +82,8 @@ def cons (x : Option Symbol) (xs : StackTape Symbol) : StackTape Symbol :=
   | none, ⟨[], _⟩ => ⟨[], by grind⟩
   | none, ⟨hd :: tl, hl⟩ => ⟨none :: hd :: tl, by grind⟩
   | some a, ⟨l, hl⟩ => ⟨some a :: l, by grind⟩
+
+@[inherit_doc] scoped infixr:67 " ::ₜ " => cons
 
 @[simp, scoped grind =]
 lemma cons_none_nil_toList : (cons none (nil : StackTape Symbol)).toList = [] := by
