@@ -155,7 +155,6 @@ private def testHom {input : List Bool} :
       refine Cfg.ext ?_ rfl rfl rfl rfl
       exact congrArg (testState branch _) (matchPrefix_append enc out _).symm
 
-@[simps! apply]
 private def branchHom (b : ι) {input : List Bool} :
     ((branch b).stepRel input).Hom ((dispatch enc test branch).stepRel input) :=
   have hf : (dispatch enc test branch).Follows (branch b) (State.running b)
@@ -171,9 +170,11 @@ private theorem transforms_dispatch {input : List Bool} {b : ι} {d d' : Tapes k
     (hbranch : (branch b).TransformsWithinCells { d with output := [] } d' t₂ cells) :
     (dispatch enc test branch).TransformsWithinCells (.init k input) d' (t₁ + t₂) cells := by
   refine (htest.mapRefl (testHom enc test branch) (fun _ hc => hc)).trans ?_
-  simpa [testHom, testCfg, testState, hout, decode_matchPrefix, Tapes.cfg, Cfg.mapState] using
-    hbranch.map (branchHom enc test branch b)
-      (u := {c | ∀ i, c.workTapePos i ∈ cells i}) (fun _ hc => hc)
+  change (dispatch enc test branch).RunsWithinCells
+    (Tapes.cfg { d with output := [] } (testState branch none (matchPrefix enc d.output)))
+    (d'.cfg none) t₂ cells
+  rw [hout, testState, decode_matchPrefix]
+  exact hbranch.map (branchHom enc test branch b) fun _ hc => hc
 
 end Dispatch
 
