@@ -13,8 +13,8 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.Tidy.Helper
 # A machine that marks the helper cells under the heads
 
 `markHeads k s` is a one-step machine on work tapes with helper tapes (see
-`Turing.Tapes.withHelpers`). It writes on the helper cell under each head and halts. It never changes
-a work tape, never moves a head and never outputs.
+`Turing.Tapes.withHelpers`). It writes on the helper cell under each head and halts. It never
+changes a work tape, never moves a head and never outputs.
 
 With `s = some a` it marks: a blank helper cell gets the symbol `a`, and a cell that already holds
 a symbol keeps it. With `s = none` it erases the helper cell.
