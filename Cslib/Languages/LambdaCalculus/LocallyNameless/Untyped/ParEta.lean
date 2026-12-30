@@ -7,6 +7,7 @@ Authors: Yijun Leng
 module
 
 public import Cslib.Foundations.Relation.Attr
+public import Cslib.Foundations.Relation.Confluence
 public import Cslib.Foundations.Relation.Defs
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.BetaNfLc
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBetaConfluence
@@ -175,8 +176,13 @@ theorem etaExp_lc (hM : LC M) (k : ℕ) : LC (etaExp^[k] M) := by
   induction k with
   | zero => exact hM
   | succ k ih =>
-      rw [add_comm, Function.iterate_add]
-      exact LC.abs ∅ _ (by grind)
+      rw [add_comm, Function.iterate_add, Function.iterate_one, Function.comp_apply, etaExp]
+      exact LC.abs ∅ _ fun x hx =>
+        LC.app
+          (by
+            rw [open_lc 0 (fvar x) (etaExp^[k] M) ih]
+            exact ih)
+          (LC.fvar x)
 
 theorem etaExp_fullEtaStar (hM : LC M) (k : ℕ) : (etaExp^[k] M) ↠ηᶠ M := by
   induction k with
@@ -202,9 +208,13 @@ theorem parallel_etaExp_abs_app (h : ∀ x ∉ xs, (M ^ fvar x) ⭢ₚ (M' ^ fva
   induction j generalizing M M' N N' xs with
   | zero => exact Parallel.beta xs h step
   | succ j ih =>
-    have hCabs : M.abs.LC := LC.abs xs _ (by grind)
-    rw [add_comm, Function.iterate_add]
-    exact .beta xs (fun x hx => by grind [ih h (.fvar x), etaExp_lc hCabs j]) step
+    have hCabs : M.abs.LC := LC.abs xs _ fun x hx => para_lc_l (h x hx)
+    rw [add_comm, Function.iterate_add, Function.iterate_one, Function.comp_apply, etaExp]
+    exact .beta xs (fun x hx => by
+      unfold open' openRec
+      simp only [openRec]
+      rw [open_lc 0 (fvar x) (etaExp^[j] M.abs) (etaExp_lc hCabs j)]
+      exact by grind [ih h (.fvar x)]) step
 
 
 variable [DecidableEq Var]
@@ -218,7 +228,14 @@ theorem etaExp_betaStar_congr (h : M ↠βᶠ M') (k : ℕ) : (etaExp^[k] M) ↠
     | succ k ih =>
       rw [add_comm, Function.iterate_add]
       exact FullBeta.redex_abs_cong ∅
-                (fun _ _ => FullBeta.redex_app_l_cong (by grind [etaExp_lc hM.1 k]) (.fvar _))
+                (fun x _ =>
+                  by
+                    rw [Function.iterate_zero_apply]
+                    unfold open' openRec
+                    rw [Function.iterate_zero_apply]
+                    rw [open_lc 0 (fvar x) (etaExp^[k] M) (etaExp_lc hM.1 k),
+                        open_lc 0 (fvar x) (etaExp^[k] M') (etaExp_lc hM.2 k)]
+                    exact FullBeta.redex_app_l_cong ih (LC.fvar x))
 
 theorem etaExp_abs_collapse (hm : M.abs.LC) (k : ℕ) : (etaExp^[k] M.abs) ↠βᶠ M.abs := by
   have h_beta : FullBeta (M.abs.app (bvar 0)).abs M.abs := by
@@ -231,7 +248,13 @@ theorem etaExp_abs_collapse (hm : M.abs.LC) (k : ℕ) : (etaExp^[k] M.abs) ↠β
     rw [add_comm, Function.iterate_add]
     exact .tail
       (FullBeta.redex_abs_cong ∅
-        (fun x _ => .trans (.trans (by grind) (FullBeta.redex_app_l_cong ih (.fvar x))) (by grind)))
+        (fun x _ =>
+          by
+            rw [Function.iterate_zero_apply]
+            unfold open' openRec
+            rw [open_lc 0 (fvar x) (etaExp^[k] M.abs) (etaExp_lc hm k),
+                open_lc 0 (fvar x) M.abs hm]
+            exact FullBeta.redex_app_l_cong ih (LC.fvar x)))
       h_beta
 
 theorem etaExp_NormalNotAbs_normalForm (hne : BetaNfLcNotAbs M) (k : ℕ) :
@@ -244,20 +267,24 @@ theorem etaExp_NormalNotAbs_normalForm (hne : BetaNfLcNotAbs M) (k : ℕ) :
     | zero => exact ⟨ReflTransGen.refl, Normal.etaExp_one hne⟩
     | succ n h =>
       refine ⟨?_, by grind⟩
-      have heq : (n + 1).succ = 1 + (n + 1) := by omega
-      rw [heq, Function.iterate_add]
       apply FullBeta.redex_abs_cong ∅ fun x hx => ?_
       apply BetaNfLcNotAbs.lc at hne
       unfold open' openRec
-      rw [open_lc _ _ M hne, open_lc _ _ _ (etaExp_lc hne _)]
-      apply etaExp_app_collapse hne (by grind)
+      rw [open_lc _ _ M hne,
+          open_lc _ _ (etaExp^[n + 1] M) (etaExp_lc hne (n + 1))]
+      apply etaExp_app_collapse hne (LC.fvar x) (n + 1)
 
 theorem parBeta_etaExp_congr (h : M ⭢ₚ M') (k : ℕ) : (etaExp^[k] M) ⭢ₚ (etaExp^[k] M') := by
   induction k with
   | zero => exact h
   | succ k ih =>
-      rw [add_comm, Function.iterate_add]
-      exact Parallel.abs ∅ (by grind)
+      rw [add_comm, Function.iterate_add, Function.iterate_one, Function.comp_apply, etaExp]
+      exact Parallel.abs ∅ fun x hx => by
+        unfold open' openRec
+        simp only [openRec]
+        rw [open_lc 0 (fvar x) (etaExp^[k] M) (etaExp_lc (para_lc_l h) k),
+            open_lc 0 (fvar x) (etaExp^[k] M') (etaExp_lc (para_lc_r h) k)]
+        exact Parallel.app ih (Parallel.fvar x)
 
 theorem core_par (hm : BetaNfLc M) : ∀ L, ParEta L M →
     (∃ N, L ↠βᶠ N ∧ BetaNfLc N) ∧
