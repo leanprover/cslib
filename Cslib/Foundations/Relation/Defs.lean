@@ -7,10 +7,13 @@ Authors: Fabrizio Montesi, Thomas Waring, Chris Henson
 module
 
 public import Cslib.Init
-public import Mathlib.Data.Set.CoeSort
-public import Mathlib.Logic.Relation
+public import Mathlib.Tactic.Linter.Style
 
 /-! # Relations: Definitions
+
+Additional properties and constructions relating to unbundled relations, extending
+`Mathlib.Logic.Relation`. Many of these definitions have more general equivalents for relation
+algebras --- see `Cslib.Foundations.RelationAlgebra.SpecialElements`.
 
 ## References
 

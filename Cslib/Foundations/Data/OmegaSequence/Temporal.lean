@@ -6,8 +6,10 @@ Authors: Ching-Tsun Chou
 
 module
 
-public import Cslib.Foundations.Data.OmegaSequence.Init
-public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Cslib.Foundations.Data.OmegaSequence.Init -- shake: keep
+public import Mathlib.Order.Filter.AtTopBot.Defs
+
+import Mathlib.Order.Filter.AtTopBot.Basic
 
 /-!
 # Temporal reasoning over infinite sequences.

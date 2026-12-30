@@ -6,16 +6,24 @@ Authors: Ching-Tsun Chou
 
 module
 
-public import Cslib.Computability.Automata.DA.Buchi
-public import Cslib.Computability.Automata.NA.BuchiEquiv
-public import Cslib.Computability.Automata.NA.BuchiInter
-public import Cslib.Computability.Automata.NA.Concat
-public import Cslib.Computability.Automata.NA.Loop
-public import Cslib.Computability.Automata.NA.Sum
-public import Cslib.Computability.Languages.Congruences.BuchiCongruence
-public import Cslib.Computability.Languages.ExampleEventuallyZero
-public import Mathlib.SetTheory.Cardinal.NatCard
-public import Mathlib.Logic.Equiv.Fin.Basic
+public import Cslib.Computability.Automata.DA.Basic
+public import Cslib.Computability.Automata.NA.Basic
+public import Cslib.Foundations.Data.Set.Saturation
+public import Mathlib.Computability.DFA
+
+import Cslib.Computability.Automata.DA.Buchi
+import Cslib.Computability.Automata.DA.RabinPair
+import Cslib.Computability.Automata.DA.ToNA
+import Cslib.Computability.Automata.NA.Reindex
+import Cslib.Computability.Automata.NA.BuchiInter
+import Cslib.Computability.Automata.NA.Concat
+import Cslib.Computability.Automata.NA.Loop
+import Cslib.Computability.Automata.NA.Sum
+import Cslib.Computability.Languages.Congruences.BuchiCongruence
+import Cslib.Computability.Languages.ExampleEventuallyZero
+import Cslib.Computability.Languages.RegularLanguage
+import Mathlib.Basic.Finite.Sum
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # ω-Regular languages
@@ -256,6 +264,14 @@ theorem IsRegular.compl {Symbol : Type} [Inhabited Symbol] {p : ωLanguage Symbo
   apply IsRegular.fin_cover_saturates_compl h_sat h_cov
   have := Language.IsRegular.congr_fin_index (c := na.BuchiCongruence)
   grind [buchiFamily, IsRegular.hmul, IsRegular.omegaPow]
+
+/-- The ω-language accepted by a finite-state deterministic Rabin automaton is ω-regular. -/
+theorem IsRegular.of_da_rabin {State : Type} [Finite State] (da : DA.Rabin State Symbol) :
+    (language da).IsRegular := by
+  rw [DA.Rabin.rabin_language_eq_iSup_rabinPair]
+  refine IsRegular.iSup fun pr _ => ?_
+  rw [← DA.RabinPair.toBuchiNA_language_eq]
+  exact ⟨State × Bool, inferInstance, _, rfl⟩
 
 /-- McNaughton's Theorem. -/
 proof_wanted IsRegular.iff_da_muller {p : ωLanguage Symbol} :

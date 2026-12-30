@@ -6,9 +6,7 @@ Authors: Eric Wieser
 module
 
 public import Cslib.Init
-
-public import Batteries.Control.AlternativeMonad
-public import Std.Do.WP.Monad
+public import Std.Do
 
 /-!
 # (unbundled) morphisms of monads

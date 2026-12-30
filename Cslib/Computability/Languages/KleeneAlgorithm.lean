@@ -7,9 +7,12 @@ Authors: Brooke Gill, Chi-Yun Hsu
 module
 
 public import Cslib.Computability.Automata.NA.Basic
-public import Cslib.Computability.Languages.RegularExpressions
-public import Cslib.Foundations.Semantics.LTS.Bisimulation
-public import Mathlib.SetTheory.Cardinal.NatCard
+public import Cslib.Computability.Automata.NA.Reindex
+public import Mathlib.Computability.RegularExpressions
+
+import Cslib.Computability.Languages.Language
+import Cslib.Computability.Languages.RegularExpressions
+import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Kleene's Algorithm
@@ -272,8 +275,8 @@ def splitLastTake (xs : List Symbol) (ss : List (Fin n)) (r : Fin n) : List Symb
   | some i => xs.take i
 
 /-- With an execution of the string `xs` through states `ss`,
-`splitLastDrop xs ss r` returns a prefix of `xs`
-which ends at the LAST occurrence (excluding the first and last state) of state `r` in `ss`.
+`splitLastDrop xs ss r` returns a suffix of `xs`
+which starts at the LAST occurrence (excluding the first and last state) of state `r` in `ss`.
 When no such occurrence of `r` exists, `splitLastDrop` returns the full string.
 The actual definition does not require an execution, just the string `xs` and the states `ss`. -/
 def splitLastDrop (xs : List Symbol) (ss : List (Fin n)) (r : Fin n) : List Symbol :=
@@ -357,7 +360,7 @@ section kstar
 
 /-- Part of the recursion step of Kleene's algorithm.
 An execution from `r` to `r` whose interior states are `≤ r` is
-a concatenation of executions from `r` to `r` whose interior states are all `≤ r`. -/
+a concatenation of executions from `r` to `r` whose interior states are all `< r`. -/
 theorem bddLang_kstar (lts : LTS (Fin n) Symbol) (r : Fin n) :
     lts.bddLang r r (r + 1) = (lts.bddLang r r r)∗ := by
   rw [← one_mul (lts.bddLang r r r)∗, ← Language.sub_one_kstar]
@@ -453,13 +456,9 @@ namespace Cslib.Automata.NA.FinAcc
 theorem nfa_single_start_accept_reindex (nfa : NA.FinAcc State Symbol) (e : State ≃ State')
     {s t : State} (hstart : nfa.start = {s}) (haccept : nfa.accept = {t}) :
     language nfa = language (NA.FinAcc.mk ⟨(nfa.toLTS.reindex e), {e s}⟩ {e t}) := by
-  set nfa' := NA.FinAcc.mk ⟨(nfa.toLTS.reindex e), {e s}⟩ {e t} with hnfa'
-  ext xs
-  have nfa_eq : nfa'.MTr (e s) xs (e t) ↔ nfa.MTr s xs t :=
-    ⟨by simpa [nfa', LTS.reindex] using (LTS.reindex.bisim_trace nfa'.toLTS e.symm (e s) (e t) xs),
-      LTS.reindex.bisim_trace nfa.toLTS e s t xs⟩
-  simp only [mem_language, Accepts, hstart, Set.mem_singleton_iff, haccept, exists_eq_left, hnfa']
-  rw [nfa_eq]
+  rw [← reindex_language_eq (e := e)]
+  congr 1
+  simp [reindex, NA.reindex, hstart, haccept, ← Equiv.image_eq_preimage_symm]
 
 /-- An NFA with exactly one start state and exactly one accept state
 has a matching regular expression. -/

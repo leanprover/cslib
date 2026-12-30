@@ -7,9 +7,8 @@ Authors: Fabrizio Montesi, Thomas Waring, Chris Henson
 module
 
 public import Cslib.Init
-public import Lean.Elab.Command
-public import Mathlib.Util.Notation3
-public import Mathlib.Logic.Relation
+public import Mathlib.Util.Notation3 -- shake: keep
+public import Lean.Exception
 
 /-! # Relations: Attributes
 
@@ -34,18 +33,27 @@ open Lean Elab Meta Command Term
   in the above example.
 -/
 syntax attrKind "reduction_notation" ident (str)? : command
+
+#adaptation_note
+/-- Since mathlib4#47252 enabled `doc.verso` in `Mathlib.Util.Notation3`, the delaborator docstring
+quoted by `notation3` is parsed as Verso and triggers `doc.verso.suggestions` warnings in
+non-`module` files. -/
 macro_rules
   | `($kind:attrKind reduction_notation $rel $sym) =>
     `(
+      set_option doc.verso.suggestions false in
       @[nolint docBlame]
       $kind:attrKind notation3 t:39 " ⭢" $sym:str t':39 => $rel t t'
+      set_option doc.verso.suggestions false in
       @[nolint docBlame]
       $kind:attrKind notation3 t:39 " ↠" $sym:str t':39 => Relation.ReflTransGen $rel t t'
      )
   | `($kind:attrKind reduction_notation $rel) =>
     `(
+      set_option doc.verso.suggestions false in
       @[nolint docBlame]
       $kind:attrKind notation3 t:39 " ⭢ " t':39 => $rel t t'
+      set_option doc.verso.suggestions false in
       @[nolint docBlame]
       $kind:attrKind notation3 t:39 " ↠ " t':39 => Relation.ReflTransGen $rel t t'
      )

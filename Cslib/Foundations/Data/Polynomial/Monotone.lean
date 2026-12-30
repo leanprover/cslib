@@ -7,10 +7,10 @@ Authors: John Jennings, Bolton Bailey
 module
 
 public import Cslib.Init
-public import Mathlib.Algebra.Polynomial.Eval.Defs
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
-public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Monotonicity of polynomial evaluation

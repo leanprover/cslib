@@ -9,6 +9,8 @@ module
 
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBeta
 
+import Cslib.Foundations.Relation.Attr
+
 /-! Multiple application for untyped lambda calculus. -/
 
 set_option linter.unusedDecidableInType false
@@ -45,7 +47,7 @@ inductive ListFullBeta : List (Term Var) → List (Term Var) → Prop where
 
 variable {M M' : Term Var} {Ns Ns' : List (Term Var)}
 
-lemma multiApp_tail {N} : (M.multiApp (Ns ++ [N])) = (M.multiApp Ns).app  N:= by
+lemma multiApp_tail {N} : (M.multiApp (Ns ++ [N])) = (M.multiApp Ns).app N := by
   induction Ns generalizing M with
   | nil => grind
   | cons head tail ih => rw [List.cons_append]; apply ih
@@ -54,7 +56,11 @@ lemma multiApp_tail {N} : (M.multiApp (Ns ++ [N])) = (M.multiApp Ns).app  N:= by
     and only if the leftmost term and all arguments applied to it are locally closed -/
 @[scoped grind ←]
 lemma multiApp_lc : LC (M.multiApp Ns) ↔ LC M ∧ (∀ N ∈ Ns, LC N) := by
-  induction Ns generalizing M with grind [cases LC]
+  #adaptation_note
+  /-- lean4#16147 replaced the `grind` option `splits`, which capped the depth of the
+  search tree, with `branches`, which caps its total size. This goal splits broadly
+  rather than deeply and needs about 1250 branches, above the default of 1024. -/
+  induction Ns generalizing M with grind (branches := 2048) [cases LC]
 
 /-- Just like ordinary beta reduction, the left-hand side
     of a multi-application step is locally closed -/

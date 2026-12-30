@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.Order.Closure
 public import Cslib.Logics.LinearLogic.CLL.Basic
+public import Aesop
 
 /-!
 # Phase semantics for Classical Linear Logic
@@ -60,8 +61,6 @@ universe u v
 
 open scoped Pointwise
 open Set
-
-attribute [scoped grind _=_] Set.le_iff_subset
 
 /--
 A phase space is a commutative monoid M equipped with a distinguished subset ⊥.

@@ -6,11 +6,9 @@ Authors: Christian Reitwiessner, Samuel Schlesinger, Aviv Bar Natan
 
 module
 
-public import Mathlib.Algebra.Order.Group.Abs
-public import Mathlib.Algebra.Order.Group.Int
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Basic.Sign.Defs
-public import Cslib.Computability.Machines.Turing.MultiTape.Space
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.Basic
+
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Deterministic Multi-Tape Turing Machines
@@ -170,11 +168,12 @@ lemma follows_combine_right : (combine tm₀ tm₁ next₀ next₁ q₀).Follows
   fun _ _ _ h => tr_iff.mp h ▸ rfl
 
 /-- If `next₀` keeps the live states of `tm₀` in `tm₀`, the combined machine mirrors the running
-steps of `tm₀`, its states relabeled along `next₀`. -/
+steps of `tm₀`, its states relabeled along `next₀`. The target is `SetRel.id ∪ stepRel` because a
+halted configuration of `tm₀` may become a running configuration of the combined machine. -/
 @[simps! apply]
 noncomputable def combineLeftHom {input : List Symbol} (h : ∀ q, next₀ (some q) = some (.inl q)) :
-    (tm₀.runningStepRel input).Hom ((combine tm₀ tm₁ next₀ next₁ q₀).stepRel input) :=
-  follows_combine_left.runningStepHom (Cfg.mapState next₀) (fun _ _ hq => by simp [hq, h])
+    (tm₀.stepRel input).Hom (SetRel.id ∪ (combine tm₀ tm₁ next₀ next₁ q₀).stepRel input) :=
+  follows_combine_left.stepReflHom (Cfg.mapState next₀) (fun _ _ hq => by simp [hq, h])
     (fun _ => rfl) fun _ _ => rfl
 
 /-- If the steps of `tm₁` stay in `tm₁`, the combined machine mirrors them. -/
@@ -208,6 +207,11 @@ noncomputable def step (cfg : Cfg k Symbol State input) : Cfg k Symbol State inp
 lemma step_iff {c c' : Cfg k Symbol State input} : tm.Step c c' ↔ tm.step c = c' := by
   unfold step
   exact (ExistsUnique.choose_eq_iff _).symm
+
+/-- `stepRel` relates `c` to `c'` exactly when `step c = c'`. -/
+lemma mem_stepRel_iff {c c' : Cfg k Symbol State input} :
+    (c, c') ∈ tm.stepRel input ↔ tm.step c = c' :=
+  step_iff
 
 /-- A running configuration takes the action selected by the transition function. -/
 lemma step_of_state {cfg : Cfg k Symbol State input} {q : State} (h : cfg.state = some q) :
@@ -305,14 +309,6 @@ lemma ComputationPath.spaceUsedByTape_le_of_space_le (p : tm.ComputationPath inp
   exact fun i => ((Finset.sum_eq_sum_iff_of_le fun j _ => hmono hqp j).mp
     (le_antisymm (Finset.sum_le_sum fun j _ => hmono hqp j) h) i (Finset.mem_univ i)).ge
 
-/-- A step-preserving map sends the path of `t` steps from `cfg` to the path of `t` steps from the
-image of `cfg`. -/
-lemma RunPath.map_ofDeterministic {k' : ℕ} {State' : Type*} {input' : List Symbol}
-    {tm' : MultiTapeTM k' Symbol State'} (f : (tm.stepRel input).Hom (tm'.stepRel input'))
-    (cfg : Cfg k Symbol State input) (t : ℕ) :
-    (RunPath.ofDeterministic tm cfg t).map f = .ofDeterministic tm' (f cfg) t :=
-  ((RunPath.ofDeterministic tm cfg t).map f).eq_ofDeterministic
-
 end MultiTapeNTM
 
 namespace MultiTapeTM
@@ -331,19 +327,15 @@ lemma runPath_apply_eq_runFrom (p : tm.RunPath input) (i : Fin (p.length + 1)) :
   rw [p.eq_ofDeterministic]
   exact fun _ ↦ rfl
 
+/-- Every path of a deterministic machine ends at the iterate given by its length. -/
+lemma runPath_last_eq_runFrom (p : tm.RunPath input) : p.last = tm.runFrom p.head p.length :=
+  runPath_apply_eq_runFrom p (.last _)
+
 /-- A deterministic computation ends at the corresponding iterate. -/
 lemma computationPath_last_eq_runFrom (p : tm.ComputationPath input) :
     p.last = tm.runFrom (tm.initCfg input) p.time := by
   rw [p.eq_ofDeterministic]
   rfl
-
-/-- Running from the image of a configuration under a step-preserving map reaches the image of the
-original run. -/
-lemma runFrom_map {k' : ℕ} {State' : Type*} {input' : List Symbol}
-    {tm' : MultiTapeTM k' Symbol State'} (f : (tm.stepRel input).Hom (tm'.stepRel input'))
-    (cfg : Cfg k Symbol State input) (t : ℕ) :
-    tm'.runFrom (f cfg) t = f (tm.runFrom cfg t) :=
-  congrArg RelSeries.last (MultiTapeNTM.RunPath.map_ofDeterministic f cfg t).symm
 
 /-- Nothing changes after the machine has halted. -/
 lemma runFrom_eq_of_halt
@@ -379,6 +371,12 @@ lemma inputPos_runFrom_le (tm : MultiTapeTM k Symbol State)
         exact val_moveInputPos_le _ _
       omega
 
+/-- Along a run path the input head moves at most one position to the right per step. -/
+lemma inputPos_last_runPath_le (p : tm.RunPath input) :
+    (p.last.inputPos : ℕ) ≤ (p.head.inputPos : ℕ) + p.length := by
+  rw [runPath_last_eq_runFrom]
+  exact inputPos_runFrom_le ..
+
 /-- The machine eventually halts on `input` with the given `output`. -/
 def Computes (tm : MultiTapeTM k Symbol State) (input output : List Symbol) : Prop :=
   ∃ u, (tm.runFrom (tm.initCfg input) u).Halted ∧
@@ -388,6 +386,41 @@ def Computes (tm : MultiTapeTM k Symbol State) (input output : List Symbol) : Pr
 def ComputesInTimeAndSpace (tm : MultiTapeTM k Symbol State)
     (input output : List Symbol) (t s : ℕ) : Prop :=
   tm.Computes input output ∧ tm.RunsInTime input t ∧ tm.RunsInSpace input s
+
+/-- The time and space bounds of a computation can be weakened independently. -/
+theorem ComputesInTimeAndSpace.mono {output : List Symbol} {t s t' s' : ℕ}
+    (h : tm.ComputesInTimeAndSpace input output t s) (ht : t ≤ t') (hs : s ≤ s') :
+    tm.ComputesInTimeAndSpace input output t' s' :=
+  ⟨h.1, h.2.1.mono ht, h.2.2.mono hs⟩
+
+/-- A deterministic computation satisfies time and space bounds exactly when it has a halted
+run path with those bounds and the required output. -/
+theorem computesInTimeAndSpace_iff_exists_runPath {output : List Symbol} {t s : ℕ} :
+    tm.ComputesInTimeAndSpace input output t s ↔
+      ∃ p : tm.RunPath input, p.head = tm.initCfg input ∧ p.last.Halted ∧
+        p.last.output = output ∧ p.length ≤ t ∧ p.space ≤ s := by
+  constructor
+  · intro h
+    let p := MultiTapeNTM.ComputationPath.ofDeterministic tm input t
+    have hh : p.last.Halted := h.2.1 p le_rfl
+    obtain ⟨u, hu, hout⟩ := h.1
+    have heq : tm.runFrom (tm.initCfg input) u = p.last := by
+      change tm.runFrom (tm.initCfg input) u = tm.runFrom (tm.initCfg input) t
+      change (tm.runFrom (tm.initCfg input) t).Halted at hh
+      grind only [runFrom_eq_of_halt]
+    exact ⟨p.toRunPath, rfl, hh, heq ▸ hout, le_rfl, h.2.2 p⟩
+  · rintro ⟨p, hhead, hhalt, hout, ht, hs⟩
+    have hr : tm.runFrom (tm.initCfg input) p.length = p.last := by
+      rw [← hhead, runPath_last_eq_runFrom]
+    have hh : (tm.runFrom (tm.initCfg input) p.length).Halted := hr ▸ hhalt
+    refine ⟨⟨p.length, hh, hr ▸ hout⟩, (runsInTime_of_halted hh).mono ht, fun q => ?_⟩
+    apply (MultiTapeNTM.RunPath.space_le_of_subset ?_).trans hs
+    rintro _ ⟨n, rfl⟩
+    rw [runPath_apply_eq_runFrom, q.head_eq]
+    rcases le_or_gt n.val p.length with h | h
+    · exact ⟨⟨n, Nat.lt_succ_of_le h⟩, by rw [runPath_apply_eq_runFrom, hhead]⟩
+    · rw [runFrom_eq_of_halt tm _ h.le hh, hr]
+      exact p.last_mem
 
 /-- The machine computes `f` relative to given encodings within the given time and space bounds. -/
 def ComputesFunInTimeAndSpace {α β : Type*} (tm : MultiTapeTM k Symbol State)
@@ -400,7 +433,7 @@ theorem ComputesFunInTimeAndSpace.mono {α β : Type*}
     (h : tm.ComputesFunInTimeAndSpace encIn encOut f t s)
     (ht : ∀ a, t a ≤ t' a) (hs : ∀ a, s a ≤ s' a) :
     tm.ComputesFunInTimeAndSpace encIn encOut f t' s' :=
-  fun a ↦ ⟨(h a).1, (h a).2.1.mono (ht a), (h a).2.2.mono (hs a)⟩
+  fun a => (h a).mono (ht a) (hs a)
 
 /-- Computability by a deterministic machine with a binary tape alphabet and finitely many states,
 within the supplied input-indexed bounds. -/

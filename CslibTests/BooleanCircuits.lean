@@ -44,7 +44,7 @@ example : ∃ c : Circuit signature 2 2,
     (∀ x, c.eval interpretation x 0 = conjunction x ∧
       c.eval interpretation x 1 = !conjunction x) ∧ c.size ≤ 2 := by
   have h := conjunction_synthesis.comp
-    (Synthesis.of_mem (Set.mem_union_right _ (Set.mem_singleton conjunction))).not
+    (Synthesis.of_mem (Set.mem_union_right _ (Set.mem_singleton_self conjunction))).not
   have hout : Synthesis interpretation (inputs 2)
       (Set.range fun i : Fin 2 => if i = 0 then conjunction else fun x => !conjunction x) 2 :=
     h.mono Set.Subset.rfl (by rintro _ ⟨i, rfl⟩; dsimp only; split <;> simp) le_rfl
@@ -79,7 +79,7 @@ example : 1 ≤ complexity interpretation (single fun x : Fin 1 → Bool => !x 0
   exact Bool.noConfusion ((hread (outputs 0)).symm.trans (congrFun (hc fun _ => true) 0))
 
 example : computableFunctions 0 0 = ∅ := by
-  apply Finset.card_eq_zero.mp
+  rw [← Set.ncard_eq_zero]
   simpa using card_computableFunctions_mul_factorial_le 0 0
 
 example : (fun x : Fin 1 → Bool => x 0) ∈ computableFunctions 1 0 :=

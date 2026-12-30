@@ -7,7 +7,9 @@ Authors: Fabrizio Montesi, Yusuf Demir
 module
 
 public import Cslib.Computability.Automata.EpsilonNA.Basic
-public import Cslib.Foundations.Semantics.LTS.Simulation
+
+import Cslib.Foundations.Semantics.LTS.Simulation
+import Mathlib.Data.List.ReduceOption
 
 /-! # Translation of εNA into εNA with a single start and a single accept state
 
@@ -107,7 +109,7 @@ theorem toSingleStartAccept_language_eq : language a.toSingleStartAccept = langu
       obtain ⟨t, ht, μs', rfl, hrun⟩ := toSingleStartAccept_mTr_inr_inl_true h'
       exact ⟨s, hs, t, ht, μs', by simp [List.reduceOption_append], hrun⟩
   · rintro ⟨s, hs, t, ht, μs, rfl, h⟩
-    refine ⟨.inl false, Set.mem_singleton _, .inl true, Set.mem_singleton _,
+    refine ⟨.inl false, Set.mem_singleton_self _, .inl true, Set.mem_singleton_self _,
       none :: (μs ++ [none]), by simp [List.reduceOption_append], ?_⟩
     have hinr : LTS.IsSimulationMap a.toLTS a.toSingleStartAccept.toLTS Sum.inr :=
       fun _ _ _ => toSingleStartAccept_tr_inr_inr.mpr

@@ -6,19 +6,30 @@ Authors: Ching-Tsun Chou
 
 module
 
-public import Cslib.Computability.Automata.DA.Congr
-public import Cslib.Computability.Automata.DA.Prod
-public import Cslib.Computability.Automata.DA.ToNA
-public import Cslib.Computability.Automata.EpsilonNA.OfRegularExpression
-public import Cslib.Computability.Automata.EpsilonNA.ToNA
-public import Cslib.Computability.Automata.NA.Preimage
-public import Cslib.Computability.Automata.NA.Reverse
-public import Cslib.Computability.Automata.NA.ToDA
-public import Cslib.Computability.Automata.NA.ToEpsilonNA
-public import Cslib.Computability.Automata.TwoWayNA.ComplToNA
-public import Cslib.Computability.Automata.TwoWayNA.OfNA
-public import Cslib.Computability.Languages.KleeneAlgorithm
+public import Cslib.Computability.Automata.DA.Basic
+public import Cslib.Computability.Automata.EpsilonNA.Basic
+public import Cslib.Computability.Automata.TwoWayDA.Basic
+public import Cslib.Computability.Automata.TwoWayNA.Basic
+public import Cslib.Computability.Languages.Congruences.Basic
+public import Cslib.Computability.Languages.LanguageHom
 public import Mathlib.Computability.DFA
+public import Mathlib.Computability.RegularExpressions
+
+import Cslib.Computability.Automata.DA.Congr
+import Cslib.Computability.Automata.DA.Prod
+import Cslib.Computability.Automata.DA.ToNA
+import Cslib.Computability.Automata.EpsilonNA.OfRegularExpression
+import Cslib.Computability.Automata.EpsilonNA.ToNA
+import Cslib.Computability.Automata.NA.Preimage
+import Cslib.Computability.Automata.NA.Reverse
+import Cslib.Computability.Automata.NA.ToDA
+import Cslib.Computability.Automata.NA.ToEpsilonNA
+import Cslib.Computability.Automata.TwoWayDA.OfDA
+import Cslib.Computability.Automata.TwoWayDA.ToDA
+import Cslib.Computability.Automata.TwoWayNA.ComplToNA
+import Cslib.Computability.Automata.TwoWayNA.OfNA
+import Cslib.Computability.Languages.KleeneAlgorithm
+import Mathlib.Basic.Finite.Sum
 
 /-!
 # Regular languages
@@ -98,6 +109,18 @@ theorem IsRegular.iff_twoWayNA {l : Language Symbol} :
       rw [IsRegular.iff_nfa]
       exact ⟨Set State × Set State, inferInstance, a.complToNA, a.language_complToNA⟩
     simpa using hc.compl
+
+/-- A language is regular if and only if it is accepted by some two-way deterministic
+automaton with finitely many states. -/
+theorem IsRegular.iff_twoWayDA {l : Language Symbol} :
+    l.IsRegular ↔ ∃ State : Type, ∃ _ : Finite State,
+      ∃ a : TwoWayDA State Symbol, language a = l := by
+  rw [IsRegular.iff_dfa]
+  constructor
+  · rintro ⟨State, hfin, da, rfl⟩
+    exact ⟨State, hfin, da.toTwoWayDA, TwoWayDA.language_toTwoWayDA da⟩
+  · rintro ⟨State, _, a, rfl⟩
+    exact ⟨TwoWayDA.ResponseTable State, inferInstance, a.toDAFinAcc, a.language_toDAFinAcc⟩
 
 /-- The empty language is regular. -/
 @[simp]

@@ -6,14 +6,12 @@ Authors: Christian Reitwiessner
 
 module
 
-public import Cslib.Computability.Machines.Turing.MultiTape.TapeLemmas
-public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Data.Fintype.Prod
-public import Mathlib.Data.Fintype.Option
+public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 public import Mathlib.Data.Set.Card
-public import Mathlib.Order.Lattice.Nat
-public import Mathlib.Tactic.Ring
+
+import Cslib.Computability.Machines.Turing.MultiTape.TapeLemmas
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Tactic.Ring.RingNF
 
 /-!
 # Bounds on the number of reachable configurations in bounded space
@@ -126,7 +124,7 @@ lemma Storage.FitsIn_mono {x : Storage Symbol State k} : Monotone x.FitsIn := by
 clamped to `0`). -/
 def Storage.toBounded (x : Storage Symbol State k) (w : Fin k → ℕ) :
     BoundedStorage Symbol State w :=
-  (x.state, fun j z => x.workTapes j z.1,
+  (x.state, fun j z => x.workTapes j z.val,
     fun j => if h : x.workTapePos j ∈ window (w j) then ⟨x.workTapePos j, h⟩
       else ⟨0, mem_window.mpr (Nat.zero_le _)⟩)
 

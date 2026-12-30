@@ -6,6 +6,7 @@
 - [Principles and Coding Style](#principles-and-coding-style)
 - [Continuous Integration](#continuous-integration)
   - [Pull Request Titles](#pull-request-titles)
+  - [Pull Request Labels](#pull-request-labels)
   - [Testing](#testing)
   - [Linting](#linting)
   - [Imports](#imports)
@@ -79,6 +80,11 @@ It is required that pull request titles begin with one of the following categori
 colon: `feat`, `fix`, `doc`, `style`, `refactor`, `test`, `chore`, `perf`. These may optionally be followed by a
 parenthetical containing what area of the library the PR is working on.
 
+## Pull Request Labels
+
+Anyone can add a label to a PR by commenting. For instance, writing `awaiting-author` on its own line
+will add this label, or `-awaiting-author` will remove it. Any of [these labels](/.github/workflows/labels-from-comment.yml) are supported.
+
 ## Testing
 
 There is a series of tests that runs for each PR. The components of this are
@@ -101,7 +107,7 @@ CSLib uses a number of linters, mostly inherited from Batteries and Mathlib. The
 There is also a test that [Cslib.lean](/Cslib.lean) imports all files. You can ensure this by
 running `lake exe mk_all` locally, which will make the required changes.
 
-CSLib tests for minimized imports using `lake shake --add-public --keep-implied --keep-prefix`, which also comes with a `--fix` option.
+CSLib tests for minimized imports using `lake shake --add-public --keep-implied --keep-prefix --add-public-downstream Cslib.Init Cslib`, which also comes with a `--fix` option.
 See `lake shake --help` for the special comment syntax used to preserve imports required for tactics or typeclasses.
 
 # Getting started

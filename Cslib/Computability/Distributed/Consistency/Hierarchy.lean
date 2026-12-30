@@ -7,13 +7,14 @@ Authors: Ching-Tsun Chou
 module
 
 public import Cslib.Computability.Distributed.Consistency.Specification
-public import Cslib.Foundations.Relation.Basic
-public import Mathlib.Data.Set.Finite.Basic
+
+import Cslib.Foundations.Relation.Basic
+import Mathlib.Data.Set.Finite.Basic
 
 /-! # Consistency hierarchy
 
 We prove a number of results about the various notions of consistency for replicated data types.
-In paricular, we prove that:
+In particular, we prove that:
 
   Linearizability → SequentialConsistency → CausalConsistency → BasicEventualConsistency
 

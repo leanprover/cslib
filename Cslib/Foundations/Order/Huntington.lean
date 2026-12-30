@@ -7,7 +7,7 @@ Authors: Thomas Waring
 module
 
 public import Cslib.Init
-public import Mathlib.Order.BooleanAlgebra.Basic
+public import Aesop
 
 /-!
 # Huntington's axioms for Boolean Algebras
