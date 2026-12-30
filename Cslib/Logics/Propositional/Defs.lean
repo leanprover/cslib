@@ -53,12 +53,14 @@ inductive Proposition (Atom : Type u) : Type u where
   | imp (a b : Proposition Atom)
 deriving DecidableEq
 
+namespace Proposition
+
 instance instBotProposition : Bot (Proposition Atom) := ⟨.falsum⟩
 /-- We view negation as a defined connective ¬A := A → ⊥ -/
-abbrev Proposition.neg : Proposition Atom → Proposition Atom := (Proposition.imp · ⊥)
+abbrev neg : Proposition Atom → Proposition Atom := (Proposition.imp · ⊥)
 
 /-- A fixed choice of a derivable proposition (of course any two are equivalent). -/
-abbrev Proposition.verum : Proposition Atom := imp ⊥ ⊥
+abbrev verum : Proposition Atom := imp ⊥ ⊥
 
 instance instTopProposition : Top (Proposition Atom) := ⟨.verum⟩
 
@@ -67,10 +69,17 @@ instance : HasOr (Proposition Atom) := ⟨.or⟩
 instance : HasImp (Proposition Atom) := ⟨.imp⟩
 instance : HasNot (Proposition Atom) := ⟨.neg⟩
 
+omit [DecidableEq Atom]
+
 -- this is tagged with `membership` for autoParams mixing `A → ⊥` and `¬A`, is there a better way?
-omit [DecidableEq Atom] in
 @[grind =, scoped membership =]
-lemma Proposition.not_eq (A : Proposition Atom) : (A → ⊥) = ¬ A := rfl
+lemma not_eq (A : Proposition Atom) : (A → ⊥) = ¬ A := rfl
+@[grind =] lemma falsum_eq : (falsum : Proposition Atom) = ⊥ := rfl
+@[grind =] lemma and_eq (A B : Proposition Atom) : A.and B = (A ∧ B) := rfl
+@[grind =] lemma or_eq (A B : Proposition Atom) : A.or B = (A ∨ B) := rfl
+@[grind =] lemma imp_eq (A B : Proposition Atom) : A.imp B = (A → B) := rfl
+
+end Proposition
 
 /-- Substitute each atom in a proposition for a proposition, possibly changing the atomic
 language. -/
