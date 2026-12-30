@@ -85,6 +85,8 @@ end Proposition
 
 open Order
 
+/-- The modal model induced by a valuation: the worlds are prime filters ordered by inclusion, and
+an atom is valid at a filter if its valuation belongs to that filter. -/
 def pfilterModel {Atom H : Type*} [Preorder H] (τ : PFunctor) [τ.Unary] (v : Valuation Atom H) :
     Model {F : PFilter H // F.IsPrime} τ Atom where
   r _ F Fs := F ≤ (Fs default)

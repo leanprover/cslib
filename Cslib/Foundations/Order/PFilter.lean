@@ -34,7 +34,7 @@ section Lattice
 
 variable {α : Type*} [SemilatticeInf α] [IsDirectedOrder α]
 
-instance : Lattice (PFilter α) where
+instance instLattice : Lattice (PFilter α) where
   sup F G := ⟨F.dual ⊔ G.dual⟩
   le_sup_left F _ := le_sup_left (a := F.dual)
   le_sup_right F _ := le_sup_right (a := F.dual)
