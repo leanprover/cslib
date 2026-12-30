@@ -74,20 +74,6 @@ namespace NaturalDeduction
 
 variable {Atom : Type u} [DecidableEq Atom]
 
-/-- Contexts are finsets of propositions. -/
-abbrev Ctx (Atom) := Finset (Proposition Atom)
-
-/-- Map a context along a substitution. -/
-@[reducible] -- unfolded so `membership` can discharge side goals using `Finset` lemmas
-def Ctx.subst {Atom Atom' : Type*} [DecidableEq Atom'] (f : Atom → Proposition Atom') :
-    Ctx Atom → Ctx Atom' := Finset.image (·.subst f)
-
-/-- Sequents \{A₁, ..., Aₙ\} ⊢ B. -/
-abbrev Sequent {Atom} := Ctx Atom × Proposition Atom
-
-@[inherit_doc Sequent]
-scoped notation Γ:60 " ⊢ " A => (⟨Γ, A⟩ : Sequent)
-
 /-- A `T`-derivation of \{A₁, ..., Aₙ\} ⊢ B demonstrates B using (undischarged) assumptions
 among Aᵢ, possibly appealing to axioms from `T`. -/
 inductive Derivation (T : Set (Proposition Atom)) : Ctx Atom → Proposition Atom → Type u where

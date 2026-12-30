@@ -93,3 +93,9 @@ theorem DistribLattice.exists_pfilter_isPrime_notMem {α : Type*} [DistribLattic
   simp_rw [← PFilter.disjoint_idealPrincipal_iff] at h ⊢
   obtain ⟨P, haP, hFP⟩ := exists_prime_pair_of_disjoint h.symm
   exact ⟨P.F, P.F_isPrime, hFP, P.disjoint.symm.mono_right haP⟩
+
+theorem DistribLattice.eq_top_of_forall_pfilter_isPrime_mem {α : Type*} [DistribLattice α]
+    [OrderTop α] {a : α} (ha : ∀ F : PFilter α, F.IsPrime → a ∈ F) : a = ⊤ := by
+  contrapose! ha
+  obtain ⟨F, hF, _, ha⟩ := exists_pfilter_isPrime_notMem fun h ↦ ha <| PFilter.mem_bot_iff.mp h
+  exact ⟨F, hF, ha⟩

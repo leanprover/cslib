@@ -225,6 +225,7 @@ public import Cslib.Foundations.Order.AlgebraIntervals
 public import Cslib.Foundations.Order.FixedPoints
 public import Cslib.Foundations.Order.Heyting
 public import Cslib.Foundations.Order.Huntington
+public import Cslib.Foundations.Order.PFilter
 public import Cslib.Foundations.Order.RelSeries
 public import Cslib.Foundations.Order.Residual
 public import Cslib.Foundations.Relation.Attr
@@ -355,6 +356,8 @@ public import Cslib.Logics.Propositional.Defs
 public import Cslib.Logics.Propositional.NaturalDeduction.Basic
 public import Cslib.Logics.Propositional.NaturalDeduction.Lemmas
 public import Cslib.Logics.Propositional.NaturalDeduction.Semantics
+public import Cslib.Logics.Propositional.Semantics.Algebra
+public import Cslib.Logics.Propositional.Semantics.Modal
 public import Cslib.MachineLearning.PACLearning.Defs
 public import Cslib.MachineLearning.PACLearning.VCDimension
 public import Cslib.MachineLearning.PACLearning.VersionSpace

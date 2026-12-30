@@ -8,9 +8,9 @@ module
 
 public import Cslib.Foundations.Order.PFilter
 public import Cslib.Logics.Modal.Unimodal.Basic
-public import Cslib.Logics.Propositional.NaturalDeduction.Semantics
+public import Cslib.Logics.Propositional.Semantics.Algebra
 
-/-!-/
+/-! # Translation of (intuitionistic) propositional logic into (S4) modal logic -/
 
 @[expose] public section
 
@@ -83,34 +83,7 @@ lemma satisfies_of_rel [IsTrans World m.rel] {w w' : World} (h : ⇓Modal[m,w �
 
 end Proposition
 
-namespace NaturalDeduction
-
-variable {Atom : Type u} [DecidableEq Atom] {T : Set (Proposition Atom)}
-  {τ : PFunctor} [τ.Unary] [Unique τ.A] {World : Type*}
-
-theorem satisfies_toModal_of_derivableIn
-    {Γ : Ctx Atom} {B : Proposition Atom} (h : DerivableIn (ND T) (Γ ⊢ B))
-    (m : Model World τ Atom) [Std.Refl m.rel] [IsTrans World m.rel] {w : World}
-    (hT : ∀ A ∈ T, ⇓Modal[m,w ⊨ A.toModal τ]) (hΓ : ∀ A ∈ Γ, ⇓Modal[m,w ⊨ A.toModal τ]) :
-    ⇓Modal[m,w ⊨ B.toModal τ] := by
-  rcases h with ⟨D : Derivation T Γ B⟩
-  induction D generalizing w with
-  | ax hA => exact hT _ hA
-  | ass hA => exact hΓ _ hA
-  | efq _ _ ih => exact (ih hT hΓ).elim
-  | andI | andE₁ | andE₂ => grind [satisfies_toModal_and_iff]
-  | orI₁ | orI₂ | orE => grind [satisfies_toModal_or_iff]
-  | impI _ _ ih => grind [satisfies_toModal_imp_iff, satisfies_of_rel]
-  | impE _ _ ih ih' =>
-    simp_rw [satisfies_toModal_imp_iff] at ih
-    exact ih hT hΓ w (refl w) <| ih' hT hΓ
-
-end NaturalDeduction
-
 open Order
-
-def pfilterFrame (H : Type*) [Preorder H] (τ : PFunctor) [τ.Unary] :
-    Frame {F : PFilter H // F.IsPrime} τ := .ofRelation (· ≤ ·)
 
 def pfilterModel {Atom H : Type*} [Preorder H] (τ : PFunctor) [τ.Unary] (v : Valuation Atom H) :
     Model {F : PFilter H // F.IsPrime} τ Atom where
@@ -150,22 +123,5 @@ theorem pfilterModel_satisfies_toModal_iff {A : Proposition Atom} :
     · intro h ⟨G, hG⟩ (hle : F ≤ G) hA
       apply_rw [← bih.mpr, ← G.mem_of_le (inf_himp_le (a := v.interp A)), ← G.inf_mem_iff.mpr]
       exact ⟨aih.mp hA, F.mem_of_mem_of_le h hle⟩
-
-theorem NaturalDeduction.derivableIn_iff_forall_satisfies_toModal {Atom : Type u} [DecidableEq Atom]
-    {T : Set (Proposition Atom)} {A : Proposition Atom} {τ : PFunctor} [τ.Unary] [Unique τ.A] :
-    DerivableIn (ND₁ T) A ↔
-      ∀ {World : Type u} (m : Model World τ Atom) [Std.Refl m.rel] [IsTrans World m.rel]
-      (w : World), (∀ B ∈ T, ⇓Modal[m,w ⊨ B.toModal τ]) → ⇓Modal[m,w ⊨ A.toModal τ] := by
-  constructor
-  · intro h World m _ _ w hT
-    exact satisfies_toModal_of_derivableIn h m hT (by simp)
-  · intro h
-    specialize h (pfilterModel τ (Lindenbaum.val T))
-    apply Lindenbaum.derivableIn_of_interp_eq_top
-    contrapose! h
-    simp_rw [Subtype.exists, pfilterModel_satisfies_toModal_iff]
-    have hdisj : (Lindenbaum.val T).interp A ∉ (⊥ : PFilter _) := h ∘ PFilter.mem_bot_iff.mp
-    obtain ⟨G, hG, hle, hA⟩ := DistribLattice.exists_pfilter_isPrime_notMem hdisj
-    exact ⟨G, hG, (Lindenbaum.val_interp_of_mem · · ▸ G.top_mem), hA⟩
 
 end Cslib.Logic.PL
