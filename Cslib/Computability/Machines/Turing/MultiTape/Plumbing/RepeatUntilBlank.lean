@@ -20,7 +20,7 @@ the word on tape `i` is empty. The body always runs at least once.
 
 * `Turing.MultiTapeTM.transformsTapes_repeatUntilBlank`: a loop invariant preserved by every round
   gives a specification of `repeatUntilBlank i tm`, with time bound `(rounds + 1) * (t + 1)` and
-  space bound `2 * k * s + k`.
+  the heads within the same cells as in every round.
 -/
 
 namespace Turing.MultiTapeTM
@@ -93,28 +93,21 @@ public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k 
     TransformsTapes (repeatUntilBlank i tm) (fun input ws => P 0 input ws [])
       (fun input _ ws' emitted => R input ws' emitted)
       ((rounds + 1) * (t + 1)) cells := by
-  intro input ws out hP0
-  -- from `P n`, the remaining rounds end the loop
-  suffices h : ∀ m n, n + m = rounds → ∀ wsn acc, P n input wsn acc → ∃ ws' e,
-      R input ws' (acc ++ e) ∧ (repeatUntilBlank i tm).RunsWithinCells
-        ((Tapes.words input wsn (out ++ acc)).cfg (some (.inl tm.q₀)))
-        ((Tapes.words input ws' (out ++ acc ++ e)).cfg none) ((m + 1) * (t + 1)) cells by
-    obtain ⟨ws', e, hR, h⟩ := h rounds 0 (by lia) ws [] hP0
-    rw [List.append_nil] at h
-    exact ⟨ws', e, hR, h⟩
-  intro m
-  induction m with
+  induction rounds generalizing P R with
   | zero =>
-    rintro n rfl wsn acc hPn
-    obtain ⟨ws', e, hQ, h⟩ := exists_round (hstop acc) (out ++ acc) hPn
-    rw [ite_eq_left hQ.2] at h
-    exact ⟨ws', e, hQ.1, by simpa using h⟩
-  | succ m ih =>
-    intro n hn wsn acc hPn
-    obtain ⟨w', e, hQ, h⟩ := exists_round (hround n (by lia) acc) (out ++ acc) hPn
-    rw [ite_eq_right hQ.2, List.append_assoc] at h
-    obtain ⟨ws', e', hR, h'⟩ := ih (n + 1) (by lia) w' (acc ++ e) hQ.1
-    exact ⟨ws', e ++ e', by simpa using hR,
-      by simpa using (h.trans h').mono (by rw [Nat.succ_mul (m + 1)]; lia) subset_rfl⟩
+    intro input ws out hp
+    obtain ⟨w, e, hQ, h⟩ := exists_round (i := i) (hstop []) out hp
+    exact ⟨w, e, hQ.1, by simpa [hQ.2] using! h⟩
+  | succ n ih =>
+    intro input ws out hp
+    obtain ⟨w, e, hQ, h⟩ := exists_round (i := i) (hround 0 (Nat.succ_pos n) []) out hp
+    rw [ite_eq_right hQ.2] at h
+    obtain ⟨w', e', hR, h'⟩ := ih
+      (P := fun j input w a => P (j + 1) input w (e ++ a))
+      (R := fun input w a => R input w (e ++ a))
+      (fun j hj a => by simpa using hround (j + 1) (Nat.succ_lt_succ hj) (e ++ a))
+      (fun a => by simpa using hstop (e ++ a)) input w (out ++ e) (by simpa using hQ.1)
+    rw [Nat.succ_mul (n + 1), Nat.add_comm]
+    exact ⟨w', e ++ e', hR, by rw [← List.append_assoc]; exact h.trans h'⟩
 
 end Turing.MultiTapeTM

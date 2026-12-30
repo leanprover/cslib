@@ -35,16 +35,14 @@ noncomputable def concatenate (tm₁ : MultiTapeTM k₁ Symbol State₁)
     ((rewindInput Symbol).extendTapes (noTapes (k₁ + k₂)))).seq
       (tm₂.extendTapes (Fin.natAddEmb k₁))
 
-/-- Concatenating two computations preserves additive space bounds. Rewinding costs at most the
-first computation's time plus two steps. The space estimate adds the bounds for running the
-first machine, rewinding the input, and running the second machine. This counts some work-tape
-cells more than once. -/
+/-- Concatenating two computations adds their space bounds: the machines use disjoint work tapes.
+Rewinding costs at most the first computation's time plus two steps. -/
 theorem ComputesInTimeAndSpace.concatenate {tm₁ : MultiTapeTM k₁ Symbol State₁}
     {tm₂ : MultiTapeTM k₂ Symbol State₂} {input out₁ out₂ : List Symbol} {t₁ t₂ s₁ s₂ : ℕ}
     (h₁ : tm₁.ComputesInTimeAndSpace input out₁ t₁ s₁)
     (h₂ : tm₂.ComputesInTimeAndSpace input out₂ t₂ s₂) :
     (tm₁.concatenate tm₂).ComputesInTimeAndSpace input (out₁ ++ out₂)
-      (2 * t₁ + t₂ + 2) (s₁ + s₂ + 2 * (k₁ + k₂)) := by
+      (2 * t₁ + t₂ + 2) (s₁ + s₂) := by
   obtain ⟨d₁, cells₁, r₁, rfl, hs₁⟩ := computesInTimeAndSpace_iff_transformsWithinCells.mp h₁
   obtain ⟨d₂, cells₂, r₂, rfl, hs₂⟩ := computesInTimeAndSpace_iff_transformsWithinCells.mp h₂
   have h0 (l : Fin (k₁ + k₂)) : (0 : ℤ) ∈ Fin.append cells₁ cells₂ l := by
@@ -82,11 +80,11 @@ theorem ComputesFunInTimeAndSpace.concatenate {tm₁ : MultiTapeTM k₁ Symbol S
     (h₂ : tm₂.ComputesFunInTimeAndSpace encIn enc₂ f₂ t₂ s₂)
     (henc : ∀ x, encOut (f x) = enc₁ (f₁ x) ++ enc₂ (f₂ x)) :
     (tm₁.concatenate tm₂).ComputesFunInTimeAndSpace encIn encOut f
-      (fun x => 2 * t₁ x + t₂ x + 2) (fun x => s₁ x + s₂ x + 2 * (k₁ + k₂)) :=
+      (fun x => 2 * t₁ x + t₂ x + 2) (fun x => s₁ x + s₂ x) :=
   fun x => henc x ▸ (h₁ x).concatenate (h₂ x)
 
 /-- A function whose encoding concatenates two computed outputs is computable in time
-`2 * t₁ + t₂ + 2` and space `3 * (s₁ + s₂)`. The result function and encoding are specified by
+`2 * t₁ + t₂ + 2` and space `s₁ + s₂`. The result function and encoding are specified by
 `henc`. -/
 theorem ComputableInTimeAndSpace.concatenate {α β γ δ : Type*} {f₁ : α → β} {f₂ : α → γ} {f : α → δ}
     {encIn : α ↪ List Bool} {enc₁ : β ↪ List Bool} {enc₂ : γ ↪ List Bool}
@@ -96,11 +94,9 @@ theorem ComputableInTimeAndSpace.concatenate {α β γ δ : Type*} {f₁ : α �
     (h₂ : ComputableInTimeAndSpace f₂ encIn enc₂ t₂ s₂)
     (henc : ∀ x, encOut (f x) = enc₁ (f₁ x) ++ enc₂ (f₂ x)) :
     ComputableInTimeAndSpace f encIn encOut (fun x => 2 * t₁ x + t₂ x + 2)
-      (fun x => 3 * (s₁ x + s₂ x)) := by
+      (fun x => s₁ x + s₂ x) := by
   obtain ⟨k₁, State₁, _, tm₁, hm₁⟩ := h₁
   obtain ⟨k₂, State₂, _, tm₂, hm₂⟩ := h₂
-  exact ⟨k₁ + k₂, _, inferInstance, tm₁.concatenate tm₂,
-    (hm₁.concatenate hm₂ henc).mono (fun _ => le_rfl) fun x => by
-      grind [(hm₁ x).2.2.numTapes_le, (hm₂ x).2.2.numTapes_le]⟩
+  exact ⟨k₁ + k₂, _, inferInstance, tm₁.concatenate tm₂, hm₁.concatenate hm₂ henc⟩
 
 end Turing.MultiTapeTM

@@ -31,8 +31,8 @@ tape are then untouched by construction.
 
 * `Turing.MultiTapeTM.rewindWork`: the one-tape machine that rewinds its head to the start of its
   word.
-* `Turing.MultiTapeTM.transformsWithinCells_rewindWork`: its run from the initial state, with the
-  head staying within `[-1, p]`.
+* `Turing.MultiTapeTM.transformsWithinCells_rewindWork`: the run of `rewindWork` from the initial
+  state, with the head staying within `[-1, p]`.
 -/
 
 namespace Turing.MultiTapeTM

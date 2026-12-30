@@ -58,7 +58,7 @@ theorem redex_app_r_cong (redex : M ↠ηᶠ M') (lc_N : LC N) : app N M ↠η�
   induction redex <;> grind
 
 set_option linter.tacticAnalysis.verifyGrindOnly false in
-/- Single reduction `app M (fvar x) ⭢ηᶠ N` implies `N = app M' (fvar x)` for some M' -/
+/-- Single reduction `app M (fvar x) ⭢ηᶠ N` implies `N = app M' (fvar x)` for some M' -/
 @[scoped grind →]
 lemma invert_step_app_fvar (step : (app M (fvar x)) ⭢ηᶠ N) :
     ∃ M', N = app M' (fvar x) ∧ M ⭢ηᶠ M' := by
@@ -80,7 +80,7 @@ lemma step_not_fv (step : M ⭢ηᶠ M') : M.fv = M'.fv := by
 lemma steps_fv (steps : M ↠ηᶠ M') : M.fv = M'.fv := by
   induction steps with grind [step_not_fv]
 
-/- `s ⭢ηᶠ s'` implies `s[x := N] ⭢ηᶠ s'[x := N]`. -/
+/-- `s ⭢ηᶠ s'` implies `s[x := N] ⭢ηᶠ s'[x := N]`. -/
 lemma step_subst_cong_l {x : Var} (s s' N : Term Var) (step : s ⭢ηᶠ s') (lc_N : LC N) :
     s[x := N] ⭢ηᶠ s'[x := N] := by
   induction step
@@ -88,7 +88,7 @@ lemma step_subst_cong_l {x : Var} (s s' N : Term Var) (step : s ⭢ηᶠ s') (lc
   case abs => apply Xi.abs <| free_union Var; grind
   all_goals grind
 
-/- `steps_subst_cong_l` can be generalized to multiple reductions `s ↠ηᶠ s'`. -/
+/-- `steps_subst_cong_l` can be generalized to multiple reductions `s ↠ηᶠ s'`. -/
 lemma steps_subst_cong_l {x : Var} (s s' N : Term Var) (steps : s ↠ηᶠ s') (lc_N : LC N) :
     s[x := N] ↠ηᶠ s'[x := N] := by
   induction steps with
@@ -114,7 +114,7 @@ theorem redex_abs_cong {M M' : Term Var} (xs : Finset Var)
     rw [open_close x M 0, open_close x M' 0]
     all_goals grind [redex_abs_close (x := x) (cofin x ?_)]
 
-/- `t ⭢ηᶠ t'` implies `s[x := t] ↠ηᶠ s[x := t']`. -/
+/-- `t ⭢ηᶠ t'` implies `s[x := t] ↠ηᶠ s[x := t']`. -/
 lemma step_subst_cong_r {x : Var} (s t t' : Term Var) (st : t ⭢ηᶠ t') (lc_s : LC s) :
     s[x := t] ↠ηᶠ s[x := t'] := by
   induction lc_s generalizing t t' with
@@ -127,14 +127,14 @@ lemma step_subst_cong_r {x : Var} (s t t' : Term Var) (st : t ⭢ηᶠ t') (lc_s
     apply redex_abs_cong (L ∪ {x})
     · grind
 
-/- `steps_subst_cong_r` can be generalized to multiple reductions `t ↠ηᶠ t'`. -/
+/-- `steps_subst_cong_r` can be generalized to multiple reductions `t ↠ηᶠ t'`. -/
 lemma steps_subst_cong_r {x : Var} (s t t' : Term Var) (st : t ↠ηᶠ t') (lc_s : LC s) :
     s[x := t] ↠ηᶠ s[x := t'] := by
   induction st using Relation.ReflTransGen.head_induction_on
   case refl => rfl
   case head _ _ st _ ih => exact .trans (step_subst_cong_r s _ _ st lc_s) ih
 
-/- `t ⭢ηᶠ t'` implies `s ^ t ↠ηᶠ s ^ t'`. -/
+/-- `t ⭢ηᶠ t'` implies `s ^ t ↠ηᶠ s ^ t'`. -/
 lemma step_open_cong_r {s t t' : Term Var} (lc_s : LC s.abs) (step : t ⭢ηᶠ t') :
     (s ^ t) ↠ηᶠ s ^ t' := by
   cases lc_s
@@ -142,15 +142,15 @@ lemma step_open_cong_r {s t t' : Term Var} (lc_s : LC s.abs) (step : t ⭢ηᶠ 
     have ⟨x, _⟩ := fresh_exists <| free_union [fv] Var
     grind [step_subst_cong_r (x := x) (s ^ fvar x) t t' step (hL x ?_)]
 
-/- `steps_open_cong_r` can be generalized to multiple reductions `t ↠ηᶠ t'`. -/
+/-- `steps_open_cong_r` can be generalized to multiple reductions `t ↠ηᶠ t'`. -/
 lemma steps_open_cong_r {s t t' : Term Var} (lc_s : LC s.abs) (steps : t ↠ηᶠ t') :
     (s ^ t) ↠ηᶠ s ^ t' := by
   induction steps using Relation.ReflTransGen.head_induction_on
   case refl => rfl
   case head _ _ st _ ih => exact .trans (step_open_cong_r lc_s st) ih
 
-/- Closing a sequence of η-reduction steps over a fresh variable preserves the steps. -/
 open Relation in
+/-- Closing a sequence of η-reduction steps over a fresh variable preserves the steps. -/
 lemma close_eta_steps (hx_M : x ∉ M.fv) (st_M : ReflGen FullEta (M ^ fvar x) N) :
     ReflGen FullEta M.abs (N ^* x).abs := by
   cases st_M with
