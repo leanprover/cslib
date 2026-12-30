@@ -27,9 +27,10 @@ This file proves soundness and completeness of Heyting-algebra semantics for pro
 
 @[expose] public section
 
-namespace Cslib.Logic.PL.NaturalDeduction
+namespace Cslib.Logic.PL
 
-open Proposition InferenceSystem DerivableIn Derivation IsIntuitionistic IsClassical
+open Proposition InferenceSystem DerivableIn NaturalDeduction Derivation IsIntuitionistic
+    IsClassical
 
 universe u
 
@@ -78,6 +79,8 @@ def Valid (v : Valuation Atom H) : Sequent (Atom := Atom) → Prop
     v.Valid (Γ ⊢ A) ↔ Γ.inf v.interp ≤ v.interp A := .rfl
 
 end Valuation
+
+namespace NaturalDeduction
 
 /-- The **soundness theorem** for natural deduction: for any derivable sequent `A₁, ..., Aₙ ⊢ B`,
 and any valuation `v` into a Heyting algebra `H`, `v.interp A₁ ⊓ ... ⊓ v.interp Aₙ ≤ v.interp B`. -/

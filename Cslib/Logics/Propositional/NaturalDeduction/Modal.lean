@@ -1,13 +1,14 @@
 /-
-Copyright (c) 2025 Thomas Waring. All rights reserved.
+Copyright (c) 2026 Thomas Waring. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Thomas Waring
 -/
 
 module
 
+public import Cslib.Foundations.Order.PFilter
 public import Cslib.Logics.Modal.Unimodal.Basic
-public import Cslib.Logics.Propositional.NaturalDeduction.Basic
+public import Cslib.Logics.Propositional.NaturalDeduction.Semantics
 
 /-!-/
 
@@ -104,4 +105,67 @@ theorem satisfies_toModal_of_derivableIn
     simp_rw [satisfies_toModal_imp_iff] at ih
     exact ih hT hΓ w (refl w) <| ih' hT hΓ
 
-end Cslib.Logic.PL.NaturalDeduction
+end NaturalDeduction
+
+open Order
+
+def pfilterFrame (H : Type*) [Preorder H] (τ : PFunctor) [τ.Unary] :
+    Frame {F : PFilter H // F.IsPrime} τ := .ofRelation (· ≤ ·)
+
+def pfilterModel {Atom H : Type*} [Preorder H] (τ : PFunctor) [τ.Unary] (v : Valuation Atom H) :
+    Model {F : PFilter H // F.IsPrime} τ Atom where
+  r _ F Fs := F ≤ (Fs default)
+  v F x := v x ∈ (F : PFilter H)
+
+variable {Atom H : Type*} [HeytingAlgebra H] {τ : PFunctor} [τ.Unary] [Unique τ.A]
+    {v : Valuation Atom H} {F : PFilter H} {hF : F.IsPrime}
+
+instance (v : Valuation Atom H) : Std.Refl (pfilterModel τ v).rel :=
+    inferInstanceAs (Std.Refl (· ≤ ·))
+
+instance (v : Valuation Atom H) : IsTrans _ (pfilterModel τ v).rel :=
+    inferInstanceAs (IsTrans _ (· ≤ ·))
+
+theorem pfilterModel_satisfies_toModal_iff {A : Proposition Atom} :
+    ⇓Modal[pfilterModel τ v,⟨F, hF⟩ ⊨ A.toModal τ] ↔ v.interp A ∈ F := by
+  induction A generalizing F with
+  | atom =>
+    rw [satisfies_toModal_atom_iff]
+    exact ⟨(· ⟨F, hF⟩ le_rfl), fun h _ hle ↦ F.mem_of_mem_of_le h hle⟩
+  | falsum => simpa [falsum_eq] using hF.bot_notMem
+  | and A B aih bih => rw [and_eq, satisfies_toModal_and_iff, v.interp_and, F.inf_mem_iff, aih, bih]
+  | or A B aih bih => rw [or_eq, satisfies_toModal_or_iff, v.interp_or, hF.sup_mem_iff, aih, bih]
+  | imp A B aih bih =>
+    rw [imp_eq, satisfies_toModal_imp_iff, v.interp_imp]
+    constructor
+    · intro h
+      by_contra hmem
+      have : v.interp B ∉ F ⊔ PFilter.principal (v.interp A) := by
+        simp_rw [F.mem_sup_principal, ← le_himp_iff]
+        grind [F.mem_of_le]
+      obtain ⟨G, hG, hle, hB⟩ := DistribLattice.exists_pfilter_isPrime_notMem this
+      apply hB
+      apply_rw [← (@bih _ hG).mp, ← h ⟨G, hG⟩ (le_sup_left.trans hle), ← aih.mpr]
+      exact PFilter.mem_of_mem_of_le (PFilter.mem_principal_self _) (le_sup_right.trans hle)
+    · intro h ⟨G, hG⟩ (hle : F ≤ G) hA
+      apply_rw [← bih.mpr, ← G.mem_of_le (inf_himp_le (a := v.interp A)), ← G.inf_mem_iff.mpr]
+      exact ⟨aih.mp hA, F.mem_of_mem_of_le h hle⟩
+
+theorem NaturalDeduction.derivableIn_iff_forall_satisfies_toModal {Atom : Type u} [DecidableEq Atom]
+    {T : Set (Proposition Atom)} {A : Proposition Atom} {τ : PFunctor} [τ.Unary] [Unique τ.A] :
+    DerivableIn (ND₁ T) A ↔
+      ∀ {World : Type u} (m : Model World τ Atom) [Std.Refl m.rel] [IsTrans World m.rel]
+      (w : World), (∀ B ∈ T, ⇓Modal[m,w ⊨ B.toModal τ]) → ⇓Modal[m,w ⊨ A.toModal τ] := by
+  constructor
+  · intro h World m _ _ w hT
+    exact satisfies_toModal_of_derivableIn h m hT (by simp)
+  · intro h
+    specialize h (pfilterModel τ (Lindenbaum.val T))
+    apply Lindenbaum.derivableIn_of_interp_eq_top
+    contrapose! h
+    simp_rw [Subtype.exists, pfilterModel_satisfies_toModal_iff]
+    have hdisj : (Lindenbaum.val T).interp A ∉ (⊥ : PFilter _) := h ∘ PFilter.mem_bot_iff.mp
+    obtain ⟨G, hG, hle, hA⟩ := DistribLattice.exists_pfilter_isPrime_notMem hdisj
+    exact ⟨G, hG, (Lindenbaum.val_interp_of_mem · · ▸ G.top_mem), hA⟩
+
+end Cslib.Logic.PL
