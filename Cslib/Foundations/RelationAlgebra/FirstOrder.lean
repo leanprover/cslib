@@ -21,19 +21,19 @@ import Mathlib.Tactic.DeriveFintype -- shake: keep
 This module defines the first-order language and theory of relation algebras. Following
 Tarski and Givant, we take five function symbols as primitive.
 
-* `FunctionSymbol.sup` denotes join (`⊔`).
-* `FunctionSymbol.compl` denotes complement (`ᶜ`).
-* `FunctionSymbol.mul` denotes composition (`*`).
-* `FunctionSymbol.star` denotes converse (`star`).
-* `FunctionSymbol.one` denotes the identity for composition (`1`).
+* `relationAlgebraFunc.sup` denotes join (`⊔`).
+* `relationAlgebraFunc.compl` denotes complement (`ᶜ`).
+* `relationAlgebraFunc.mul` denotes composition (`*`).
+* `relationAlgebraFunc.star` denotes converse (`star`).
+* `relationAlgebraFunc.one` denotes the identity for composition (`1`).
 
 Meet (`⊓`) and the Boolean bottom and top (`⊥` and `⊤`) are derived from these primitives.
 
 We express the theory of relation algebras (`FirstOrder.Language.Theory.relationAlgebra`) using
 exactly Tarski's axioms and prove that its models agree with `RelationAlgebra`.
 
-`Cslib.RelationAlgebra.representableTheory` is also defined, comprising all first-order sentences
-true in every representable relation algebra.
+`FirstOrder.Language.Theory.representableRelationAlgebra` is also defined, comprising all
+first-order sentences true in every representable relation algebra.
 
 ## References
 
@@ -49,17 +49,17 @@ universe u
 namespace Cslib.RelationAlgebra
 
 /-- The function symbols of relation algebras. -/
-inductive FunctionSymbol : ℕ → Type
-  | sup : FunctionSymbol 2
-  | compl : FunctionSymbol 1
-  | mul : FunctionSymbol 2
-  | star : FunctionSymbol 1
-  | one : FunctionSymbol 0
+inductive _root_.FirstOrder.relationAlgebraFunc : ℕ → Type
+  | sup : FirstOrder.relationAlgebraFunc 2
+  | compl : FirstOrder.relationAlgebraFunc 1
+  | mul : FirstOrder.relationAlgebraFunc 2
+  | star : FirstOrder.relationAlgebraFunc 1
+  | one : FirstOrder.relationAlgebraFunc 0
   deriving DecidableEq
 
 /-- The first-order language of relation algebras. -/
 def _root_.FirstOrder.Language.relationAlgebra : FirstOrder.Language where
-  Functions := FunctionSymbol
+  Functions := FirstOrder.relationAlgebraFunc
   Relations := fun _ => Empty
   deriving FirstOrder.Language.IsAlgebraic
 
@@ -78,11 +78,14 @@ instance : Star (Language.relationAlgebra.Term α) := ⟨Functions.apply₁ .sta
 instance : Top (Language.relationAlgebra.Term α) := ⟨1 ⊔ 1ᶜ⟩
 instance : Bot (Language.relationAlgebra.Term α) := ⟨⊤ᶜ⟩
 
-theorem inf_def (x y : Language.relationAlgebra.Term α) : x ⊓ y = (xᶜ ⊔ yᶜ)ᶜ := rfl
+theorem _root_.FirstOrder.Language.relationAlgebra.inf_def (x y : Language.relationAlgebra.Term α) :
+    x ⊓ y = (xᶜ ⊔ yᶜ)ᶜ := rfl
 
-theorem top_def : (⊤ : Language.relationAlgebra.Term α) = 1 ⊔ 1ᶜ := rfl
+theorem _root_.FirstOrder.Language.relationAlgebra.top_def :
+    (⊤ : Language.relationAlgebra.Term α) = 1 ⊔ 1ᶜ := rfl
 
-theorem bot_def : (⊥ : Language.relationAlgebra.Term α) = ⊤ᶜ := rfl
+theorem _root_.FirstOrder.Language.relationAlgebra.bot_def :
+    (⊥ : Language.relationAlgebra.Term α) = ⊤ᶜ := rfl
 
 end Terms
 
@@ -101,19 +104,19 @@ class CompatibleRelationAlgebra (M : Type*) [Max M] [Compl M] [Mul M] [One M] [S
     extends Language.relationAlgebra.Structure M where
   /-- Join in the `Language.relationAlgebra.Structure` is the same as the join given by the
   `Max` instance -/
-  funMap_sup : ∀ v, funMap FunctionSymbol.sup v = v 0 ⊔ v 1
+  funMap_sup : ∀ v, funMap relationAlgebraFunc.sup v = v 0 ⊔ v 1
   /-- Complement in the `Language.relationAlgebra.Structure` is the same as the complement given
   by the `Compl` instance -/
-  funMap_compl : ∀ v, funMap FunctionSymbol.compl v = (v 0)ᶜ
+  funMap_compl : ∀ v, funMap relationAlgebraFunc.compl v = (v 0)ᶜ
   /-- Composition in the `Language.relationAlgebra.Structure` is the same as the composition
   given by the `Mul` instance -/
-  funMap_mul : ∀ v, funMap FunctionSymbol.mul v = v 0 * v 1
+  funMap_mul : ∀ v, funMap relationAlgebraFunc.mul v = v 0 * v 1
   /-- Converse in the `Language.relationAlgebra.Structure` is the same as the converse given by the
   `Star` instance -/
-  funMap_star : ∀ v, funMap FunctionSymbol.star v = star (v 0)
+  funMap_star : ∀ v, funMap relationAlgebraFunc.star v = star (v 0)
   /-- The constant `1` in the `Language.relationAlgebra.Structure` is the same as the constant
   given by the `One` instance -/
-  funMap_one : ∀ v, funMap FunctionSymbol.one v = 1
+  funMap_one : ∀ v, funMap relationAlgebraFunc.one v = 1
 
 open CompatibleRelationAlgebra
 
@@ -166,17 +169,17 @@ theorem realize_compl : xᶜ.realize v = (x.realize v)ᶜ :=
 @[simp]
 theorem realize_inf {A : Type*} [RelationAlgebra A] [CompatibleRelationAlgebra A] {v : α → A} :
     (x ⊓ y).realize v = x.realize v ⊓ y.realize v := by
-  simp [inf_def]
+  simp [Language.relationAlgebra.inf_def]
 
 @[simp]
 theorem realize_top {A : Type*} [RelationAlgebra A] [CompatibleRelationAlgebra A] {v : α → A} :
     (⊤ : Language.relationAlgebra.Term α).realize v = ⊤ := by
-  simp [top_def]
+  simp [Language.relationAlgebra.top_def]
 
 @[simp]
 theorem realize_bot {A : Type*} [RelationAlgebra A] [CompatibleRelationAlgebra A] {v : α → A} :
     (⊥ : Language.relationAlgebra.Term α).realize v = ⊥ := by
-  simp [bot_def]
+  simp [Language.relationAlgebra.bot_def]
 
 @[simp]
 theorem realize_mul : (x * y).realize v = x.realize v * y.realize v :=
@@ -285,23 +288,23 @@ section
 
 variable (M : Type*) [s : Language.relationAlgebra.Structure M]
 
-/-- The `Max` instance on `M` induced by the interpretation of `FunctionSymbol.sup`. -/
+/-- The `Max` instance on `M` induced by the interpretation of `relationAlgebraFunc.sup`. -/
 abbrev maxOfStructure : Max M where
   max x y := s.funMap .sup ![x, y]
 
-/-- The `Compl` instance on `M` induced by the interpretation of `FunctionSymbol.compl`. -/
+/-- The `Compl` instance on `M` induced by the interpretation of `relationAlgebraFunc.compl`. -/
 abbrev complOfStructure : Compl M where
   compl x := s.funMap .compl ![x]
 
-/-- The `Mul` instance on `M` induced by the interpretation of `FunctionSymbol.mul`. -/
+/-- The `Mul` instance on `M` induced by the interpretation of `relationAlgebraFunc.mul`. -/
 abbrev mulOfStructure : Mul M where
   mul x y := s.funMap .mul ![x, y]
 
-/-- The `One` instance on `M` induced by the interpretation of `FunctionSymbol.one`. -/
+/-- The `One` instance on `M` induced by the interpretation of `relationAlgebraFunc.one`. -/
 abbrev oneOfStructure : One M where
   one := s.funMap .one ![]
 
-/-- The `Star` instance on `M` induced by the interpretation of `FunctionSymbol.star`. -/
+/-- The `Star` instance on `M` induced by the interpretation of `relationAlgebraFunc.star`. -/
 abbrev starOfStructure : Star M where
   star x := s.funMap .star ![x]
 
@@ -362,21 +365,24 @@ abbrev compatibleOfModel (M : Type*) [Language.relationAlgebra.Structure M]
 end
 
 /-- The first-order sentences of representable relation algebras. -/
-def representableTheory : Language.relationAlgebra.Theory :=
+def _root_.FirstOrder.Language.Theory.representableRelationAlgebra :
+    Language.relationAlgebra.Theory :=
   {φ | ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α], Representable α → α ⊨ φ}
 
-theorem subset_representableTheory_iff {T : Language.relationAlgebra.Theory} :
-    T ⊆ representableTheory.{u} ↔
+theorem _root_.FirstOrder.Language.Theory.subset_representableRelationAlgebra_iff
+    {T : Language.relationAlgebra.Theory} :
+    T ⊆ Theory.representableRelationAlgebra.{u} ↔
       ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α], Representable α → α ⊨ T :=
   ⟨fun h α _ _ hr => (Theory.model_iff T).mpr fun _ hφ => h hφ α hr,
     fun h _ hφ α _ _ hr => (Theory.model_iff T).mp (h α hr) _ hφ⟩
 
-theorem relationAlgebra_subset_representableTheory :
-    Theory.relationAlgebra ⊆ representableTheory.{u} :=
-  subset_representableTheory_iff.mpr fun _ _ _ _ => inferInstance
+theorem _root_.FirstOrder.Language.Theory.relationAlgebra_subset_representableRelationAlgebra :
+    Theory.relationAlgebra ⊆ Theory.representableRelationAlgebra.{u} :=
+  Theory.subset_representableRelationAlgebra_iff.mpr fun _ _ _ _ => inferInstance
 
-theorem Representable.model_representableTheory {α : Type u} [RelationAlgebra α]
-    [CompatibleRelationAlgebra α] (h : Representable α) : α ⊨ representableTheory.{u} :=
-  subset_representableTheory_iff.mp (Set.Subset.refl _) α h
+theorem Representable.model_representableRelationAlgebra {α : Type u} [RelationAlgebra α]
+    [CompatibleRelationAlgebra α] (h : Representable α) :
+    α ⊨ Theory.representableRelationAlgebra.{u} :=
+  Theory.subset_representableRelationAlgebra_iff.mp (Set.Subset.refl _) α h
 
 end Cslib.RelationAlgebra
