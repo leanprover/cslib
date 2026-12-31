@@ -46,48 +46,49 @@ first-order sentences true in every representable relation algebra.
 
 universe u
 
-namespace Cslib.RelationAlgebra
+namespace FirstOrder
 
 /-- The function symbols of relation algebras. -/
-inductive _root_.FirstOrder.relationAlgebraFunc : ℕ → Type
-  | sup : FirstOrder.relationAlgebraFunc 2
-  | compl : FirstOrder.relationAlgebraFunc 1
-  | mul : FirstOrder.relationAlgebraFunc 2
-  | star : FirstOrder.relationAlgebraFunc 1
-  | one : FirstOrder.relationAlgebraFunc 0
+inductive relationAlgebraFunc : ℕ → Type
+  | sup : relationAlgebraFunc 2
+  | compl : relationAlgebraFunc 1
+  | mul : relationAlgebraFunc 2
+  | star : relationAlgebraFunc 1
+  | one : relationAlgebraFunc 0
   deriving DecidableEq
 
 /-- The first-order language of relation algebras. -/
-def _root_.FirstOrder.Language.relationAlgebra : FirstOrder.Language where
-  Functions := FirstOrder.relationAlgebraFunc
+def Language.relationAlgebra : Language where
+  Functions := relationAlgebraFunc
   Relations := fun _ => Empty
-  deriving FirstOrder.Language.IsAlgebraic
+  deriving Language.IsAlgebraic
 
-open FirstOrder FirstOrder.Language Structure
-
-section Terms
+namespace Language.relationAlgebra
 
 variable {α : Type*}
 
-instance : Max (Language.relationAlgebra.Term α) := ⟨Functions.apply₂ .sup⟩
-instance : Compl (Language.relationAlgebra.Term α) := ⟨Functions.apply₁ .compl⟩
-instance : Min (Language.relationAlgebra.Term α) := ⟨fun x y => (xᶜ ⊔ yᶜ)ᶜ⟩
-instance : Mul (Language.relationAlgebra.Term α) := ⟨Functions.apply₂ .mul⟩
-instance : One (Language.relationAlgebra.Term α) := ⟨Constants.term .one⟩
-instance : Star (Language.relationAlgebra.Term α) := ⟨Functions.apply₁ .star⟩
-instance : Top (Language.relationAlgebra.Term α) := ⟨1 ⊔ 1ᶜ⟩
-instance : Bot (Language.relationAlgebra.Term α) := ⟨⊤ᶜ⟩
+instance : Max (relationAlgebra.Term α) := ⟨Functions.apply₂ .sup⟩
+instance : Compl (relationAlgebra.Term α) := ⟨Functions.apply₁ .compl⟩
+instance : Min (relationAlgebra.Term α) := ⟨fun x y => (xᶜ ⊔ yᶜ)ᶜ⟩
+instance : Mul (relationAlgebra.Term α) := ⟨Functions.apply₂ .mul⟩
+instance : One (relationAlgebra.Term α) := ⟨Constants.term .one⟩
+instance : Star (relationAlgebra.Term α) := ⟨Functions.apply₁ .star⟩
+instance : Top (relationAlgebra.Term α) := ⟨1 ⊔ 1ᶜ⟩
+instance : Bot (relationAlgebra.Term α) := ⟨⊤ᶜ⟩
 
-theorem _root_.FirstOrder.Language.relationAlgebra.inf_def (x y : Language.relationAlgebra.Term α) :
-    x ⊓ y = (xᶜ ⊔ yᶜ)ᶜ := rfl
+theorem inf_def (x y : relationAlgebra.Term α) : x ⊓ y = (xᶜ ⊔ yᶜ)ᶜ := rfl
 
-theorem _root_.FirstOrder.Language.relationAlgebra.top_def :
-    (⊤ : Language.relationAlgebra.Term α) = 1 ⊔ 1ᶜ := rfl
+theorem top_def : (⊤ : relationAlgebra.Term α) = 1 ⊔ 1ᶜ := rfl
 
-theorem _root_.FirstOrder.Language.relationAlgebra.bot_def :
-    (⊥ : Language.relationAlgebra.Term α) = ⊤ᶜ := rfl
+theorem bot_def : (⊥ : relationAlgebra.Term α) = ⊤ᶜ := rfl
 
-end Terms
+end Language.relationAlgebra
+
+end FirstOrder
+
+namespace Cslib.RelationAlgebra
+
+open FirstOrder FirstOrder.Language Structure
 
 /--
 A Type `M` is a `CompatibleRelationAlgebra` if it is a structure for the language of relation
