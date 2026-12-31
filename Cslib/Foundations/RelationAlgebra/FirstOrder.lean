@@ -33,7 +33,8 @@ We express the theory of relation algebras (`FirstOrder.Language.Theory.relation
 exactly Tarski's axioms and prove that its models agree with `RelationAlgebra`.
 
 `FirstOrder.Language.Theory.representableRelationAlgebra` is also defined, comprising all
-first-order sentences true in every representable relation algebra.
+first-order sentences true in every representable relation algebra in `Type`, as justified by
+`FirstOrder.Language.Theory.representableRelationAlgebra_model_iff`.
 
 ## References
 
@@ -363,9 +364,25 @@ abbrev compatibleOfModel (M : Type*) [Language.relationAlgebra.Structure M]
 
 end
 
-/-- The first-order sentences of representable relation algebras. -/
+/-- The first-order sentences of representable relation algebras in `Type`, as justified by
+`FirstOrder.Language.Theory.representableRelationAlgebra_model_iff`. -/
 def _root_.FirstOrder.Language.Theory.representableRelationAlgebra :
     Language.relationAlgebra.Theory :=
   {φ | ∀ (α : Type) [RelationAlgebra α] [CompatibleRelationAlgebra α], Representable α → α ⊨ φ}
+
+theorem_wanted Representable.model_representableRelationAlgebra {α : Type*} [RelationAlgebra α]
+    [CompatibleRelationAlgebra α] (h : Representable α) :
+    α ⊨ Theory.representableRelationAlgebra
+
+theorem_wanted Representable.of_model {α : Type*} [RelationAlgebra α]
+    [CompatibleRelationAlgebra α] (h : α ⊨ Theory.representableRelationAlgebra) :
+    Representable α
+
+/-- The models of `FirstOrder.Language.Theory.representableRelationAlgebra` are exactly the
+representable relation algebras. -/
+theorem_wanted _root_.FirstOrder.Language.Theory.representableRelationAlgebra_model_iff {α : Type*}
+    [RelationAlgebra α] [CompatibleRelationAlgebra α] :
+    α ⊨ Theory.representableRelationAlgebra ↔ Representable α :=
+  ⟨❰Representable.of_model❱, ❰Representable.model_representableRelationAlgebra❱⟩
 
 end Cslib.RelationAlgebra
