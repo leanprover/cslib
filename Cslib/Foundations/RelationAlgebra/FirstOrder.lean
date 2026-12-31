@@ -12,7 +12,7 @@ public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.ModelTheory.Semantics
 
 import Mathlib.Data.Set.Finite.Range
-import Mathlib.Tactic.DeriveFintype
+import Mathlib.Tactic.DeriveFintype -- shake: keep
 
 /-!
 
