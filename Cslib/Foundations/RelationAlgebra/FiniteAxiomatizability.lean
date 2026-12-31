@@ -258,12 +258,6 @@ theorem eventually_model_of_atomic (hfin : T.Finite)
   (Ultraproduct.eventually_model_iff_of_finite hfin).mpr fun _ hU =>
     hT _ (representable_ultraproduct B hU)
 
-/-- TODO -/
-theorem eventually_model (hfin : T.Finite)
-    (hT : T ⊆ Theory.representableRelationAlgebra.{u}) : ∀ᶠ n in atTop, PrefixAlgebra B n ⊨ T :=
-  eventually_model_of_atomic B hfin fun α _ _ _ _ _ =>
-    Theory.subset_representableRelationAlgebra_iff.mp hT α
-
 end PrefixAlgebra
 
 /-! TODO -/
