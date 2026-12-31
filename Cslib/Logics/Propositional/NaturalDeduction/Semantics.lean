@@ -220,14 +220,12 @@ theorem_wanted derivableIn_cpl_iff_forall_valid_bool {Γ : Ctx Atom} {A : Propos
 
 open Modal Order
 
-variable {τ : PFunctor} [τ.Unary] [Unique τ.A] {World : Type*}
-
 /-- The **soundness theorem** for the modal translation: derivable sequents are satisfied. -/
-theorem satisfies_toModal_of_derivableIn
+theorem satisfies_toModal_of_derivableIn {World : Type*}
     {Γ : Ctx Atom} {B : Proposition Atom} (h : DerivableIn (ND T) (Γ ⊢ B))
-    (m : Model World τ Atom) [Std.Refl m.rel] [IsTrans World m.rel] {w : World}
-    (hT : ∀ A ∈ T, ⇓Modal[m,w ⊨ A.toModal τ]) (hΓ : ∀ A ∈ Γ, ⇓Modal[m,w ⊨ A.toModal τ]) :
-    ⇓Modal[m,w ⊨ B.toModal τ] := by
+    (m : Model World .y.{1, 1} Atom) [Std.Refl m.rel] [IsTrans World m.rel] {w : World}
+    (hT : ∀ A ∈ T, ⇓Modal[m,w ⊨ A.toModal]) (hΓ : ∀ A ∈ Γ, ⇓Modal[m,w ⊨ A.toModal]) :
+    ⇓Modal[m,w ⊨ B.toModal] := by
   rcases h with ⟨D : Derivation T Γ B⟩
   induction D generalizing w with
   | ax hA => exact hT _ hA
@@ -243,18 +241,16 @@ theorem satisfies_toModal_of_derivableIn
 /-- The **completeness theorem** for the modal translation: a proposition is derivable if and
 only if its modal translation satisfied in any frame. -/
 theorem derivableIn_nd₁_iff_forall_satisfies_toModal {Atom : Type u} [DecidableEq Atom]
-    {T : Set (Proposition Atom)} {A : Proposition Atom} {τ : PFunctor} [τ.Unary] [Unique τ.A] :
+    {T : Set (Proposition Atom)} {A : Proposition Atom} :
     DerivableIn (ND₁ T) A ↔
-      ∀ {World : Type u} (m : Model World τ Atom) [Std.Refl m.rel] [IsTrans World m.rel]
-      (w : World), (∀ B ∈ T, ⇓Modal[m,w ⊨ B.toModal τ]) → ⇓Modal[m,w ⊨ A.toModal τ] := by
+      ∀ {World : Type u} (m : Model World .y.{1, 1} Atom) [Std.Refl m.rel] [IsTrans World m.rel]
+      (w : World), (∀ B ∈ T, ⇓Modal[m,w ⊨ B.toModal]) → ⇓Modal[m,w ⊨ A.toModal] := by
   constructor
   · intro h World m _ _ w hT
     exact satisfies_toModal_of_derivableIn h m hT (by simp)
-  · intro h
-    specialize h (pfilterModel τ (Lindenbaum.val T))
-    simp_rw [Subtype.forall, pfilterModel_satisfies_toModal_iff] at h
-    exact Lindenbaum.derivableIn_of_interp_eq_top <|
-      DistribLattice.eq_top_of_forall_pfilter_isPrime_mem fun F hF ↦
-      h F hF (Lindenbaum.val_interp_of_mem · · ▸ F.top_mem)
+  · apply_rw [← Lindenbaum.derivableIn_of_interp_eq_top, ← forall_satisfies_pfilterModel_iff.mp]
+    intro h F hF
+    apply h (pfilterModel (Lindenbaum.val T)) ⟨F, hF⟩
+    simp +contextual [pfilterModel_satisfies_toModal_iff, Lindenbaum.val_interp_of_mem]
 
 end Cslib.Logic.PL.NaturalDeduction

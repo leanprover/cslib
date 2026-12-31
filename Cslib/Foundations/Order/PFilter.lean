@@ -9,7 +9,12 @@ module
 public import Cslib.Init
 public import Mathlib.Order.PrimeSeparator
 
-/-!-/
+/-! # Auxilliary results for `Order.PFilter`
+
+Many of these results will be superceded if
+[Mathlib PR #34855](https://github.com/leanprover-community/mathlib4/pull/34855) using `to_dual`
+for `Order.Ideal` and `Order.PFilter` is merged.
+-/
 
 @[expose] public section
 
@@ -80,7 +85,7 @@ lemma disjoint_idealPrincipal_iff {α : Type*} [Preorder α] {F : PFilter α} {a
 
 end Order.PFilter
 
-open Order
+open Order PFilter
 
 theorem DistribLattice.exists_prime_pair_of_disjoint {α : Type*} [DistribLattice α] {I : Ideal α}
     {F : PFilter α} (h : Disjoint (I : Set α) F) :
@@ -90,12 +95,27 @@ theorem DistribLattice.exists_prime_pair_of_disjoint {α : Type*} [DistribLattic
 
 theorem DistribLattice.exists_pfilter_isPrime_notMem {α : Type*} [DistribLattice α] {a : α}
     {F : PFilter α} (h : a ∉ F) : ∃ F' : PFilter α, F'.IsPrime ∧ F ≤ F' ∧ a ∉ F' := by
-  simp_rw [← PFilter.disjoint_idealPrincipal_iff] at h ⊢
+  simp_rw [← disjoint_idealPrincipal_iff] at h ⊢
   obtain ⟨P, haP, hFP⟩ := exists_prime_pair_of_disjoint h.symm
   exact ⟨P.F, P.F_isPrime, hFP, P.disjoint.symm.mono_right haP⟩
 
 theorem DistribLattice.eq_top_of_forall_pfilter_isPrime_mem {α : Type*} [DistribLattice α]
     [OrderTop α] {a : α} (ha : ∀ F : PFilter α, F.IsPrime → a ∈ F) : a = ⊤ := by
   contrapose! ha
-  obtain ⟨F, hF, _, ha⟩ := exists_pfilter_isPrime_notMem fun h ↦ ha <| PFilter.mem_bot_iff.mp h
+  obtain ⟨F, hF, _, ha⟩ := exists_pfilter_isPrime_notMem fun h ↦ ha <| mem_bot_iff.mp h
   exact ⟨F, hF, ha⟩
+
+theorem GeneralizedHeytingAlgebra.himp_mem_pfilter_iff {α : Type*} [GeneralizedHeytingAlgebra α]
+    {a b : α} {F : PFilter α} :
+    a ⇨ b ∈ F ↔ ∀ (G : PFilter α), G.IsPrime → F ≤ G → a ∈ G → b ∈ G := by
+  constructor
+  · intro h G hG hle ha
+    exact G.mem_of_le inf_himp_le <| G.inf_mem ha (mem_of_mem_of_le h hle)
+  · intro h
+    by_contra hmem
+    have : b ∉ F ⊔ principal a := by
+      simp_rw [mem_sup_principal, ← le_himp_iff]
+      exact fun ⟨c, hcF, hc⟩ ↦ hmem <| mem_of_le hc hcF
+    obtain ⟨G, hG, hle, hb⟩ := DistribLattice.exists_pfilter_isPrime_notMem this
+    exact hb <| h G hG (le_sup_left.trans hle)
+      (mem_of_mem_of_le (mem_principal_self a) (le_sup_right.trans hle))
