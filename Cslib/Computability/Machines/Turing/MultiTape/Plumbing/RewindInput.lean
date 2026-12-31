@@ -8,6 +8,8 @@ module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.ExtendTapes
 
+import Mathlib.Algebra.BigOperators.Fin
+
 /-!
 # A machine that rewinds the input head
 
@@ -36,6 +38,10 @@ From position `p` the run halts after `p + 1` steps, or after `2` steps if `p = 
 
 * `Turing.MultiTapeTM.transformsWithinCells_rewindInput`: the run of `rewindInput` inside a machine
   with `k` work tapes, started on any tapes.
+* `Turing.MultiTapeTM.TransformsWithinCells.rewind`: after a computation from the initial tapes,
+  rewinding uses the same cells and takes at most the computation's time bound plus two steps.
+* `Turing.MultiTapeTM.ComputesInTimeAndSpace.disjointTapes`: two computations on the same input
+  with disjoint work tapes and a rewind between them.
 -/
 
 namespace Turing.MultiTapeTM
@@ -121,5 +127,62 @@ public theorem transformsWithinCells_rewindInput {k : ℕ} (d : Tapes k Symbol i
   rw [Rewind.step_eq rfl]
   simp only [rewindInput, tr_ofTr, rewindInputTransition]
   rfl
+
+/-- After a computation from the initial tapes, rewinding takes at most its time bound
+plus two steps and visits no new work cells. The output at handover may be chosen freely. -/
+public theorem TransformsWithinCells.rewind {k t : ℕ} {State : Type*}
+    {tm : MultiTapeTM k Symbol State} {d : Tapes k Symbol input} {cells : Fin k → Finset ℤ}
+    (h : tm.TransformsWithinCells (.init k input) d t cells) (pre : List Symbol) :
+    ((rewindInput Symbol).extendTapes (noTapes k)).TransformsWithinCells
+      { d with output := pre } { d with output := pre, inputPos := 1 } (t + 2) cells := by
+  refine (transformsWithinCells_rewindInput { d with output := pre } h.last_mem).mono ?_ le_rfl
+  obtain ⟨p, hh, hl, ht, -⟩ := SetRel.reachesWithin_iff.mp h
+  apply Nat.add_le_add_right
+  rw [Nat.sub_le_iff_le_add, Nat.add_comm t]
+  simpa [hh, hl, Tapes.init] using (inputPos_last_runPath_le p).trans (Nat.add_le_add_left ht _)
+
+/-- Run two computations on the same input using disjoint groups of work tapes, with a
+rewind between them. All three runs stay within the same set of cells. Each of the `m - k₂`
+unused tapes in the second group contributes only its initial cell.
+
+The caller supplies the output `pre` at the handover. Concatenation keeps the first output,
+whereas branching consumes it to select a branch and starts the rewind with empty output. -/
+public theorem ComputesInTimeAndSpace.disjointTapes {k₁ k₂ m : ℕ} {State₁ State₂ : Type*}
+    {tm₁ : MultiTapeTM k₁ Symbol State₁} {tm₂ : MultiTapeTM k₂ Symbol State₂}
+    {out₁ out₂ : List Symbol} {t₁ t₂ s₁ s₂ : ℕ}
+    (h₁ : tm₁.ComputesInTimeAndSpace input out₁ t₁ s₁)
+    (h₂ : tm₂.ComputesInTimeAndSpace input out₂ t₂ s₂) (hkm : k₂ ≤ m) (pre : List Symbol) :
+    ∃ (d d' : Tapes (k₁ + m) Symbol input) (cells : Fin (k₁ + m) → Finset ℤ),
+      (tm₁.extendTapes (Fin.castAddEmb m)).TransformsWithinCells (.init _ input) d t₁ cells ∧
+      d.output = out₁ ∧
+      ((rewindInput Symbol).extendTapes (noTapes (k₁ + m))).TransformsWithinCells
+        { d with output := pre } { d with output := pre, inputPos := 1 } (t₁ + 2) cells ∧
+      (tm₂.extendTapes ((Fin.castLEEmb hkm).trans (Fin.natAddEmb k₁))).TransformsWithinCells
+        { d with output := pre, inputPos := 1 } d' t₂ cells ∧
+      d'.output = pre ++ out₂ ∧ ∑ i, (cells i).card ≤ s₁ + s₂ + (m - k₂) := by
+  obtain ⟨d₁, cells₁, r₁, rfl, hs₁⟩ := computesInTimeAndSpace_iff_transformsWithinCells.mp h₁
+  obtain ⟨d₂, cells₂, r₂, rfl, hs₂⟩ := computesInTimeAndSpace_iff_transformsWithinCells.mp h₂
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hkm
+  -- Each unused tape contributes only its initial cell.
+  let cells := Fin.append cells₁ (Fin.append cells₂ fun _ : Fin l => {(0 : ℤ)})
+  have h0 : ∀ i, (0 : ℤ) ∈ cells i := by
+    simpa [cells, Fin.forall_fin_add] using And.intro r₁.head_mem r₂.head_mem
+  let D : Tapes (k₁ + (k₂ + l)) Symbol input :=
+    ⟨d₁.inputPos, Fin.append d₁.workTapes fun _ _ => none,
+      Fin.append d₁.workTapePos fun _ => 0, d₁.output⟩
+  have ha : (tm₁.extendTapes (Fin.castAddEmb (k₂ + l))).TransformsWithinCells
+      (.init _ input) D t₁ cells :=
+    .extendTapes _ (by simpa [Tapes.restrict, Tapes.init, D, cells] using r₁)
+      (by simp [Fin.forall_fin_add, D, Tapes.init]) (fun i _ => h0 i)
+  let D' : Tapes (k₁ + (k₂ + l)) Symbol input :=
+    ⟨d₂.inputPos, Fin.append d₁.workTapes (Fin.append d₂.workTapes fun _ _ => none),
+      Fin.append d₁.workTapePos (Fin.append d₂.workTapePos fun _ => 0), pre ++ d₂.output⟩
+  refine ⟨D, D', cells, ha, rfl, ha.rewind pre, ?_, rfl, ?_⟩
+  · refine .extendTapes ((Fin.castAddEmb l).trans (Fin.natAddEmb k₁)) ?_ ?_
+      fun i _ => ha.last_mem i
+    · simpa [Tapes.restrict, Tapes.init, D, D', cells] using r₂.prependOutput pre
+    · simp [Fin.forall_fin_add, D, D']
+  · simp [cells, Fin.sum_univ_add]
+    omega
 
 end Turing.MultiTapeTM

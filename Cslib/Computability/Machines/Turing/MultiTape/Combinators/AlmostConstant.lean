@@ -8,6 +8,8 @@ module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 
+import Cslib.Computability.Machines.Turing.MultiTape.Combinators.Prefixes
+import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithinCells
 import Mathlib.Data.Fintype.Sum
 
 /-!
@@ -46,28 +48,6 @@ of `f` is the fixed Boolean string `out` outside of the finite set `S`. -/
 
 variable {α β : Type*} {encIn : α ↪ List Bool} {encOut : β ↪ List Bool} {f : α → β}
   {S : Finset α} {out : List Bool}
-
-/-- The prefixes of the encodings of the elements of a finite set `S`, together with the empty list.
-
-The empty list has to be added explicitly for the case where `S` is empty: `almostConstTM` uses
-the elements of this set as its states while reading the input, so the set has to contain the
-starting state `[]` even if there is nothing to distinguish. -/
-def encPrefixes (encIn : α ↪ List Bool) (S : Finset α) : Finset (List Bool) :=
-  insert [] (S.biUnion fun a => (encIn a).inits.toFinset)
-
-lemma mem_encPrefixes {p : List Bool} {a : α} (ha : a ∈ S) (h : p <+: encIn a) :
-    p ∈ encPrefixes encIn S := by
-  simp only [encPrefixes, Finset.mem_insert, Finset.mem_biUnion, List.mem_toFinset, List.mem_inits]
-  exact Or.inr ⟨a, ha, h⟩
-
-/-- The set of prefixes is closed under taking prefixes. -/
-lemma prefix_mem_encPrefixes {p q : List Bool} (h : p ∈ encPrefixes encIn S) (hq : q <+: p) :
-    q ∈ encPrefixes encIn S := by
-  simp only [encPrefixes, Finset.mem_insert, Finset.mem_biUnion, List.mem_toFinset,
-    List.mem_inits] at h ⊢
-  rcases h with rfl | ⟨a, ha, hp⟩
-  · exact Or.inl (List.prefix_nil.mp hq)
-  · exact Or.inr ⟨a, ha, hq.trans hp⟩
 
 /-- The suffixes of the default output and of the encoded values of `f` on `S`. -/
 def outSuffixes (encOut : β ↪ List Bool) (f : α → β) (S : Finset α) (out : List Bool) :
@@ -151,7 +131,7 @@ before halting. -/
 noncomputable def almostConstTM (encIn : α ↪ List Bool) (encOut : β ↪ List Bool) (f : α → β)
     (S : Finset α) (out : List Bool) :
     MultiTapeTM 0 Bool (AlmostConstState encIn encOut f S out) :=
-  ofTr (Sum.inl ⟨[], by simp [encPrefixes]⟩) fun q input _ =>
+  ofTr (Sum.inl ⟨[], by simp [mem_encPrefixes_iff]⟩) fun q input _ =>
     match q with
     | Sum.inl p =>
       match input with
@@ -170,82 +150,23 @@ noncomputable def almostConstTM (encIn : α ↪ List Bool) (encOut : β ↪ List
         if w.val = [] then none
         else some (Sum.inr ⟨w.val.tail, tail_mem_outSuffixes w.property⟩)⟩
 
-/-- The configuration reached after `j` steps of reading the input. -/
-lemma runFrom_read (a : α) {j : ℕ} (hj : j ≤ (encIn a).length)
-    (hmem : (encIn a).take j ∈ encPrefixes encIn S) :
-    (almostConstTM encIn encOut f S out).runFrom
-        ((almostConstTM encIn encOut f S out).initCfg (encIn a)) j =
-      { state := some (Sum.inl ⟨(encIn a).take j, hmem⟩),
-        inputPos := ⟨1 + j, by omega⟩,
-        workTapes := fun _ _ => none,
-        workTapePos := fun _ => 0,
-        output := [] } := by
-  simp only [runFrom]
-  induction j with
-  | zero =>
-    simp only [Function.iterate_zero_apply, MultiTapeNTM.initCfg, List.take_zero]
-    ext <;> simp [almostConstTM]
-  | succ j ih =>
-    have hprefix : (encIn a).take j <+: (encIn a).take (j + 1) := by
-      simp
-    have hmem' : (encIn a).take j ∈ encPrefixes encIn S := prefix_mem_encPrefixes hmem hprefix
-    have hcat : (encIn a).take j ++ [(encIn a)[j]] ∈ encPrefixes encIn S := by
-      grind [List.take_concat_get']
-    have hmove : moveInputPos (⟨1 + j, by omega⟩ : Fin ((encIn a).length + 2)) SignType.pos
-        = ⟨1 + (j + 1), by omega⟩ := by
-      grind [moveInputPos_pos_of_ne_right]
-    have hstart : 1 + j ≠ 0 := by omega
-    have hend : 1 + j ≠ (encIn a).length + 1 := by omega
-    have hprev : 1 + j - 1 = j := by omega
-    rw [Function.iterate_succ_apply', ih (by omega) hmem']
-    rw [step_of_state (by rfl)]
-    simp only [Action.apply, almostConstTM, tr_ofTr, Cfg.inputSymbol, Fin.ext_iff,
-      Fin.val_zero, hstart, hend, hprev, reduceDIte, hcat]
-    exact Cfg.ext_zero_tapes (by grind [List.take_concat_get']) hmove (by simp)
-
-/-- The configuration reached after having emitted the first `i` symbols of `w`, starting from a
-configuration that is about to emit `w`. -/
-lemma runFrom_write {input : List Bool} (pos : Fin (input.length + 2)) (o : List Bool)
-    {w : List Bool} (hw : w ∈ outSuffixes encOut f S out) {i : ℕ} (hi : i ≤ w.length) :
-    (almostConstTM encIn encOut f S out).runFrom
-        { state := some (Sum.inr ⟨w, hw⟩), inputPos := pos, workTapes := fun _ _ => none,
-          workTapePos := fun _ => 0, output := o } i =
-      { state := some (Sum.inr ⟨w.drop i, suffix_mem_outSuffixes hw (w.drop_suffix i)⟩),
-        inputPos := pos,
-        workTapes := fun _ _ => none,
-        workTapePos := fun _ => 0,
-        output := o ++ w.take i } := by
-  simp only [runFrom]
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    have hilt : i < w.length := by omega
-    have htake := List.take_concat_get' w i hilt
-    have hnotdone : ¬ (w.length ≤ i) := by omega
-    rw [Function.iterate_succ_apply', ih (by omega)]
-    rw [step_of_state (by rfl)]
-    simp only [Action.apply, almostConstTM, tr_ofTr, List.head?_drop,
-      List.getElem?_eq_getElem hilt, List.drop_eq_nil_iff, hnotdone, reduceIte, List.tail_drop,
-      moveInputPos_zero, Option.toList_some]
-    exact Cfg.ext_zero_tapes rfl rfl (by grind)
-
-/-- Starting from a configuration that is about to emit `w`, the machine halts after `w.length + 1`
-steps, having emitted `w`. -/
-lemma runFrom_write_halted {input : List Bool} (pos : Fin (input.length + 2)) (o : List Bool)
+/-- Emit the remaining word one symbol per step, then halt on the empty suffix. -/
+lemma runsWithinCells_write {input : List Bool} (pos : Fin (input.length + 2)) (o : List Bool)
     {w : List Bool} (hw : w ∈ outSuffixes encOut f S out) :
-    (almostConstTM encIn encOut f S out).runFrom
-        { state := some (Sum.inr ⟨w, hw⟩), inputPos := pos, workTapes := fun _ _ => none,
-          workTapePos := fun _ => 0, output := o } (w.length + 1) =
-      { state := none,
-        inputPos := pos,
-        workTapes := fun _ _ => none,
-        workTapePos := fun _ => 0,
-        output := o ++ w } := by
-  rw [runFrom, Function.iterate_succ_apply', ← runFrom, runFrom_write pos o hw le_rfl]
-  rw [step_of_state (by rfl)]
-  simp only [Action.apply, almostConstTM, tr_ofTr, List.drop_length, reduceIte,
-    List.head?_nil, moveInputPos_zero, Option.toList_none, List.append_nil, List.take_length]
-  exact Cfg.ext_zero_tapes rfl rfl (by simp)
+    (almostConstTM encIn encOut f S out).RunsWithinCells
+      ⟨some (.inr ⟨w, hw⟩), pos, nofun, nofun, o⟩
+      ⟨none, pos, nofun, nofun, o ++ w⟩ (w.length + 1) Fin.elim0 := by
+  induction w generalizing o with
+  | nil =>
+    refine .single (mem_stepRel_iff.mpr ?_) nofun nofun
+    rw [step_of_state rfl]
+    apply Cfg.ext_zero_tapes <;> simp [almostConstTM, Action.apply]
+  | cons b w ih =>
+    have h := ih (o ++ [b]) (tail_mem_outSuffixes hw)
+    rw [List.append_assoc] at h
+    refine .head (mem_stepRel_iff.mpr ?_) nofun h
+    rw [step_of_state rfl]
+    apply Cfg.ext_zero_tapes <;> simp [almostConstTM, Action.apply]
 
 /-- A constant time bound for the machine `almostConstTM`. -/
 @[expose]
@@ -253,87 +174,70 @@ public def almostConstTime (encIn : α ↪ List Bool) (encOut : β ↪ List Bool
     (S : Finset α) (out : List Bool) : ℕ :=
   2 + out.length + S.sup fun a => (encIn a).length + (encOut (f a)).length
 
-lemma length_le_sup_of_mem_encPrefixes {p : List Bool} (h : p ∈ encPrefixes encIn S) :
-    p.length ≤ S.sup fun a => (encIn a).length + (encOut (f a)).length := by
-  simp only [encPrefixes, Finset.mem_insert, Finset.mem_biUnion, List.mem_toFinset,
-    List.mem_inits] at h
-  rcases h with rfl | ⟨a, ha, hp⟩
-  · simp
-  · have hsup : (encIn a).length + (encOut (f a)).length ≤
-        S.sup fun a => (encIn a).length + (encOut (f a)).length :=
-      Finset.le_sup (f := fun a => (encIn a).length + (encOut (f a)).length) ha
-    have := hp.length_le
+/-- At each stored prefix there is time to switch to writing, emit the result and halt. -/
+lemma read_write_time_le (h : ∀ a ∉ S, encOut (f a) = out) (a : α) {j : ℕ}
+    (hj : j ≤ (encIn a).length) (hmem : (encIn a).take j ∈ encPrefixes encIn S) :
+    j + 1 + ((encOut (f a)).length + 1) ≤ almostConstTime encIn encOut f S out := by
+  unfold almostConstTime
+  have hsup (b : α) (hb : b ∈ S) := Finset.le_sup
+    (f := fun a => (encIn a).length + (encOut (f a)).length) hb
+  by_cases ha : a ∈ S
+  · have := hsup a ha
+    omega
+  rw [h a ha]
+  have hlen := List.length_take_of_le hj
+  rcases mem_encPrefixes_iff.mp hmem with he | ⟨b, hb, hp⟩
+  · rw [he, List.length_nil] at hlen
+    omega
+  · have hp' := hp.length_le
+    have := hsup b hb
     omega
 
-/-- The machine reaches the state in which it starts emitting the encoded output after a number
-of steps that is bounded independently of the input. -/
-lemma reaches_write (h : ∀ a ∉ S, encOut (f a) = out) (a : α) :
-    ∃ (j : ℕ) (hj : j ≤ (encIn a).length),
-      j + (encOut (f a)).length ≤
-        out.length + S.sup (fun a => (encIn a).length + (encOut (f a)).length) ∧
-      (almostConstTM encIn encOut f S out).runFrom
-          ((almostConstTM encIn encOut f S out).initCfg (encIn a)) (j + 1) =
-        { state := some (Sum.inr ⟨encOut (f a), encOut_mem_outSuffixes h a⟩),
-          inputPos := ⟨1 + j, by omega⟩,
-          workTapes := fun _ _ => none,
-          workTapePos := fun _ => 0,
-          output := [] } := by
-  set j := Nat.findGreatest (fun j => (encIn a).take j ∈ encPrefixes encIn S) (encIn a).length
-    with hjdef
-  have hmem : (encIn a).take j ∈ encPrefixes encIn S :=
-    Nat.findGreatest_spec (P := fun j => (encIn a).take j ∈ encPrefixes encIn S)
-      (Nat.zero_le _) (by simp [encPrefixes])
-  have hjle : j ≤ (encIn a).length := Nat.findGreatest_le _
-  have hjsup : j ≤ S.sup fun a => (encIn a).length + (encOut (f a)).length := by
-    have hlen := length_le_sup_of_mem_encPrefixes (encOut := encOut) (f := f) hmem
-    rw [List.length_take] at hlen
-    omega
-  use j, hjle
-  constructor
-  · by_cases ha : a ∈ S
-    · grind [Finset.le_sup (f := fun a => (encIn a).length + (encOut (f a)).length) ha]
-    · grind [h a ha]
-  rw [runFrom, Function.iterate_succ_apply', ← runFrom, runFrom_read a hjle hmem]
-  rcases eq_or_lt_of_le hjle with heq | hlt
-  · -- the whole input has been read, so the machine decodes it
-    have hend : 1 + j = (encIn a).length + 1 := by omega
-    have hdec : encodedFun encIn encOut f S out ((encIn a).take j) = encOut (f a) := by
-      rw [heq, List.take_length]
-      by_cases ha : a ∈ S
-      · exact encodedFun_enc ha
-      · rw [encodedFun_enc_of_notMem ha, h a ha]
-    rw [step_of_state (by rfl)]
-    simp only [almostConstTM, tr_ofTr, Cfg.inputSymbol, Fin.ext_iff, Fin.val_zero, hend,
-      reduceDIte, dite_eq_ite, ite_self, hdec]
-    exact Cfg.ext_zero_tapes rfl (by simp) (by simp)
-  · -- the prefix read so far cannot be extended, so the machine emits the default output
-    have hend : 1 + j ≠ (encIn a).length + 1 := by omega
-    have hprev : 1 + j - 1 = j := by omega
-    have hnotmem : (encIn a).take (j + 1) ∉ encPrefixes encIn S :=
-      Nat.findGreatest_is_greatest (hjdef ▸ Nat.lt_succ_self j) (by omega)
-    have hcat : (encIn a).take j ++ [(encIn a)[j]] ∉ encPrefixes encIn S := by
-      grind [List.take_concat_get']
-    have ha : a ∉ S := fun ha => hnotmem (mem_encPrefixes ha ((encIn a).take_prefix _))
-    have hstart : 1 + j ≠ 0 := by omega
-    rw [step_of_state (by rfl)]
-    simp only [Action.apply, almostConstTM, tr_ofTr, Cfg.inputSymbol, Fin.ext_iff,
-      Fin.val_zero, hstart, hend, hprev, reduceDIte, hcat, moveInputPos_zero]
-    refine Cfg.ext_zero_tapes ?_ (by simp) (by simp)
-    simp only [Option.some.injEq, Sum.inr.injEq, Subtype.mk.injEq]
-    exact (h a ha).symm
+/-- After reading a stored prefix of length `j`, reach the writing phase with enough time
+left to emit the result and halt. -/
+lemma reaches_write (h : ∀ a ∉ S, encOut (f a) = out) (a : α) {j : ℕ}
+    (hj : j ≤ (encIn a).length) (hmem : (encIn a).take j ∈ encPrefixes encIn S) :
+    ∃ (pos : Fin ((encIn a).length + 2)) (t : ℕ),
+      j + t + ((encOut (f a)).length + 1) ≤ almostConstTime encIn encOut f S out ∧
+      (almostConstTM encIn encOut f S out).RunsWithinCells (input := encIn a)
+        ⟨some (.inl ⟨(encIn a).take j, hmem⟩), ⟨1 + j, by omega⟩, fun _ _ => none, fun _ => 0, []⟩
+        ⟨some (.inr ⟨encOut (f a), encOut_mem_outSuffixes h a⟩), pos, nofun, nofun, []⟩
+        t Fin.elim0 := by
+  induction hj using Nat.decreasingInduction with
+  | self =>
+    refine ⟨⟨1 + (encIn a).length, by omega⟩, 1, read_write_time_le h a le_rfl hmem,
+      .single (mem_stepRel_iff.mpr ?_) nofun nofun⟩
+    rw [step_of_state rfl, inputSymbol_eq_none_of_boundary (.inr (by simp [Nat.add_comm]))]
+    have hdec : encodedFun encIn encOut f S out (encIn a) = encOut (f a) := by
+      by_cases ha : a ∈ S <;> simp [ha, h]
+    apply Cfg.ext_zero_tapes <;> simp [almostConstTM, Action.apply, hdec]
+  | of_succ j hj ih =>
+    -- Continue reading only if the next bit extends the prefix to another stored prefix.
+    by_cases hnext : (encIn a).take (j + 1) ∈ encPrefixes encIn S
+    · obtain ⟨pos, t, ht, hr⟩ := ih hnext
+      refine ⟨pos, t + 1, by omega, .head (mem_stepRel_iff.mpr ?_) nofun hr⟩
+      rw [step_of_state rfl, inputSymbolInner j rfl hj]
+      simp only [almostConstTM, tr_ofTr, List.take_concat_get' _ _ hj, hnext, ↓reduceDIte]
+      exact Cfg.ext_zero_tapes rfl (moveInputPos_pos_of_ne_right _ (by dsimp; omega)) rfl
+    · have ha : a ∉ S := fun ha => hnext (mem_encPrefixes ha ((encIn a).take_prefix _))
+      refine ⟨⟨1 + j, by omega⟩, 1, read_write_time_le h a hj.le hmem,
+        .single (mem_stepRel_iff.mpr ?_) nofun nofun⟩
+      rw [step_of_state rfl, inputSymbolInner j rfl hj]
+      apply Cfg.ext_zero_tapes <;>
+        simp [almostConstTM, Action.apply, List.take_concat_get' _ _ hj, hnext, h a ha]
 
 /-- The machine `almostConstTM` computes `f` in at most `almostConstTime` steps and no space. -/
 lemma computesFunInTimeAndSpace_almostConstTM (h : ∀ a ∉ S, encOut (f a) = out) :
     (almostConstTM encIn encOut f S out).ComputesFunInTimeAndSpace encIn encOut f
       (fun _ => almostConstTime encIn encOut f S out) (fun _ => 0) := by
   intro a
-  obtain ⟨j, hjle, hj, hrun⟩ := reaches_write (encIn := encIn) h a
-  have hfinal := congrArg
-    ((almostConstTM encIn encOut f S out).runFrom · ((encOut (f a)).length + 1)) hrun
-  rw [runFrom_write_halted, runFrom, runFrom, ← Function.iterate_add_apply] at hfinal
-  have hhalt := congrArg Cfg.state hfinal
-  exact ⟨⟨_, hhalt, congrArg Cfg.output hfinal⟩,
-    (runsInTime_of_halted hhalt).mono (by dsimp [almostConstTime]; omega), by simp⟩
+  obtain ⟨pos, t, ht, hr⟩ := reaches_write (encIn := encIn) h a (Nat.zero_le _)
+    (by simp [mem_encPrefixes_iff])
+  have hw := runsWithinCells_write (encIn := encIn) (input := encIn a) pos []
+    (encOut_mem_outSuffixes h a)
+  exact computesInTimeAndSpace_iff_transformsWithinCells.mpr
+    ⟨⟨pos, nofun, nofun, encOut (f a)⟩, Fin.elim0,
+      (hr.trans hw).mono (by simpa using ht) le_rfl, rfl, by simp⟩
 
 end AlmostConstFun
 
