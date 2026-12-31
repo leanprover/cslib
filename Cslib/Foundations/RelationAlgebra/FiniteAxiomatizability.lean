@@ -12,6 +12,7 @@ public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Order.Restriction
 import Mathlib.Order.Filter.AtTopBot.Finset
 import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 TODO
@@ -131,9 +132,15 @@ instance [Nonempty A] [∀ i, LawfulAtomStructure (atoms (c i))] :
 
 /-- TODO -/
 noncomputable def ultraproductEmbedding [Nonempty A] [∀ i, LawfulAtomStructure (atoms (c i))] :
-    ComplexAlgebra.Ultraproduct u (fun i => atoms (c i)) ↪[language] Algebra (colour u c) :=
-  (StrongHomClass.toEmbedding (ComplexAlgebra.comapEquiv (ultraproductEquiv u c))).comp
+    RelationAlgebraHom (ComplexAlgebra.Ultraproduct u fun i => atoms (c i))
+      (Algebra (colour u c)) :=
+  (ComplexAlgebra.comapEquiv (ultraproductEquiv u c)).toHom.comp
     (ComplexAlgebra.ultraproductEmbedding u fun i => atoms (c i))
+
+theorem ultraproductEmbedding_injective [Nonempty A] [∀ i, LawfulAtomStructure (atoms (c i))] :
+    Function.Injective (ultraproductEmbedding u c) :=
+  (ComplexAlgebra.comapEquiv (ultraproductEquiv u c)).toHom_injective.comp
+    (ComplexAlgebra.ultraproductEmbedding_injective u fun i => atoms (c i))
 
 /-- TODO -/
 theorem singleton_mem_range_ultraproductEmbedding [Nonempty A]
@@ -143,6 +150,21 @@ theorem singleton_mem_range_ultraproductEmbedding [Nonempty A]
     (ComplexAlgebra.ultraproductImage_singleton u _ (ultraproductEquiv u c a))).trans ?_⟩
   ext b
   exact (EquivLike.injective (ultraproductEquiv u c)).eq_iff
+
+instance [Nonempty A] [∀ i, LawfulAtomStructure (atoms (c i))] :
+    TrivialStar (ComplexAlgebra.Ultraproduct u fun i => atoms (c i)) :=
+  (ultraproductEmbedding u c).trivialStar_of_injective (ultraproductEmbedding_injective u c)
+
+instance [Nonempty A] [∀ i, LawfulAtomStructure (atoms (c i))] :
+    IsIntegral (ComplexAlgebra.Ultraproduct u fun i => atoms (c i)) :=
+  (ultraproductEmbedding u c).isIntegral_of_injective (ultraproductEmbedding_injective u c)
+
+instance [Nonempty A] [∀ i, LawfulAtomStructure (atoms (c i))] :
+    IsAtomic (ComplexAlgebra.Ultraproduct u fun i => atoms (c i)) :=
+  (ultraproductEmbedding u c).isAtomic_of_atoms_in_range (ultraproductEmbedding_injective u c)
+    fun b hb => by
+      obtain ⟨a, rfl⟩ := ComplexAlgebra.isAtom_iff.mp hb
+      exact singleton_mem_range_ultraproductEmbedding u c a
 
 open Cardinal in
 /-- TODO -/
@@ -174,13 +196,8 @@ theorem representable_iff {B : Type*} (c : A → B) [Infinite A] [LawfulAtomStru
     simp [mk_set, mk_finset_of_infinite, power_self_eq (aleph0_le_mk A)])
   have hr := representable_of_injective_comp (colour u d) (g := atom ∘ e ∘ Quotient.out)
     (hinj.comp (e.injective.comp Quotient.out_injective))
-  let diag : Algebra c ↪[language] ComplexAlgebra.Ultraproduct u fun i => atoms (d i) :=
-    { toFun := fun s => ↑(fun _ : Finset A => s)
-      inj' := fun _ _ h => eventually_const.mp (Quotient.exact h)
-      map_fun' := fun f v => (Ultraproduct.funMap_cast f (fun j _ => v j)).symm
-      map_rel' := fun r => nomatch r }
-  let j := (ultraproductEmbedding u d).comp diag
-  exact hr.of_injective (.ofFirstOrderHom j.toHom) j.injective
+  exact hr.of_injective ((ultraproductEmbedding u d).comp (Ultraproduct.diagonal u (Algebra c)))
+    ((ultraproductEmbedding_injective u d).comp (Ultraproduct.diagonal_injective u (Algebra c)))
 
 end Coloured
 
@@ -219,31 +236,8 @@ private theorem prefixColour_separates {α : Type u} {U : Ultrafilter ℕ}
   obtain ⟨n, hn, hi⟩ := (h.and ((eventually_ge_atTop i).filter_mono hU)).exists
   exact congrFun hn ⟨i, Nat.le_succ_of_le hi⟩
 
-variable {T : language.Theory}
-
-/-- TODO -/
-private theorem model_of_embedding {M A : Type u} {C : Type*} {c : A → C}
-    [language.Structure M] [LawfulAtomStructure (Coloured.atoms c)]
-    (hT : ∀ (α : Type u) [RelationAlgebra α] [IsAtomic α] [TrivialStar α] [IsIntegral α],
-      Representable α → α ⊨ T)
-    (f : M ↪[language] Coloured.Algebra c) (h : ∀ a, ({a} : Coloured.Algebra c) ∈ Set.range f)
-    (hr : Representable (Coloured.Algebra c)) : M ⊨ T := by
-  obtain ⟨r, rfl⟩ := model_theory_iff.mp (Theory.IsUniversal.models_of_embedding f)
-  let g := RelationAlgebraHom.ofFirstOrderHom f.toHom
-  have := g.trivialStar_of_injective f.injective
-  have := g.isIntegral_of_injective f.injective
-  have : IsAtomic M := g.isAtomic_of_atoms_in_range f.injective fun b hb => by
-    obtain ⟨a, rfl⟩ := ComplexAlgebra.isAtom_iff.mp hb
-    exact h a
-  exact hT M (hr.of_injective g f.injective)
-
-/-- TODO -/
-theorem eventually_model_of_atomic (hfin : T.Finite)
-    (hT : ∀ (α : Type u) [RelationAlgebra α] [IsAtomic α] [TrivialStar α] [IsIntegral α],
-      Representable α → α ⊨ T) :
-    ∀ᶠ n in atTop, PrefixAlgebra B n ⊨ T := by
-  apply (Ultraproduct.eventually_model_iff_of_finite hfin).mpr
-  intro U hU
+theorem representable_ultraproduct {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) ≤ atTop) :
+    Representable ((U : Filter ℕ).Product (PrefixAlgebra B)) := by
   let diagonal (x : ℕ → B) : Coloured.Diversity U (ℕ → B) := ↑(fun _ : ℕ => x)
   have hd : Function.Injective (Coloured.colour U (prefixColour B) ∘ diagonal) :=
     fun x y h => prefixColour_separates hU x y (Quotient.exact h)
@@ -252,14 +246,23 @@ theorem eventually_model_of_atomic (hfin : T.Finite)
   have hc : Function.Injective code := fun x y h => Quotient.out_injective <| by
     funext i j
     simpa [code] using congrFun h (Nat.pair i j)
-  exact model_of_embedding hT (Coloured.ultraproductEmbedding U (prefixColour B))
-    (Coloured.singleton_mem_range_ultraproductEmbedding U (prefixColour B))
-    (Coloured.representable_of_injective_comp _ (hd.comp hc))
+  exact (Coloured.representable_of_injective_comp (Coloured.colour U (prefixColour B))
+    (hd.comp hc)).of_injective _ (Coloured.ultraproductEmbedding_injective U (prefixColour B))
+
+variable {T : Language.relationAlgebra.Theory}
+
+/-- TODO -/
+theorem eventually_model_of_atomic (hfin : T.Finite)
+    (hT : ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α] [IsAtomic α]
+      [TrivialStar α] [IsIntegral α], Representable α → α ⊨ T) :
+    ∀ᶠ n in atTop, PrefixAlgebra B n ⊨ T :=
+  (Ultraproduct.eventually_model_iff_of_finite hfin).mpr fun _ hU =>
+    hT _ (representable_ultraproduct B hU)
 
 /-- TODO -/
 theorem eventually_model (hfin : T.Finite)
     (hT : T ⊆ representableTheory.{u}) : ∀ᶠ n in atTop, PrefixAlgebra B n ⊨ T :=
-  eventually_model_of_atomic B hfin fun α _ _ _ _ => subset_representableTheory_iff.mp hT α
+  eventually_model_of_atomic B hfin fun α _ _ _ _ _ => subset_representableTheory_iff.mp hT α
 
 end PrefixAlgebra
 
@@ -267,22 +270,23 @@ end PrefixAlgebra
 
 /-- TODO -/
 theorem representable_not_finitely_axiomatizable_of_atomic_symmetric_integral :
-    ¬ ∃ T : language.Theory, T.Finite ∧
-      ∀ (α : Type u) [RelationAlgebra α] [IsAtomic α] [TrivialStar α] [IsIntegral α],
-        α ⊨ T ↔ Representable α := by
+    ¬ ∃ T : Language.relationAlgebra.Theory, T.Finite ∧
+      ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α] [IsAtomic α]
+        [TrivialStar α] [IsIntegral α], α ⊨ T ↔ Representable α := by
   rintro ⟨T, hfin, hT⟩
   let B := ULift.{u} Bool
   have : Nontrivial B := Equiv.ulift.nontrivial
   obtain ⟨n, hn⟩ := (PrefixAlgebra.eventually_model_of_atomic B hfin
-    fun α _ _ _ _ => (hT α).mpr).exists
+    fun α _ _ _ _ _ => (hT α).mpr).exists
   exact PrefixAlgebra.not_representable B n ((hT _).mp hn)
 
 /-- TODO -/
 theorem representable_not_finitely_axiomatizable :
-    ¬ ∃ T : language.Theory, T.Finite ∧
-      ∀ (α : Type u) [RelationAlgebra α], α ⊨ T ↔ Representable α := by
+    ¬ ∃ T : Language.relationAlgebra.Theory, T.Finite ∧
+      ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α],
+        α ⊨ T ↔ Representable α := by
   rintro ⟨T, hfin, hT⟩
   exact representable_not_finitely_axiomatizable_of_atomic_symmetric_integral.{u}
-    ⟨T, hfin, fun α _ _ _ _ => hT α⟩
+    ⟨T, hfin, fun α _ _ _ _ _ => hT α⟩
 
 end Cslib.RelationAlgebra
