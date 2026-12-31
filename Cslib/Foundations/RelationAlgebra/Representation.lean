@@ -141,7 +141,7 @@ theorem _root_.Cslib.RelationAlgebraHom.pairwise_of_finite_cover
 
 /-- If finitely many colors cover all ordered pairs of distinct points without
 a monochromatic triangle, then `X` is finite. -/
-theorem _root_.Cslib.RelationAlgebraHom.finite_base_of_finite_cover
+theorem _root_.Cslib.RelationAlgebraHom.finite_of_finite_cover
     (f : RelationAlgebraHom α (SetRel X X)) (B : C → α)
     (cover : 1ᶜ ≤ Finset.univ.sup B) (avoid : ∀ b, Disjoint (B b * B b) (B b)) : Finite X := by
   by_contra!
@@ -155,7 +155,7 @@ cover all ordered pairs of distinct points without a monochromatic triangle. -/
 theorem Representable.finite_of_finite_cover [IsSimple α] (hr : Representable α) (B : C → α)
     (cover : 1ᶜ ≤ Finset.univ.sup B) (avoid : ∀ b, Disjoint (B b * B b) (B b)) : Finite α := by
   obtain ⟨X, hX, ⟨f⟩⟩ := hr.exists_hom
-  have := f.finite_base_of_finite_cover B cover avoid
+  have := f.finite_of_finite_cover B cover avoid
   exact Finite.of_injective f (IsSimple.injective f)
 
 end FiniteCover
