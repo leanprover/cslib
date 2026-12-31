@@ -102,7 +102,7 @@ Ana and Bob are married and have a daughter, Carla, who has a son, Davi. -/
 
 inductive Individual where
   | ana | bob | carla | davi
-deriving DecidableEq, Inhabited, Fintype
+deriving DecidableEq, Fintype
 
 open Individual
 

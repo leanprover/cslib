@@ -27,7 +27,7 @@ as the corresponding Kripke structure. Instance checking is modal satisfaction, 
 ## Main definitions
 
 - `Concept`: ALC concepts.
-- `Interpretation`: DL interpretations `(Δ, ·ᴵ)` over a nonempty domain `Δ`, and
+- `Interpretation`: DL interpretations `(Δ, ·ᴵ)` over a domain `Δ`, and
   `Interpretation.toModal`, the corresponding Kripke structure.
 - `ALC[I,x ⊨ C]`: the individual `x` is an instance of `C` in `I`.
 - `∃ R . C`, `∀ R . C`: notations for the restrictions `d⟨R⟩C` and `d[R]C`.
@@ -57,15 +57,17 @@ concept names. -/
 abbrev Concept (Role ConceptName : Type*) := Modal.Proposition (mkUnary Role) ConceptName
 
 /-- A DL interpretation. The domain `Δᴵ` is the type `Δ` itself rather than a subset of some
-universe, so `⊤ᴵ = Set.univ` (`Interpretation.interpret_top`); it is required to be nonempty.
-Concept names are interpreted as subsets of `Δ` and role names as binary relations on `Δ`. -/
+universe, so `⊤ᴵ = Set.univ` (`Interpretation.interpret_top`). Concept names are interpreted as
+subsets of `Δ` and role names as binary relations on `Δ`.
+
+The DL literature requires domains to be nonempty. As for `FirstOrder.Language.Structure` in
+Mathlib, we do not bundle this requirement: results that depend on it assume `[Nonempty Δ]`
+(e.g. `not_consistent_top_bot`). -/
 structure Interpretation (Δ Role ConceptName : Type*) where
   /-- Extension of concept names. -/
   conc : ConceptName → Set Δ
   /-- Extension of role names. -/
   role : Role → Δ → Δ → Prop
-  /-- The domain is nonempty. -/
-  nonempty : Nonempty Δ := by infer_instance
 
 /-- The Kripke structure corresponding to an interpretation. -/
 def Interpretation.toModal (I : Interpretation Δ Role ConceptName) :
@@ -157,17 +159,35 @@ def Interpretation.SatisfiesTBox (I : Interpretation Δ Role ConceptName)
 def Entails (Δ : Type*) (T : TBox Role ConceptName) (ax : TAxiom Role ConceptName) : Prop :=
   ∀ I : Interpretation Δ Role ConceptName, I.SatisfiesTBox T → I.SatisfiesTAxiom ax
 
-/-- A TBox is consistent over the domain `Δ` if it has a model over `Δ`. -/
+/-- A TBox is consistent over the domain `Δ` if it has a model over `Δ`. In the DL literature, a
+TBox is consistent if it has a model over some nonempty domain, so `Δ` is meant to be nonempty:
+over an empty domain every TBox is consistent (`consistent_of_isEmpty`). -/
 def Consistent (Δ : Type*) (T : TBox Role ConceptName) : Prop :=
   ∃ I : Interpretation Δ Role ConceptName, I.SatisfiesTBox T
 
-/-- The TBox `{⊤ ⊑ ⊥}` is inconsistent over every domain. This relies on interpretation domains
-being nonempty: over an empty domain every concept inclusion would hold vacuously. -/
-theorem not_consistent_top_bot : ¬ Consistent Δ ({.incl ⊤ ⊥} : TBox Role ConceptName) := by
+/-- The TBox `{⊤ ⊑ ⊥}` is inconsistent over every nonempty domain. -/
+theorem not_consistent_top_bot [Nonempty Δ] :
+    ¬ Consistent Δ ({.incl ⊤ ⊥} : TBox Role ConceptName) := by
   rintro ⟨I, hI⟩
-  have h : ⇓ALC[I,_ ⊨ ⊤ → ⊥] := hI _ rfl I.nonempty.some
+  have h : ⇓ALC[I,_ ⊨ ⊤ → ⊥] := hI _ rfl (Classical.arbitrary Δ)
   rw [Satisfies.imp_iff_imp] at h
   exact Satisfies.false.mp (h Satisfies.true)
+
+/-- Over an empty domain, every interpretation satisfies every terminological axiom. -/
+theorem Interpretation.satisfiesTAxiom_of_isEmpty [IsEmpty Δ]
+    (I : Interpretation Δ Role ConceptName) (ax : TAxiom Role ConceptName) :
+    I.SatisfiesTAxiom ax := by
+  cases ax with
+  | incl C D => exact fun x => isEmptyElim x
+  | equiv C D =>
+    simp only [Interpretation.SatisfiesTAxiom]
+    rw [Proposition.equiv_iff_forall_iff]
+    exact fun x => isEmptyElim x
+
+/-- Over an empty domain, every TBox is consistent. This is why results about consistency assume
+`[Nonempty Δ]`. -/
+theorem consistent_of_isEmpty [IsEmpty Δ] (T : TBox Role ConceptName) : Consistent Δ T :=
+  ⟨⟨fun _ => ∅, fun _ _ _ => False⟩, fun ax _ => Interpretation.satisfiesTAxiom_of_isEmpty _ ax⟩
 
 /-- Subsumption with respect to the empty TBox is validity of `C → D` in `K_m`. -/
 theorem entails_empty_iff :
