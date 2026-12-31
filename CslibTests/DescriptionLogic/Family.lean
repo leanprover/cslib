@@ -5,7 +5,7 @@ Authors: Alexandre Rademaker, Guilherme Lima
 -/
 
 import Cslib.Logics.DescriptionLogic.ALC.Basic
-import Mathlib.Data.Fintype.Basic
+import Mathlib.Tactic.DeriveFintype
 
 /-! # The family TBox
 
@@ -70,8 +70,6 @@ example : Entails Δ family (.incl Mother Person) := by
     hI mother (by simp [family])
   have hW : Woman ≡[Proposition.Equiv I.toModal] (Person ∧ Female) :=
     hI woman (by simp [family])
-  rw [Proposition.equiv_iff_forall_iff] at hM hW
-  rw [Satisfies.imp_iff_imp]
   grind
 
 /-- Every grandmother is a parent. -/
@@ -81,13 +79,11 @@ example : Entails Δ family (.incl Grandmother Parent) := by
     hI grandmother (by simp [family])
   have hP : Parent ≡[Proposition.Equiv I.toModal] (Father ∨ Mother) :=
     hI parent (by simp [family])
-  rw [Proposition.equiv_iff_forall_iff] at hG hP
-  rw [Satisfies.imp_iff_imp]
   grind
 
 /-- Unfolding `Woman` under `∀hasChild.¬·`, by congruence of logical equivalence. -/
 example : Entails Δ family
-    (.equiv MotherWithoutDaughter (Mother ∧ ∀ hasChild . (¬(Person ∧ Female)))) := by
+    (.equiv MotherWithoutDaughter (Mother ∧ ∀ hasChild . ¬(Person ∧ Female))) := by
   intro I hI
   have hMWD : MotherWithoutDaughter ≡[Proposition.Equiv I.toModal]
       (Mother ∧ ∀ hasChild . (¬Woman)) :=
@@ -106,11 +102,9 @@ Ana and Bob are married and have a daughter, Carla, who has a son, Davi. -/
 
 inductive Individual where
   | ana | bob | carla | davi
-deriving DecidableEq, Inhabited
+deriving DecidableEq, Inhabited, Fintype
 
 open Individual
-
-instance : Fintype Individual := ⟨{ana, bob, carla, davi}, by intro x; cases x <;> decide⟩
 
 def concP : Name → Individual → Prop
   | Person, _ => True

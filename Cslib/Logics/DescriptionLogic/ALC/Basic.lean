@@ -11,6 +11,13 @@ public import Cslib.Logics.Modal.Unary.Basic
 
 /-! # The Description Logic ALC
 
+ALC, the *Attributive (Concept) Language with Complements*, is a language for describing classes of
+individuals and the relationships between them. Intuitively, a *concept* is a unary predicate on
+individuals (e.g. `Person`), and a *role* is a binary relation between individuals (e.g.
+`hasChild`). Complex concepts are built from concept names using the Boolean connectives and
+restrictions over roles: `∃R.C` describes the individuals related by `R` to some instance of `C`,
+and `∀R.C` those related by `R` only to instances of `C`.
+
 ALC is a notational variant of the multimodal logic `K_m` [Schild1991]: role names are unary
 modal operators, concept names are atoms, `∀R.C` is `d[R]C` and `∃R.C` is `d⟨R⟩C`. We therefore
 define ALC concepts as modal propositions over the signature `mkUnary Role`, and an interpretation
@@ -76,7 +83,10 @@ scoped notation:max "∃" R:max "." C:max => HasDynamicDiamond.dynDiamond R C
 be read as a single dotted identifier. -/
 scoped notation:max "∀" R:max "." C:max => HasDynamicBox.dynBox R C
 
-variable {I : Interpretation Δ Role ConceptName} {C D : Concept Role ConceptName}
+variable
+  {Δ Role ConceptName}
+  {I : Interpretation Δ Role ConceptName}
+  {C D : Concept Role ConceptName}
 
 @[simp]
 theorem Interpretation.toModal_v_iff_conc {A : ConceptName} :
@@ -89,16 +99,14 @@ theorem Satisfies.alc_atom_iff_conc {A : ConceptName} :
 /-- Existential restriction `∃R.C`. -/
 @[scoped grind =, modal =]
 theorem Satisfies.alc_exists_iff {R : Role} :
-    ⇓ALC[I,x ⊨ ∃ R . C] ↔ ∃ y, I.role R x y ∧ ⇓ALC[I,y ⊨ C] := by
-  rw [Satisfies.dynDiamond_iff_exists]
-  simp [Interpretation.toModal, Frame.diagonal, Frame.ofRelations]
+    ⇓ALC[I,x ⊨ ∃ R . C] ↔ ∃ y, I.role R x y ∧ ⇓ALC[I,y ⊨ C] :=
+  Satisfies.dynDiamond_iff_exists
 
 /-- Value restriction `∀R.C`. -/
 @[scoped grind =, modal =]
 theorem Satisfies.alc_forall_iff {R : Role} :
-    ⇓ALC[I,x ⊨ ∀ R . C] ↔ ∀ y, I.role R x y → ⇓ALC[I,y ⊨ C] := by
-  rw [Satisfies.dynBox_iff_forall]
-  simp [Interpretation.toModal, Frame.diagonal, Frame.ofRelations]
+    ⇓ALC[I,x ⊨ ∀ R . C] ↔ ∀ y, I.role R x y → ⇓ALC[I,y ⊨ C] :=
+  Satisfies.dynBox_iff_forall
 
 /-- The interpretation `Cᴵ` of a concept under `I`, given by its modal denotation. In the DL
 literature, `Cᴵ` is also called the *extension* of `C` [Baader2017, Chapter 2]. -/
@@ -119,6 +127,8 @@ theorem Interpretation.interpret_top : I.interpret (⊤ : Concept Role ConceptNa
 theorem Interpretation.interpret_bot : I.interpret (⊥ : Concept Role ConceptName) = ∅ := by
   ext x
   simp [Interpretation.mem_interpret_iff, Satisfies.false]
+
+/-! ## TBox -/
 
 /-- Terminological axioms. -/
 inductive TAxiom (Role ConceptName : Type*) where
@@ -155,16 +165,23 @@ def Consistent (Δ : Type*) (T : TBox Role ConceptName) : Prop :=
 being nonempty: over an empty domain every concept inclusion would hold vacuously. -/
 theorem not_consistent_top_bot : ¬ Consistent Δ ({.incl ⊤ ⊥} : TBox Role ConceptName) := by
   rintro ⟨I, hI⟩
-  obtain ⟨x⟩ := I.nonempty
-  have h : ⇓ALC[I,x ⊨ ⊤ → ⊥] := hI _ rfl x
+  have h : ⇓ALC[I,_ ⊨ ⊤ → ⊥] := hI _ rfl I.nonempty.some
   rw [Satisfies.imp_iff_imp] at h
-  exact Satisfies.false.1 (h Satisfies.true)
+  exact Satisfies.false.mp (h Satisfies.true)
 
 /-- Subsumption with respect to the empty TBox is validity of `C → D` in `K_m`. -/
 theorem entails_empty_iff :
     Entails Δ (∅ : TBox Role ConceptName) (.incl C D) ↔
       ∀ I : Interpretation Δ Role ConceptName, ∀ x, ⇓ALC[I,x ⊨ C → D] := by
   simp [Entails, Interpretation.SatisfiesTBox, Interpretation.SatisfiesTAxiom]
+
+/-! ## ABox
+
+In the DL literature, the function `·ᴵ` of an interpretation usually also maps individual names to
+elements of the domain. We keep this map separate, as `ι`, because concepts and TBoxes do not
+mention individual names: `Interpretation` then corresponds exactly to a Kripke structure, and only
+ABoxes depend on `ι`.
+-/
 
 /-- Assertions about named individuals. -/
 inductive Assertion (Role ConceptName Individual : Type*) where
@@ -176,16 +193,18 @@ inductive Assertion (Role ConceptName Individual : Type*) where
 /-- An ABox is a set of assertions. -/
 abbrev ABox (Role ConceptName Individual : Type*) := Set (Assertion Role ConceptName Individual)
 
-/-- An interpretation, together with an interpretation `ι` of individuals, satisfies an
-assertion. -/
-def Interpretation.SatisfiesAssertion (I : Interpretation Δ Role ConceptName)
+/-- An interpretation with an interpretation `ι` of individuals satisfies an assertion. -/
+def Interpretation.SatisfiesAssertion {Individual : Type*}
+    (I : Interpretation Δ Role ConceptName)
     (ι : Individual → Δ) : Assertion Role ConceptName Individual → Prop
   | .concept C a => ⇓ALC[I,ι a ⊨ C]
   | .role R a b => I.role R (ι a) (ι b)
 
-/-- An interpretation, together with an interpretation `ι` of individuals, satisfies an ABox if it
-satisfies all of its assertions. -/
-def Interpretation.SatisfiesABox (I : Interpretation Δ Role ConceptName) (ι : Individual → Δ)
+/-- An interpretation with an interpretation `ι` of individuals satisfies an ABox if it satisfies
+all of its assertions. -/
+def Interpretation.SatisfiesABox {Individual : Type*}
+    (I : Interpretation Δ Role ConceptName)
+    (ι : Individual → Δ)
     (A : ABox Role ConceptName Individual) : Prop :=
   ∀ α ∈ A, I.SatisfiesAssertion ι α
 
