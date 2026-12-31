@@ -150,8 +150,8 @@ theorem infinite_graph_ramsey :
     grind [Finset.pair_comm, Finset.coe_insert, Finset.coe_singleton]
 
 /-- Given a finite family of relations covering an infinite set, for one of these relations there
-exists an infinite sequence such that each point in the sequence is related to all subsequent
-points. -/
+exists an infinite sequence of distinct points such that each point in the sequence is related to
+all subsequent points. -/
 theorem infinite_graph_ramsey_of_finite_cover {X C : Type*} [Infinite X] [Finite C]
     {R : C → X → X → Prop} (cover : Pairwise fun x y ↦ ∃ b, R b x y) :
     ∃ b, ∃ f : ℕ ↪ X, ∀ ⦃i j⦄, i < j → R b (f i) (f j) := by
