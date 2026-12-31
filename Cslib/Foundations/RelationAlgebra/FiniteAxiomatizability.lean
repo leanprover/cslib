@@ -29,7 +29,7 @@ TODO
 
 @[expose] public section
 
-universe u
+universe u v
 
 open Filter FirstOrder FirstOrder.Language
 
@@ -141,29 +141,10 @@ theorem ultraproductHom_injective [Nonempty A] [∀ i, LawfulAtomStructure (atom
   (ComplexAlgebra.comapEquiv (ultraproductEquiv u c)).toHom_injective.comp
     (ComplexAlgebra.ultraproductHom_injective u fun i => atoms (c i))
 
-/-- TODO -/
-theorem singleton_mem_range_ultraproductHom [Nonempty A]
-    [∀ i, LawfulAtomStructure (atoms (c i))] (a : Option (Diversity u A)) :
-    ({a} : Algebra (colour u c)) ∈ Set.range (ultraproductHom u c) := by
-  refine ⟨_, (congrArg (ComplexAlgebra.comapEquiv (ultraproductEquiv u c))
-    (ComplexAlgebra.ultraproductImage_singleton u _ (ultraproductEquiv u c a))).trans ?_⟩
-  ext b
-  exact (EquivLike.injective (ultraproductEquiv u c)).eq_iff
-
-instance [Nonempty A] [∀ i, LawfulAtomStructure (atoms (c i))] :
-    TrivialStar (ComplexAlgebra.Ultraproduct u fun i => atoms (c i)) :=
-  (ultraproductHom u c).trivialStar_of_injective (ultraproductHom_injective u c)
-
-instance [Nonempty A] [∀ i, LawfulAtomStructure (atoms (c i))] :
-    IsIntegral (ComplexAlgebra.Ultraproduct u fun i => atoms (c i)) :=
-  (ultraproductHom u c).isIntegral_of_injective (ultraproductHom_injective u c)
-
-instance [Nonempty A] [∀ i, LawfulAtomStructure (atoms (c i))] :
-    IsAtomic (ComplexAlgebra.Ultraproduct u fun i => atoms (c i)) :=
-  (ultraproductHom u c).isAtomic_of_atoms_in_range (ultraproductHom_injective u c)
-    fun b hb => by
-      obtain ⟨a, rfl⟩ := ComplexAlgebra.isAtom_iff.mp hb
-      exact singleton_mem_range_ultraproductHom u c a
+instance [Infinite A] : Infinite (Diversity u A) := by
+  let d (a : A) : Diversity u A := ↑(fun _ : I => a)
+  have hd : Function.Injective d := fun _ _ h => eventually_const.mp (Quotient.exact h)
+  exact .of_injective d hd
 
 open Cardinal in
 /-- TODO -/
@@ -189,7 +170,6 @@ theorem representable_iff {B : Type*} (c : A → B) [Infinite A] [LawfulAtomStru
     obtain ⟨s, hs, ha⟩ := (he.and ha).exists
     simp only [encode, Set.apply_rangeSplitting] at hs
     exact Set.ext_iff.mp ((code s).injective (Subtype.ext hs)) ⟨a, ha⟩
-  have : Infinite (Diversity u A) := Infinite.of_injective atom hinj.of_comp
   -- TODO
   obtain ⟨e⟩ : Nonempty ((Finset A → A) ≃ Set A) := Cardinal.eq.mp (by
     simp [mk_set, mk_finset_of_infinite, power_self_eq (aleph0_le_mk A)])
@@ -198,7 +178,40 @@ theorem representable_iff {B : Type*} (c : A → B) [Infinite A] [LawfulAtomStru
   exact hr.of_injective ((ultraproductHom u d).comp (Ultraproduct.diagonal u (Algebra c)))
     ((ultraproductHom_injective u d).comp (Ultraproduct.diagonal_injective u (Algebra c)))
 
+theorem representable_ultraproduct [Infinite A] [∀ i, LawfulAtomStructure (atoms (c i))]
+    (h : (Set.range (colour u c)).Infinite) :
+    Representable (ComplexAlgebra.Ultraproduct u fun i => atoms (c i)) :=
+  ((representable_iff (colour u c)).mpr h).of_injective _ (ultraproductHom_injective u c)
+
 end Coloured
+
+section
+
+variable {I : Type v} {l : Filter I} {M : I → Type (max u v)} [∀ i, RelationAlgebra (M i)]
+  [∀ i, CompatibleRelationAlgebra (M i)] [∀ i, IsAtomic (M i)] [∀ i, TrivialStar (M i)]
+  [∀ i, IsIntegral (M i)]
+
+/-- TODO -/
+theorem eventually_model_of_representable_ultraproduct {T : Language.relationAlgebra.Theory}
+    (hM : ∀ U : Ultrafilter I, (U : Filter I) ≤ l → Representable ((U : Filter I).Product M))
+    (hfin : T.Finite)
+    (hT : ∀ (α : Type (max u v)) [RelationAlgebra α] [CompatibleRelationAlgebra α] [IsAtomic α]
+      [TrivialStar α] [IsIntegral α], Representable α → α ⊨ T) :
+    ∀ᶠ i in l, M i ⊨ T :=
+  (Ultraproduct.eventually_model_iff_of_finite hfin).mpr fun U hU => hT _ (hM U hU)
+
+theorem representable_not_finitely_axiomatizable_of_ultraproduct [l.NeBot]
+    (hn : ∀ i, ¬ Representable (M i))
+    (hM : ∀ U : Ultrafilter I, (U : Filter I) ≤ l → Representable ((U : Filter I).Product M)) :
+    ¬ ∃ T : Language.relationAlgebra.Theory, T.Finite ∧
+      ∀ (α : Type (max u v)) [RelationAlgebra α] [CompatibleRelationAlgebra α] [IsAtomic α]
+        [TrivialStar α] [IsIntegral α], α ⊨ T ↔ Representable α := by
+  rintro ⟨T, hfin, hT⟩
+  obtain ⟨i, hi⟩ := (eventually_model_of_representable_ultraproduct hM hfin
+    fun α _ _ _ _ _ => (hT α).mpr).exists
+  exact hn i ((hT _).mp hi)
+
+end
 
 /-! TODO -/
 
@@ -240,23 +253,8 @@ theorem representable_ultraproduct {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) 
   let diagonal (x : ℕ → B) : Coloured.Diversity U (ℕ → B) := ↑(fun _ : ℕ => x)
   have hd : Function.Injective (Coloured.colour U (prefixColour B) ∘ diagonal) :=
     fun x y h => prefixColour_separates hU x y (Quotient.exact h)
-  have : Infinite (Coloured.Diversity U (ℕ → B)) := .of_injective diagonal hd.of_comp
-  let code (x : Coloured.Diversity U (ℕ → B)) (k : ℕ) := Quotient.out x k.unpair.1 k.unpair.2
-  have hc : Function.Injective code := fun x y h => Quotient.out_injective <| by
-    funext i j
-    simpa [code] using congrFun h (Nat.pair i j)
-  exact (Coloured.representable_of_injective_comp (Coloured.colour U (prefixColour B))
-    (hd.comp hc)).of_injective _ (Coloured.ultraproductHom_injective U (prefixColour B))
-
-variable {T : Language.relationAlgebra.Theory}
-
-/-- TODO -/
-theorem eventually_model_of_atomic (hfin : T.Finite)
-    (hT : ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α] [IsAtomic α]
-      [TrivialStar α] [IsIntegral α], Representable α → α ⊨ T) :
-    ∀ᶠ n in atTop, PrefixAlgebra B n ⊨ T :=
-  (Ultraproduct.eventually_model_iff_of_finite hfin).mpr fun _ hU =>
-    hT _ (representable_ultraproduct B hU)
+  exact Coloured.representable_ultraproduct U (prefixColour B)
+    ((Set.infinite_range_of_injective hd).mono (Set.range_comp_subset_range _ _))
 
 end PrefixAlgebra
 
@@ -267,12 +265,10 @@ theorem representable_not_finitely_axiomatizable_of_atomic_symmetric_integral :
     ¬ ∃ T : Language.relationAlgebra.Theory, T.Finite ∧
       ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α] [IsAtomic α]
         [TrivialStar α] [IsIntegral α], α ⊨ T ↔ Representable α := by
-  rintro ⟨T, hfin, hT⟩
   let B := ULift.{u} Bool
   have : Nontrivial B := Equiv.ulift.nontrivial
-  obtain ⟨n, hn⟩ := (PrefixAlgebra.eventually_model_of_atomic B hfin
-    fun α _ _ _ _ _ => (hT α).mpr).exists
-  exact PrefixAlgebra.not_representable B n ((hT _).mp hn)
+  exact representable_not_finitely_axiomatizable_of_ultraproduct (l := atTop)
+    (PrefixAlgebra.not_representable B) fun _ => PrefixAlgebra.representable_ultraproduct B
 
 /-- TODO -/
 theorem representable_not_finitely_axiomatizable :
