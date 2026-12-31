@@ -433,6 +433,63 @@ private theorem eventually_exists {I : Type*} (u : Ultrafilter I) {α : I → Ty
     ∃ a : ∀ i, α i, ∀ᶠ i in u, p i (a i) :=
   ⟨fun i => Classical.epsilon (p i), h.mono fun _ hi => Classical.epsilon_spec hi⟩
 
+instance _root_.FirstOrder.Language.Ultraproduct.model {L : Language} {I : Type*}
+    {u : Ultrafilter I} {M : I → Type*} [∀ i, L.Structure (M i)] [∀ i, Nonempty (M i)]
+    {T : L.Theory} [∀ i, M i ⊨ T] : (u : Filter I).Product M ⊨ T where
+  realize_of_mem φ hφ :=
+    (Ultraproduct.sentence_realize φ).mpr (.of_forall fun _ => T.realize_sentence_of_mem hφ)
+
+namespace Ultraproduct
+
+variable {I : Type*} (u : Ultrafilter I) {M : I → Type*} [∀ i, RelationAlgebra (M i)]
+  [∀ i, CompatibleRelationAlgebra (M i)]
+
+instance : RelationAlgebra ((u : Filter I).Product M) := ofModel _
+
+instance : CompatibleRelationAlgebra ((u : Filter I).Product M) := compatibleOfModel _
+
+private theorem eq_cast_of_funMap {n : ℕ} (f : Language.relationAlgebra.Functions n)
+    (x : Fin n → ∀ i, M i) {a : (u : Filter I).Product M} {b : ∀ i, M i}
+    (ha : (CompatibleRelationAlgebra.toStructure (M := (u : Filter I).Product M)).funMap f
+      (fun j => ↑(x j)) = a)
+    (hb : ∀ i, funMap f (fun j => x j i) = b i) : a = ↑b :=
+  ha.symm.trans ((Ultraproduct.funMap_cast f x).trans (congrArg _ (funext hb)))
+
+theorem sup_cast (x y : ∀ i, M i) :
+    (↑x ⊔ ↑y : (u : Filter I).Product M) = ↑(fun i => x i ⊔ y i) :=
+  eq_cast_of_funMap u .sup ![x, y] (funMap_sup _) fun _ => funMap_sup _
+
+theorem compl_cast (x : ∀ i, M i) :
+    ((↑x)ᶜ : (u : Filter I).Product M) = ↑(fun i => (x i)ᶜ) :=
+  eq_cast_of_funMap u .compl ![x] (funMap_compl _) fun _ => funMap_compl _
+
+theorem mul_cast (x y : ∀ i, M i) :
+    (↑x * ↑y : (u : Filter I).Product M) = ↑(fun i => x i * y i) :=
+  eq_cast_of_funMap u .mul ![x, y] (funMap_mul _) fun _ => funMap_mul _
+
+theorem star_cast (x : ∀ i, M i) :
+    (star ↑x : (u : Filter I).Product M) = ↑(fun i => star (x i)) :=
+  eq_cast_of_funMap u .star ![x] (funMap_star _) fun _ => funMap_star _
+
+theorem one_cast : (1 : (u : Filter I).Product M) = ↑(fun i => (1 : M i)) :=
+  eq_cast_of_funMap u .one ![] (funMap_one _) fun _ => funMap_one _
+
+/-- TODO -/
+def diagonal (A : Type*) [RelationAlgebra A] [CompatibleRelationAlgebra A] :
+    RelationAlgebraHom A ((u : Filter I).Product fun _ => A) :=
+  .ofTarski (fun x => ↑(fun _ : I => x))
+    (fun x y => (sup_cast u (fun _ => x) fun _ => y).symm)
+    (fun x => (compl_cast u fun _ => x).symm)
+    (fun x y => (mul_cast u (fun _ => x) fun _ => y).symm)
+    (one_cast u).symm
+    (fun x => (star_cast u fun _ => x).symm)
+
+theorem diagonal_injective (A : Type*) [RelationAlgebra A] [CompatibleRelationAlgebra A] :
+    Function.Injective (diagonal u A) :=
+  fun _ _ h => eventually_const.mp (Quotient.exact h)
+
+end Ultraproduct
+
 namespace AtomStructure
 
 variable {I : Type*} {α β : I → Type*} (u : Ultrafilter I)
@@ -531,6 +588,9 @@ namespace ComplexAlgebra
 
 open AtomStructure
 
+instance {α : Type*} (A : AtomStructure α) : CompatibleRelationAlgebra (ComplexAlgebra A) :=
+  compatibleOfRelationAlgebra _
+
 variable {I : Type*} {α : I → Type*} (u : Ultrafilter I) (A : ∀ i, AtomStructure (α i))
 
 private theorem exists_out [∀ i, Nonempty (α i)] {p : ∀ i, α i → Prop} :
@@ -583,42 +643,63 @@ private theorem ultraproductImage_mul [∀ i, Nonempty (α i)] (x y : ∀ i, Com
   simp only [exists_out u, eventually_and]
   rfl
 
+private theorem ultraproductImage_sup (x y : ∀ i, ComplexAlgebra (A i)) :
+    ultraproductImage u A (↑(fun i => x i ⊔ y i)) =
+      ultraproductImage u A (↑x) ⊔ ultraproductImage u A (↑y) := by
+  ext a
+  simp only [mem_sup, mem_ultraproductImage, Ultrafilter.eventually_or]
+
+private theorem ultraproductImage_compl (x : ∀ i, ComplexAlgebra (A i)) :
+    ultraproductImage u A (↑(fun i => (x i)ᶜ)) = (ultraproductImage u A (↑x))ᶜ := by
+  ext a
+  simp only [mem_compl, mem_ultraproductImage, Ultrafilter.eventually_not]
+
+private theorem ultraproductImage_star [∀ i, LawfulAtomStructure (A i)]
+    (x : ∀ i, ComplexAlgebra (A i)) :
+    ultraproductImage u A (↑(fun i => star (x i))) = star (ultraproductImage u A (↑x)) := by
+  ext a
+  rw [mem_ultraproductImage]
+  induction a using Quotient.inductionOn with | _ a
+  simp only [mem_star]
+  have hs : (⟦a⟧ : (u : Filter I).Product α) ∈ star (ultraproductImage u A (↑x)) ↔
+      (↑(fun i => (A i).conv (a i)) : (u : Filter I).Product α) ∈ ultraproductImage u A (↑x) :=
+    mem_star (A := ultraproduct u A)
+  refine ((eventually_congr ?_).trans (mem_ultraproductImage u A x _).symm).trans hs.symm
+  filter_upwards [eventually_out u a, eventually_out u fun i => (A i).conv (a i)] with i e₁ e₂
+  change (A i).conv (Quotient.out (↑a : (u : Filter I).Product α) i) ∈ _ ↔ _
+  rw [e₁, e₂]
+
+private theorem ultraproductImage_one :
+    ultraproductImage u A (↑(fun i => (1 : ComplexAlgebra (A i)))) = 1 := by
+  ext a
+  rw [mem_ultraproductImage]
+  rfl
+
 /-- TODO -/
 noncomputable def ultraproductEmbedding [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)] :
-    Ultraproduct u A ↪[language] ComplexAlgebra (ultraproduct u A) where
-  toFun := ultraproductImage u A
-  inj' := ultraproductImage_injective u A
-  map_fun' f v := by
-    refine Quotient.induction_on_fintype_pi v fun w =>
-      (congrArg (ultraproductImage u A) (Ultraproduct.funMap_cast f w)).trans ?_
-    change _ = Structure.funMap f (fun j => ultraproductImage u A (↑(w j)))
-    cases f <;> dsimp only [Structure.funMap]
-    case mul => exact ultraproductImage_mul u A (w 0) (w 1)
-    all_goals
-      ext a
-      rw [mem_ultraproductImage]
-    case sup =>
-      simp only [mem_sup, mem_ultraproductImage, Ultrafilter.eventually_or]
-    case compl =>
-      simp only [mem_compl, mem_ultraproductImage, Ultrafilter.eventually_not]
-    case star =>
-      induction a using Quotient.inductionOn with | _ a
-      simp only [mem_star]
-      have hs : (⟦a⟧ : (u : Filter I).Product α) ∈ star (ultraproductImage u A (↑(w 0))) ↔
-          (↑(fun i => (A i).conv (a i)) : (u : Filter I).Product α) ∈
-            ultraproductImage u A (↑(w 0)) :=
-        mem_star (A := ultraproduct u A)
-      refine ((eventually_congr ?_).trans (mem_ultraproductImage u A (w 0) _).symm).trans hs.symm
-      filter_upwards [eventually_out u a, eventually_out u fun i => (A i).conv (a i)]
-        with i e₁ e₂
-      change (A i).conv (Quotient.out (↑a : (u : Filter I).Product α) i) ∈ _ ↔ _
-      rw [e₁, e₂]
-    case one => rfl
-  map_rel' r := nomatch r
+    RelationAlgebraHom (Ultraproduct u A) (ComplexAlgebra (ultraproduct u A)) :=
+  .ofTarski (ultraproductImage u A)
+    (by
+      rintro ⟨x⟩ ⟨y⟩
+      exact (congrArg _ (Ultraproduct.sup_cast u x y)).trans (ultraproductImage_sup u A x y))
+    (by
+      rintro ⟨x⟩
+      exact (congrArg _ (Ultraproduct.compl_cast u x)).trans (ultraproductImage_compl u A x))
+    (by
+      rintro ⟨x⟩ ⟨y⟩
+      exact (congrArg _ (Ultraproduct.mul_cast u x y)).trans (ultraproductImage_mul u A x y))
+    (by exact (congrArg _ (Ultraproduct.one_cast u)).trans (ultraproductImage_one u A))
+    (by
+      rintro ⟨x⟩
+      exact (congrArg _ (Ultraproduct.star_cast u x)).trans (ultraproductImage_star u A x))
 
 @[simp]
 theorem ultraproductEmbedding_apply [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)]
     (x : Ultraproduct u A) : ultraproductEmbedding u A x = ultraproductImage u A x := rfl
+
+theorem ultraproductEmbedding_injective [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)] :
+    Function.Injective (ultraproductEmbedding u A) :=
+  ultraproductImage_injective u A
 
 end ComplexAlgebra
 
