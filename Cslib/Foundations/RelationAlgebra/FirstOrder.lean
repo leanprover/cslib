@@ -44,8 +44,6 @@ first-order sentences true in every representable relation algebra.
 
 @[expose] public section
 
-universe u
-
 namespace FirstOrder
 
 /-- The function symbols of relation algebras. -/
@@ -368,22 +366,6 @@ end
 /-- The first-order sentences of representable relation algebras. -/
 def _root_.FirstOrder.Language.Theory.representableRelationAlgebra :
     Language.relationAlgebra.Theory :=
-  {φ | ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α], Representable α → α ⊨ φ}
-
-theorem _root_.FirstOrder.Language.Theory.subset_representableRelationAlgebra_iff
-    {T : Language.relationAlgebra.Theory} :
-    T ⊆ Theory.representableRelationAlgebra.{u} ↔
-      ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α], Representable α → α ⊨ T :=
-  ⟨fun h α _ _ hr => (Theory.model_iff T).mpr fun _ hφ => h hφ α hr,
-    fun h _ hφ α _ _ hr => (Theory.model_iff T).mp (h α hr) _ hφ⟩
-
-theorem _root_.FirstOrder.Language.Theory.relationAlgebra_subset_representableRelationAlgebra :
-    Theory.relationAlgebra ⊆ Theory.representableRelationAlgebra.{u} :=
-  Theory.subset_representableRelationAlgebra_iff.mpr fun _ _ _ _ => inferInstance
-
-theorem Representable.model_representableRelationAlgebra {α : Type u} [RelationAlgebra α]
-    [CompatibleRelationAlgebra α] (h : Representable α) :
-    α ⊨ Theory.representableRelationAlgebra.{u} :=
-  Theory.subset_representableRelationAlgebra_iff.mp (Set.Subset.refl _) α h
+  {φ | ∀ (α : Type) [RelationAlgebra α] [CompatibleRelationAlgebra α], Representable α → α ⊨ φ}
 
 end Cslib.RelationAlgebra
