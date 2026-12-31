@@ -7,11 +7,12 @@ Authors: Chris Henson
 module
 
 public import Cslib.Foundations.RelationAlgebra.Representation
+public import Mathlib.Data.Fin.Tuple.Reflection
 public import Mathlib.Data.Fin.VecNotation
-public import Mathlib.ModelTheory.Complexity
+public import Mathlib.ModelTheory.Semantics
 
-import Mathlib.Data.Fin.Tuple.Reflection
 import Mathlib.Data.Set.Finite.Range
+import Mathlib.Tactic.DeriveFintype
 
 /-!
 
@@ -28,8 +29,8 @@ Tarski and Givant, we take five function symbols as primitive.
 
 Meet (`⊓`) and the Boolean bottom and top (`⊥` and `⊤`) are derived from these primitives.
 
-We express the theory of relation algebras (`Cslib.RelationAlgebra.theory`) using exactly
-Tarski's axioms and prove that its models agree with `RelationAlgebra`.
+We express the theory of relation algebras (`FirstOrder.Language.Theory.relationAlgebra`) using
+exactly Tarski's axioms and prove that its models agree with `RelationAlgebra`.
 
 `Cslib.RelationAlgebra.representableTheory` is also defined, comprising all first-order sentences
 true in every representable relation algebra.
@@ -57,18 +58,10 @@ inductive FunctionSymbol : ℕ → Type
   deriving DecidableEq
 
 /-- The first-order language of relation algebras. -/
-def language : FirstOrder.Language where
+def _root_.FirstOrder.Language.relationAlgebra : FirstOrder.Language where
   Functions := FunctionSymbol
   Relations := fun _ => Empty
   deriving FirstOrder.Language.IsAlgebraic
-
-instance instStructureLanguage (α : Type*) [RelationAlgebra α] : language.Structure α where
-  funMap
-  | .sup, v => v 0 ⊔ v 1
-  | .compl, v => (v 0)ᶜ
-  | .mul, v => v 0 * v 1
-  | .star, v => star (v 0)
-  | .one, _ => 1
 
 open FirstOrder FirstOrder.Language Structure
 
@@ -76,42 +69,111 @@ section Terms
 
 variable {α : Type*}
 
-instance : Max (language.Term α) := ⟨Functions.apply₂ .sup⟩
-instance : Compl (language.Term α) := ⟨Functions.apply₁ .compl⟩
-instance : Min (language.Term α) := ⟨fun x y => (xᶜ ⊔ yᶜ)ᶜ⟩
-instance : Mul (language.Term α) := ⟨Functions.apply₂ .mul⟩
-instance : One (language.Term α) := ⟨Constants.term .one⟩
-instance : Star (language.Term α) := ⟨Functions.apply₁ .star⟩
-
-variable {M : Type*} [language.Structure M] {v : α → M} {x y : language.Term α}
-
-@[simp]
-theorem realize_sup : (x ⊔ y).realize v = funMap (L := language) .sup ![x.realize v, y.realize v] :=
-  Term.realize_functions_apply₂
-
-@[simp]
-theorem realize_compl : xᶜ.realize v = funMap (L := language) .compl ![x.realize v] :=
-  Term.realize_functions_apply₁
-
-@[simp]
-theorem realize_inf {A : Type*} [RelationAlgebra A] {v : α → A} :
-    (x ⊓ y).realize v = x.realize v ⊓ y.realize v := by
-  change (xᶜ ⊔ yᶜ)ᶜ.realize v = _
-  simp [funMap]
-
-@[simp]
-theorem realize_mul : (x * y).realize v = funMap (L := language) .mul ![x.realize v, y.realize v] :=
-  Term.realize_functions_apply₂
-
-@[simp]
-theorem realize_one : (1 : language.Term α).realize v = funMap (L := language) .one ![] :=
-  Term.realize_constants
-
-@[simp]
-theorem realize_star : (star x).realize v = funMap (L := language) .star ![x.realize v] :=
-  Term.realize_functions_apply₁
+instance : Max (Language.relationAlgebra.Term α) := ⟨Functions.apply₂ .sup⟩
+instance : Compl (Language.relationAlgebra.Term α) := ⟨Functions.apply₁ .compl⟩
+instance : Min (Language.relationAlgebra.Term α) := ⟨fun x y => (xᶜ ⊔ yᶜ)ᶜ⟩
+instance : Mul (Language.relationAlgebra.Term α) := ⟨Functions.apply₂ .mul⟩
+instance : One (Language.relationAlgebra.Term α) := ⟨Constants.term .one⟩
+instance : Star (Language.relationAlgebra.Term α) := ⟨Functions.apply₁ .star⟩
 
 end Terms
+
+/--
+A Type `M` is a `CompatibleRelationAlgebra` if it is a structure for the language of relation
+algebras and this structure is the same as the structure already given on `M` by the classes
+`Max`, `Compl` etc.
+
+It is recommended to use this type class as a hypothesis to any theorem whose statement
+requires a type to be both a `RelationAlgebra` and a `Language.relationAlgebra.Structure`
+-/
+/- This class does not extend `Max` etc, because this way it can be used in
+combination with a `RelationAlgebra` instance without having multiple different
+`Max` structures on the Type. -/
+class CompatibleRelationAlgebra (M : Type*) [Max M] [Compl M] [Mul M] [One M] [Star M]
+    extends Language.relationAlgebra.Structure M where
+  /-- Join in the `Language.relationAlgebra.Structure` is the same as the join given by the
+  `Max` instance -/
+  funMap_sup : ∀ v, funMap FunctionSymbol.sup v = v 0 ⊔ v 1
+  /-- Complement in the `Language.relationAlgebra.Structure` is the same as the complement given
+  by the `Compl` instance -/
+  funMap_compl : ∀ v, funMap FunctionSymbol.compl v = (v 0)ᶜ
+  /-- Composition in the `Language.relationAlgebra.Structure` is the same as the composition
+  given by the `Mul` instance -/
+  funMap_mul : ∀ v, funMap FunctionSymbol.mul v = v 0 * v 1
+  /-- Converse in the `Language.relationAlgebra.Structure` is the same as the converse given by the
+  `Star` instance -/
+  funMap_star : ∀ v, funMap FunctionSymbol.star v = star (v 0)
+  /-- The constant `1` in the `Language.relationAlgebra.Structure` is the same as the constant
+  given by the `One` instance -/
+  funMap_one : ∀ v, funMap FunctionSymbol.one v = 1
+
+open CompatibleRelationAlgebra
+
+attribute [simp] funMap_sup funMap_compl funMap_mul funMap_star funMap_one
+
+/--
+Given a Type `M` with instances for each of the `RelationAlgebra` operations, make a
+`Language.relationAlgebra.Structure M` instance, along with a proof that the operations given
+by the `Language.relationAlgebra.Structure` are the same as those given by the `Max` or `Compl`
+etc. instances.
+
+This definition can be used when applying a theorem about the model theory of relation
+algebras to a literal relation algebra `M`, by writing
+`let _ := compatibleOfRelationAlgebra M`. After this, Lean will be able to find the instance
+for `M ⊨ Theory.relationAlgebra`, and it will be possible to apply theorems about the model
+theory of relation algebras.
+
+This is a `def` and not an `instance`, because the path
+`RelationAlgebra` => `Language.relationAlgebra.Structure` => `RelationAlgebra` cannot be made to
+commute by definition
+-/
+@[instance_reducible]
+def compatibleOfRelationAlgebra (M : Type*) [Max M] [Compl M] [Mul M] [One M] [Star M] :
+    CompatibleRelationAlgebra M where
+  funMap
+  | .sup, v => v 0 ⊔ v 1
+  | .compl, v => (v 0)ᶜ
+  | .mul, v => v 0 * v 1
+  | .star, v => star (v 0)
+  | .one, _ => 1
+  funMap_sup _ := rfl
+  funMap_compl _ := rfl
+  funMap_mul _ := rfl
+  funMap_star _ := rfl
+  funMap_one _ := rfl
+
+section Realize
+
+variable {α M : Type*} [Max M] [Compl M] [Mul M] [One M] [Star M] [CompatibleRelationAlgebra M]
+  {v : α → M} {x y : Language.relationAlgebra.Term α}
+
+@[simp]
+theorem realize_sup : (x ⊔ y).realize v = x.realize v ⊔ y.realize v :=
+  Term.realize_functions_apply₂.trans (funMap_sup _)
+
+@[simp]
+theorem realize_compl : xᶜ.realize v = (x.realize v)ᶜ :=
+  Term.realize_functions_apply₁.trans (funMap_compl _)
+
+@[simp]
+theorem realize_inf {A : Type*} [RelationAlgebra A] [CompatibleRelationAlgebra A] {v : α → A} :
+    (x ⊓ y).realize v = x.realize v ⊓ y.realize v := by
+  change (xᶜ ⊔ yᶜ)ᶜ.realize v = _
+  simp
+
+@[simp]
+theorem realize_mul : (x * y).realize v = x.realize v * y.realize v :=
+  Term.realize_functions_apply₂.trans (funMap_mul _)
+
+@[simp]
+theorem realize_one : (1 : Language.relationAlgebra.Term α).realize v = 1 :=
+  Term.realize_constants.trans (funMap_one _)
+
+@[simp]
+theorem realize_star : (star x).realize v = star (x.realize v) :=
+  Term.realize_functions_apply₁.trans (funMap_star _)
+
+end Realize
 
 /-- An indexing type for Tarski's ten relation algebra axioms. The theory of relation algebras
 is defined as the range of `Axiom.toSentence`. -/
@@ -140,7 +202,7 @@ inductive Axiom where
 
 /-- The first-order sentence corresponding to each relation algebra axiom. -/
 @[simp]
-def Axiom.toSentence : Axiom → language.Sentence
+def Axiom.toSentence : Axiom → Language.relationAlgebra.Sentence
   | .supComm => ∀' ∀' ((&0 ⊔ &1) =' (&1 ⊔ &0))
   | .supAssoc => ∀' ∀' ∀' (((&0 ⊔ &1) ⊔ &2) =' (&0 ⊔ (&1 ⊔ &2)))
   | .huntington => ∀' ∀' ((((&0)ᶜ ⊔ &1)ᶜ ⊔ ((&0)ᶜ ⊔ (&1)ᶜ)ᶜ) =' &0)
@@ -167,32 +229,44 @@ def Axiom.toProp (M : Type*) [Max M] [Compl M] [Mul M] [One M] [Star M] : Axiom 
   | .tarski => ∀ x y : M, star x * (x * y)ᶜ ⊔ yᶜ = yᶜ
 
 /-- The first-order theory of relation algebras, following Tarski's axioms. -/
-def theory : language.Theory := Set.range Axiom.toSentence
+def _root_.FirstOrder.Language.Theory.relationAlgebra : Language.relationAlgebra.Theory :=
+  Set.range Axiom.toSentence
 
-theorem theory_finite : theory.Finite := Set.finite_range _
-
-open BoundedFormula in
-instance : theory.IsUniversal where
-  isUniversal_of_mem := by
-    rintro _ ⟨a, rfl⟩
-    cases a <;> apply_rules [IsUniversal.all, (IsAtomic.equal _ _).isUniversal]
-
-instance (M : Type*) [RelationAlgebra M] : M ⊨ theory where
-  realize_of_mem
-    | _, ⟨.supComm, rfl⟩ => sup_comm
-    | _, ⟨.supAssoc, rfl⟩ => sup_assoc
-    | _, ⟨.huntington, rfl⟩ => BooleanAlgebra.huntington
-    | _, ⟨.mulAssoc, rfl⟩ => mul_assoc
-    | _, ⟨.mulOne, rfl⟩ => mul_one
-    | _, ⟨.starInvolutive, rfl⟩ => star_star
-    | _, ⟨.starMul, rfl⟩ => star_mul
-    | _, ⟨.supMul, rfl⟩ => sup_mul
-    | _, ⟨.starSup, rfl⟩ => star_sup
-    | _, ⟨.tarski, rfl⟩ => fun x y => sup_of_le_right (tarski x y)
+theorem _root_.FirstOrder.Language.Theory.relationAlgebra_finite :
+    Theory.relationAlgebra.Finite :=
+  Set.finite_range _
 
 section
 
-variable (M : Type*) [s : language.Structure M]
+variable {M : Type*} [Max M] [Compl M] [Mul M] [One M] [Star M] [CompatibleRelationAlgebra M]
+
+theorem Axiom.realize_toSentence_iff_toProp (a : Axiom) : M ⊨ a.toSentence ↔ a.toProp M := by
+  cases a <;> simp [Sentence.Realize, Formula.Realize, Fin.snoc]
+
+theorem Axiom.toProp_of_model [M ⊨ Theory.relationAlgebra] (a : Axiom) : a.toProp M :=
+  a.realize_toSentence_iff_toProp.mp
+    (Theory.relationAlgebra.realize_sentence_of_mem (Set.mem_range_self a))
+
+end
+
+instance (M : Type*) [RelationAlgebra M] [CompatibleRelationAlgebra M] :
+    M ⊨ Theory.relationAlgebra where
+  realize_of_mem := Set.forall_mem_range.mpr fun a => a.realize_toSentence_iff_toProp.mpr <|
+    match a with
+    | .supComm => sup_comm
+    | .supAssoc => sup_assoc
+    | .huntington => BooleanAlgebra.huntington
+    | .mulAssoc => mul_assoc
+    | .mulOne => mul_one
+    | .starInvolutive => star_star
+    | .starMul => star_mul
+    | .supMul => sup_mul
+    | .starSup => star_sup
+    | .tarski => fun x y => sup_of_le_right (tarski x y)
+
+section
+
+variable (M : Type*) [s : Language.relationAlgebra.Structure M]
 
 /-- The `Max` instance on `M` induced by the interpretation of `FunctionSymbol.sup`. -/
 abbrev maxOfStructure : Max M where
@@ -217,17 +291,28 @@ abbrev starOfStructure : Star M where
 attribute [local instance] maxOfStructure complOfStructure mulOfStructure oneOfStructure
   starOfStructure
 
-theorem Axiom.realize_toSentence_iff_toProp (a : Axiom) :
-    M ⊨ a.toSentence ↔ a.toProp M := by
-  cases a <;> simp [Sentence.Realize, Formula.Realize] <;> rfl
+/--
+Given a Type `M` with a `Language.relationAlgebra.Structure M`, the instance given by
+`maxOfStructure` etc. are compatible with the `Language.relationAlgebra.Structure` instance on `M`.
 
-variable {M} in
-theorem Axiom.toProp_of_model [M ⊨ theory] (a : Axiom) : a.toProp M :=
-  (a.realize_toSentence_iff_toProp M).mp (theory.realize_sentence_of_mem (Set.mem_range_self a))
+This definition is only to be used when `maxOfStructure`, `complOfStructure` etc
+are local instances.
+-/
+abbrev compatibleOfStructure : CompatibleRelationAlgebra M where
+  funMap_sup v := congrArg (s.funMap .sup) (FinVec.etaExpand_eq v).symm
+  funMap_compl v := congrArg (s.funMap .compl) (FinVec.etaExpand_eq v).symm
+  funMap_mul v := congrArg (s.funMap .mul) (FinVec.etaExpand_eq v).symm
+  funMap_star v := congrArg (s.funMap .star) (FinVec.etaExpand_eq v).symm
+  funMap_one v := congrArg (s.funMap .one) (FinVec.etaExpand_eq v).symm
 
-/-- Every model of `Cslib.RelationAlgebra.theory` carries a relation algebra structure. -/
+/-- Every model of `FirstOrder.Language.Theory.relationAlgebra` carries a relation algebra
+structure.
+
+When this is used, it is almost always useful to also add locally the instance
+`compatibleOfModel` afterwards. -/
 @[instance_reducible]
-def ofModel [M ⊨ theory] : RelationAlgebra M :=
+def ofModel [M ⊨ Theory.relationAlgebra] : RelationAlgebra M :=
+  letI := compatibleOfStructure M
   ofTarski
     Axiom.supComm.toProp_of_model
     Axiom.supAssoc.toProp_of_model
@@ -242,60 +327,39 @@ def ofModel [M ⊨ theory] : RelationAlgebra M :=
 
 end
 
-/-- The first-order structure induced by `ofModel M` is the original structure on `M`. -/
-theorem instStructureLanguage_ofModel (M : Type*) [s : language.Structure M] [M ⊨ theory] :
-    @instStructureLanguage M (ofModel M) = s := by
-  ext n f v <;> cases f <;> exact congr(s.funMap _ $(FinVec.etaExpand_eq v))
+section
 
-/-- `M` is a model of `Cslib.RelationAlgebra.theory` if and only if its first-order structure
-is induced by a relation algebra structure on `M`. -/
-theorem model_theory_iff {M : Type*} [s : language.Structure M] :
-    M ⊨ theory ↔ ∃ r : RelationAlgebra M, @instStructureLanguage M r = s :=
-  ⟨fun _ => ⟨ofModel M, instStructureLanguage_ofModel M⟩,
-    fun ⟨_, h⟩ => h ▸ inferInstance⟩
+attribute [local instance] ofModel
 
-instance {A B : Type*} [RelationAlgebra A] [RelationAlgebra B] :
-    StrongHomClass language (RelationAlgebraHom A B) A B where
-  map_fun _ _ a _ := by cases a <;> simp [funMap, map_compl', map_star]
-  map_rel _ _ r := nomatch r
+/--
+The instances given by `ofModel` are compatible with the `Language.relationAlgebra.Structure`
+instance on `M`. This instance is to be used on models for the language of relation algebras
+that do not already have the relation algebra operations on the Type.
 
-instance {A B : Type*} [RelationAlgebra A] [RelationAlgebra B] :
-    StrongHomClass language (RelationAlgebraEquiv A B) A B where
-  map_fun e := StrongHomClass.map_fun e.toHom
-  map_rel _ _ r := nomatch r
+Always add `ofModel` as a local instance first before using this instance.
+-/
+abbrev compatibleOfModel (M : Type*) [Language.relationAlgebra.Structure M]
+    [M ⊨ Theory.relationAlgebra] : CompatibleRelationAlgebra M :=
+  compatibleOfStructure M
 
-/-- The relation algebra morphism corresponding to a first-order morphism. -/
-@[simps!]
-def _root_.Cslib.RelationAlgebraHom.ofFirstOrderHom {A B : Type*}
-    [RelationAlgebra A] [RelationAlgebra B] (f : A →[language] B) : RelationAlgebraHom A B :=
-  .ofTarski f
-    (fun x y => f.map_fun .sup ![x, y])
-    (fun x => f.map_fun .compl ![x])
-    (fun x y => f.map_fun .mul ![x, y])
-    (f.map_fun .one ![])
-    (fun x => f.map_fun .star ![x])
+end
 
 /-- The first-order sentences of representable relation algebras. -/
-def representableTheory : language.Theory :=
-  {φ | ∀ (α : Type u) [RelationAlgebra α], Representable α → α ⊨ φ}
+def representableTheory : Language.relationAlgebra.Theory :=
+  {φ | ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α], Representable α → α ⊨ φ}
 
-theorem subset_representableTheory_iff {T : language.Theory} :
+theorem subset_representableTheory_iff {T : Language.relationAlgebra.Theory} :
     T ⊆ representableTheory.{u} ↔
-      ∀ (α : Type u) [RelationAlgebra α], Representable α → α ⊨ T :=
-  ⟨fun h α _ hr => (Theory.model_iff T).mpr fun _ hφ => h hφ α hr,
-    fun h _ hφ α _ hr => (Theory.model_iff T).mp (h α hr) _ hφ⟩
+      ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α], Representable α → α ⊨ T :=
+  ⟨fun h α _ _ hr => (Theory.model_iff T).mpr fun _ hφ => h hφ α hr,
+    fun h _ hφ α _ _ hr => (Theory.model_iff T).mp (h α hr) _ hφ⟩
 
-theorem theory_subset_representableTheory : theory ⊆ representableTheory.{u} :=
-  subset_representableTheory_iff.mpr fun _ _ _ => inferInstance
+theorem relationAlgebra_subset_representableTheory :
+    Theory.relationAlgebra ⊆ representableTheory.{u} :=
+  subset_representableTheory_iff.mpr fun _ _ _ _ => inferInstance
 
 theorem Representable.model_representableTheory {α : Type u} [RelationAlgebra α]
-    (h : Representable α) : α ⊨ representableTheory.{u} :=
+    [CompatibleRelationAlgebra α] (h : Representable α) : α ⊨ representableTheory.{u} :=
   subset_representableTheory_iff.mp (Set.Subset.refl _) α h
-
-theorem representableTheory.model_of_embedding {M B : Type u} [language.Structure M]
-    [RelationAlgebra B] (f : M ↪[language] B) (h : Representable B) :
-    M ⊨ representableTheory.{u} := by
-  obtain ⟨r, rfl⟩ := model_theory_iff.mp (Theory.IsUniversal.models_of_embedding f)
-  exact (h.of_injective (.ofFirstOrderHom f.toHom) f.injective).model_representableTheory
 
 end Cslib.RelationAlgebra
