@@ -11,7 +11,6 @@ public import Cslib.Foundations.RelationAlgebra.FirstOrder
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Order.Restriction
 import Mathlib.Order.Filter.AtTopBot.Finset
-import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
