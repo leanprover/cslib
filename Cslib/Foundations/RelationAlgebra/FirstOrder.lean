@@ -64,16 +64,46 @@ def Language.relationAlgebra : Language where
 
 namespace Language.relationAlgebra
 
+/-- `relationAlgebraFunc.sup`, but with the defeq type `Language.relationAlgebra.Functions 2`
+instead of `relationAlgebraFunc 2` -/
+abbrev supFunc : Language.relationAlgebra.Functions 2 := relationAlgebraFunc.sup
+
+/-- `relationAlgebraFunc.compl`, but with the defeq type `Language.relationAlgebra.Functions 1`
+instead of `relationAlgebraFunc 1` -/
+abbrev complFunc : Language.relationAlgebra.Functions 1 := relationAlgebraFunc.compl
+
+/-- `relationAlgebraFunc.mul`, but with the defeq type `Language.relationAlgebra.Functions 2`
+instead of `relationAlgebraFunc 2` -/
+abbrev mulFunc : Language.relationAlgebra.Functions 2 := relationAlgebraFunc.mul
+
+/-- `relationAlgebraFunc.star`, but with the defeq type `Language.relationAlgebra.Functions 1`
+instead of `relationAlgebraFunc 1` -/
+abbrev starFunc : Language.relationAlgebra.Functions 1 := relationAlgebraFunc.star
+
+/-- `relationAlgebraFunc.one`, but with the defeq type `Language.relationAlgebra.Functions 0`
+instead of `relationAlgebraFunc 0` -/
+abbrev oneFunc : Language.relationAlgebra.Functions 0 := relationAlgebraFunc.one
+
 variable {α : Type*}
 
-instance : Max (relationAlgebra.Term α) := ⟨Functions.apply₂ .sup⟩
-instance : Compl (relationAlgebra.Term α) := ⟨Functions.apply₁ .compl⟩
+instance : Max (relationAlgebra.Term α) := ⟨supFunc.apply₂⟩
+instance : Compl (relationAlgebra.Term α) := ⟨complFunc.apply₁⟩
 instance : Min (relationAlgebra.Term α) := ⟨fun x y => (xᶜ ⊔ yᶜ)ᶜ⟩
-instance : Mul (relationAlgebra.Term α) := ⟨Functions.apply₂ .mul⟩
-instance : One (relationAlgebra.Term α) := ⟨Constants.term .one⟩
-instance : Star (relationAlgebra.Term α) := ⟨Functions.apply₁ .star⟩
+instance : Mul (relationAlgebra.Term α) := ⟨mulFunc.apply₂⟩
+instance : One (relationAlgebra.Term α) := ⟨Constants.term oneFunc⟩
+instance : Star (relationAlgebra.Term α) := ⟨starFunc.apply₁⟩
 instance : Top (relationAlgebra.Term α) := ⟨1 ⊔ 1ᶜ⟩
 instance : Bot (relationAlgebra.Term α) := ⟨⊤ᶜ⟩
+
+theorem sup_def (x y : relationAlgebra.Term α) : x ⊔ y = supFunc.apply₂ x y := rfl
+
+theorem compl_def (x : relationAlgebra.Term α) : xᶜ = complFunc.apply₁ x := rfl
+
+theorem mul_def (x y : relationAlgebra.Term α) : x * y = mulFunc.apply₂ x y := rfl
+
+theorem one_def : (1 : relationAlgebra.Term α) = Constants.term oneFunc := rfl
+
+theorem star_def (x : relationAlgebra.Term α) : star x = starFunc.apply₁ x := rfl
 
 theorem inf_def (x y : relationAlgebra.Term α) : x ⊓ y = (xᶜ ⊔ yᶜ)ᶜ := rfl
 
@@ -104,19 +134,19 @@ class CompatibleRelationAlgebra (M : Type*) [Max M] [Compl M] [Mul M] [One M] [S
     extends Language.relationAlgebra.Structure M where
   /-- Join in the `Language.relationAlgebra.Structure` is the same as the join given by the
   `Max` instance -/
-  funMap_sup : ∀ v, funMap relationAlgebraFunc.sup v = v 0 ⊔ v 1
+  funMap_sup : ∀ v, funMap relationAlgebra.supFunc v = v 0 ⊔ v 1
   /-- Complement in the `Language.relationAlgebra.Structure` is the same as the complement given
   by the `Compl` instance -/
-  funMap_compl : ∀ v, funMap relationAlgebraFunc.compl v = (v 0)ᶜ
+  funMap_compl : ∀ v, funMap relationAlgebra.complFunc v = (v 0)ᶜ
   /-- Composition in the `Language.relationAlgebra.Structure` is the same as the composition
   given by the `Mul` instance -/
-  funMap_mul : ∀ v, funMap relationAlgebraFunc.mul v = v 0 * v 1
+  funMap_mul : ∀ v, funMap relationAlgebra.mulFunc v = v 0 * v 1
   /-- Converse in the `Language.relationAlgebra.Structure` is the same as the converse given by the
   `Star` instance -/
-  funMap_star : ∀ v, funMap relationAlgebraFunc.star v = star (v 0)
+  funMap_star : ∀ v, funMap relationAlgebra.starFunc v = star (v 0)
   /-- The constant `1` in the `Language.relationAlgebra.Structure` is the same as the constant
   given by the `One` instance -/
-  funMap_one : ∀ v, funMap relationAlgebraFunc.one v = 1
+  funMap_one : ∀ v, funMap relationAlgebra.oneFunc v = 1
 
 open CompatibleRelationAlgebra
 
@@ -167,17 +197,20 @@ theorem realize_compl : xᶜ.realize v = (x.realize v)ᶜ :=
   Term.realize_functions_apply₁.trans (funMap_compl _)
 
 @[simp]
-theorem realize_inf {A : Type*} [RelationAlgebra A] [CompatibleRelationAlgebra A] {v : α → A} :
+theorem realize_inf {A : Type*} [BooleanAlgebra A] [Mul A] [One A] [Star A]
+    [CompatibleRelationAlgebra A] {v : α → A} :
     (x ⊓ y).realize v = x.realize v ⊓ y.realize v := by
   simp [Language.relationAlgebra.inf_def]
 
 @[simp]
-theorem realize_top {A : Type*} [RelationAlgebra A] [CompatibleRelationAlgebra A] {v : α → A} :
+theorem realize_top {A : Type*} [BooleanAlgebra A] [Mul A] [One A] [Star A]
+    [CompatibleRelationAlgebra A] {v : α → A} :
     (⊤ : Language.relationAlgebra.Term α).realize v = ⊤ := by
   simp [Language.relationAlgebra.top_def]
 
 @[simp]
-theorem realize_bot {A : Type*} [RelationAlgebra A] [CompatibleRelationAlgebra A] {v : α → A} :
+theorem realize_bot {A : Type*} [BooleanAlgebra A] [Mul A] [One A] [Star A]
+    [CompatibleRelationAlgebra A] {v : α → A} :
     (⊥ : Language.relationAlgebra.Term α).realize v = ⊥ := by
   simp [Language.relationAlgebra.bot_def]
 
@@ -290,23 +323,23 @@ variable (M : Type*) [s : Language.relationAlgebra.Structure M]
 
 /-- The `Max` instance on `M` induced by the interpretation of `relationAlgebraFunc.sup`. -/
 abbrev maxOfStructure : Max M where
-  max x y := s.funMap .sup ![x, y]
+  max x y := s.funMap relationAlgebra.supFunc ![x, y]
 
 /-- The `Compl` instance on `M` induced by the interpretation of `relationAlgebraFunc.compl`. -/
 abbrev complOfStructure : Compl M where
-  compl x := s.funMap .compl ![x]
+  compl x := s.funMap relationAlgebra.complFunc ![x]
 
 /-- The `Mul` instance on `M` induced by the interpretation of `relationAlgebraFunc.mul`. -/
 abbrev mulOfStructure : Mul M where
-  mul x y := s.funMap .mul ![x, y]
+  mul x y := s.funMap relationAlgebra.mulFunc ![x, y]
 
 /-- The `One` instance on `M` induced by the interpretation of `relationAlgebraFunc.one`. -/
 abbrev oneOfStructure : One M where
-  one := s.funMap .one ![]
+  one := s.funMap relationAlgebra.oneFunc ![]
 
 /-- The `Star` instance on `M` induced by the interpretation of `relationAlgebraFunc.star`. -/
 abbrev starOfStructure : Star M where
-  star x := s.funMap .star ![x]
+  star x := s.funMap relationAlgebra.starFunc ![x]
 
 attribute [local instance] maxOfStructure complOfStructure mulOfStructure oneOfStructure
   starOfStructure
@@ -319,11 +352,11 @@ This definition is only to be used when `maxOfStructure`, `complOfStructure` etc
 are local instances.
 -/
 abbrev compatibleOfStructure : CompatibleRelationAlgebra M where
-  funMap_sup v := congrArg (s.funMap .sup) (FinVec.etaExpand_eq v).symm
-  funMap_compl v := congrArg (s.funMap .compl) (FinVec.etaExpand_eq v).symm
-  funMap_mul v := congrArg (s.funMap .mul) (FinVec.etaExpand_eq v).symm
-  funMap_star v := congrArg (s.funMap .star) (FinVec.etaExpand_eq v).symm
-  funMap_one v := congrArg (s.funMap .one) (FinVec.etaExpand_eq v).symm
+  funMap_sup v := congrArg (s.funMap relationAlgebra.supFunc) (FinVec.etaExpand_eq v).symm
+  funMap_compl v := congrArg (s.funMap relationAlgebra.complFunc) (FinVec.etaExpand_eq v).symm
+  funMap_mul v := congrArg (s.funMap relationAlgebra.mulFunc) (FinVec.etaExpand_eq v).symm
+  funMap_star v := congrArg (s.funMap relationAlgebra.starFunc) (FinVec.etaExpand_eq v).symm
+  funMap_one v := congrArg (s.funMap relationAlgebra.oneFunc) (FinVec.etaExpand_eq v).symm
 
 /-- Every model of `FirstOrder.Language.Theory.relationAlgebra` carries a relation algebra
 structure.
