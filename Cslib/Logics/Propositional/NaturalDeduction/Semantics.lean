@@ -24,8 +24,8 @@ and Kripke semantics.
   only iff it is valid for all valuations into Heyting algebras.
 * `Cslib.Logic.PL.NaturalDeduction.satisfies_toModal_of_derivableIn` : the modal translation is
   sound: derivable sequents are satisfied.
-* `Cslib.Logic.PL.NaturalDeduction.derivableIn_nd₁_iff_forall_satisfies_toModal` : the modal
-  translation is complete: a proposition is derivable if and only if it is satisfied in any
+* `Cslib.Logic.PL.NaturalDeduction.theorem derivableIn_nd_iff_forall_satisfies_toModal` : the modal
+  translation is complete: a sequent is derivable if and only if it is satisfied in any
   frame.
 
 ## References
@@ -252,5 +252,17 @@ theorem derivableIn_nd₁_iff_forall_satisfies_toModal {Atom : Type u} [Decidabl
     intro h F hF
     apply h (pfilterModel (Lindenbaum.val T)) ⟨F, hF⟩
     simp +contextual [pfilterModel_satisfies_toModal_iff, Lindenbaum.val_interp_of_mem]
+
+/-- The **completeness theorem** for the modal translation: a sequent is derivable if and
+only if its modal translation satisfied in any frame. -/
+theorem derivableIn_nd_iff_forall_satisfies_toModal {Atom : Type u} [DecidableEq Atom]
+    {T : Set (Proposition Atom)} {Γ : Ctx Atom} {A : Proposition Atom} :
+    DerivableIn (ND T) (Γ ⊢ A) ↔
+      ∀ {World : Type u} (m : Model World .y.{1, 1} Atom) [Std.Refl m.rel] [IsTrans World m.rel]
+      (w : World), (∀ B ∈ T, ⇓Modal[m,w ⊨ B.toModal]) → (∀ B ∈ Γ, ⇓Modal[m,w ⊨ B.toModal]) →
+      ⇓Modal[m,w ⊨ A.toModal] := by
+  rw [← Γ.empty_union, ← derivableIn_union_ax_iff_ctx, ← derivableIn_nd₁_iff_derivableIn_nd_empty,
+    derivableIn_nd₁_iff_forall_satisfies_toModal]
+  grind
 
 end Cslib.Logic.PL.NaturalDeduction

@@ -61,12 +61,9 @@ def toModal : Proposition Atom → Modal.Proposition PFunctor.y.{1, 1} Atom
 
 @[simp] lemma toModal_atom {x : Atom} : (atom x).toModal = (□(.atom x)) := rfl
 @[simp] lemma toModal_bot : (⊥ : Proposition Atom).toModal = ⊥ := rfl
-@[simp] lemma toModal_and :
-  (A ∧ B).toModal = (A.toModal ∧ B.toModal) := rfl
-@[simp] lemma toModal_or :
-  (A ∨ B).toModal = (A.toModal ∨ B.toModal) := rfl
-@[simp] lemma toModal_imp :
-  (A → B).toModal = (□(A.toModal → B.toModal)) := rfl
+@[simp] lemma toModal_and : (A ∧ B).toModal = (A.toModal ∧ B.toModal) := rfl
+@[simp] lemma toModal_or : (A ∨ B).toModal = (A.toModal ∨ B.toModal) := rfl
+@[simp] lemma toModal_imp : (A → B).toModal = (□(A.toModal → B.toModal)) := rfl
 
 variable {World : Type*} {m : Model World .y.{1, 1} Atom} {w : World}
 
@@ -91,6 +88,23 @@ lemma satisfies_toModal_not_iff :
     ⇓Modal[m,w ⊨ (¬ A).toModal] ↔ ∀ w', m.rel w w' → ¬ ⇓Modal[m,w' ⊨ A.toModal] := by
   simp_rw [← A.not_eq, toModal_imp, Satisfies.box_iff_forall, Satisfies.imp_iff_imp,
     not_satisfies_toModal_bot]
+
+lemma satisfies_toModal_top : ⇓Modal[m,w ⊨ (⊤ : Proposition Atom).toModal] := by
+  simp_rw [show (⊤ : Proposition Atom) = (⊥ → ⊥ : Proposition Atom) from rfl,
+    satisfies_toModal_imp_iff]
+  exact fun _ _ h ↦ h
+
+lemma satisfies_toModal_finiteAnd {Γ : List (Proposition Atom)} :
+    ⇓Modal[m,w ⊨ (⋀Γ).toModal] ↔ ∀ A ∈ Γ, ⇓Modal[m,w ⊨ A.toModal] := by
+  induction Γ with
+  | nil => simpa using satisfies_toModal_top
+  | cons => simp_all [Satisfies.and_iff_and]
+
+lemma satisfies_toModal_finiteOr {Γ : List (Proposition Atom)} :
+    ⇓Modal[m,w ⊨ (⋁Γ).toModal] ↔ ∃ A ∈ Γ, ⇓Modal[m,w ⊨ A.toModal] := by
+  induction Γ with
+  | nil => simp
+  | cons => simp_all [Satisfies.or_iff_or]
 
 lemma satisfies_of_rel [IsTrans World m.rel] {w w' : World} (h : ⇓Modal[m,w ⊨ A.toModal])
     (hrel : m.rel w w') : ⇓Modal[m,w' ⊨ A.toModal] := by
