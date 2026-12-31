@@ -492,8 +492,7 @@ end Ultraproduct
 
 namespace AtomStructure
 
-variable {I : Type*} {α β : I → Type*} (u : Ultrafilter I)
-  (A : ∀ i, AtomStructure (α i)) (B : ∀ i, AtomStructure (β i))
+variable {I : Type*} {α : I → Type*} (u : Ultrafilter I) (A : ∀ i, AtomStructure (α i))
 
 /-- TODO -/
 def ultraproduct : AtomStructure ((u : Filter I).Product α) where
@@ -542,45 +541,6 @@ instance [∀ i, LawfulAtomStructure (A i)] : LawfulAtomStructure (ultraproduct 
     rintro ⟨r⟩ ⟨s⟩ ⟨t⟩ h
     exact (mk_mem_ultraproduct_cycles u A).mpr
       (((mk_mem_ultraproduct_cycles u A).mp h).mono fun i h => (A i).cycle_left h)
-
-variable {A B}
-
-/-- TODO -/
-def Hom.ultraproduct (f : ∀ i, (A i).Hom (B i)) :
-    (ultraproduct u A).Hom (ultraproduct u B) where
-  toFun := Quotient.map (fun x i => f i (x i)) fun _ _ h => h.mono fun i e => congrArg (f i) e
-  map_conv' := by
-    rintro ⟨x⟩
-    exact congrArg (fun y : ∀ i, β i => (↑y : (u : Filter I).Product β))
-      (funext fun i => (f i).map_conv (x i))
-  map_mem_id' := by
-    rintro ⟨x⟩ h
-    exact (mk_mem_ultraproduct_id u B).mpr
-      (((mk_mem_ultraproduct_id u A).mp h).mono fun i h => (f i).map_mem_id h)
-  map_cycles' := by
-    rintro ⟨r⟩ ⟨s⟩ ⟨t⟩ h
-    exact (mk_mem_ultraproduct_cycles u B).mpr
-      (((mk_mem_ultraproduct_cycles u A).mp h).mono fun i h => (f i).map_cycles h)
-
-/-- TODO -/
-def BoundedHom.ultraproduct (f : ∀ i, (A i).BoundedHom (B i)) :
-    (ultraproduct u A).BoundedHom (ultraproduct u B) where
-  __ := Hom.ultraproduct u fun i => (f i).toHom
-  mem_id_of_map' := by
-    rintro ⟨x⟩ h
-    exact (mk_mem_ultraproduct_id u A).mpr
-      (((mk_mem_ultraproduct_id u B).mp h).mono fun i h => (f i).map_mem_id_iff.mp h)
-  exists_cycle' := by
-    rintro ⟨r⟩ ⟨s⟩ ⟨t⟩ h
-    have (i : I) : Nonempty (α i × α i) := ⟨(t i, t i)⟩
-    obtain ⟨w, hw⟩ := eventually_exists (α := fun i => α i × α i) u
-      (p := fun i w => f i w.1 = r i ∧ f i w.2 = s i ∧ (w.1, w.2, t i) ∈ (A i).cycles)
-      (((mk_mem_ultraproduct_cycles u B).mp h).mono fun i h => by
-        obtain ⟨a, b, h⟩ := (f i).exists_cycle h
-        exact ⟨(a, b), h⟩)
-    exact ⟨↑(fun i => (w i).1), ↑(fun i => (w i).2), Quotient.sound (hw.mono fun _ h => h.1),
-      Quotient.sound (hw.mono fun _ h => h.2.1),
-      (mk_mem_ultraproduct_cycles u A).mpr (hw.mono fun _ h => h.2.2)⟩
 
 end AtomStructure
 
