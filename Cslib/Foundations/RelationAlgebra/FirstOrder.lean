@@ -75,6 +75,14 @@ instance : Min (Language.relationAlgebra.Term α) := ⟨fun x y => (xᶜ ⊔ y�
 instance : Mul (Language.relationAlgebra.Term α) := ⟨Functions.apply₂ .mul⟩
 instance : One (Language.relationAlgebra.Term α) := ⟨Constants.term .one⟩
 instance : Star (Language.relationAlgebra.Term α) := ⟨Functions.apply₁ .star⟩
+instance : Top (Language.relationAlgebra.Term α) := ⟨1 ⊔ 1ᶜ⟩
+instance : Bot (Language.relationAlgebra.Term α) := ⟨⊤ᶜ⟩
+
+theorem inf_def (x y : Language.relationAlgebra.Term α) : x ⊓ y = (xᶜ ⊔ yᶜ)ᶜ := rfl
+
+theorem top_def : (⊤ : Language.relationAlgebra.Term α) = 1 ⊔ 1ᶜ := rfl
+
+theorem bot_def : (⊥ : Language.relationAlgebra.Term α) = ⊤ᶜ := rfl
 
 end Terms
 
@@ -158,8 +166,17 @@ theorem realize_compl : xᶜ.realize v = (x.realize v)ᶜ :=
 @[simp]
 theorem realize_inf {A : Type*} [RelationAlgebra A] [CompatibleRelationAlgebra A] {v : α → A} :
     (x ⊓ y).realize v = x.realize v ⊓ y.realize v := by
-  change (xᶜ ⊔ yᶜ)ᶜ.realize v = _
-  simp
+  simp [inf_def]
+
+@[simp]
+theorem realize_top {A : Type*} [RelationAlgebra A] [CompatibleRelationAlgebra A] {v : α → A} :
+    (⊤ : Language.relationAlgebra.Term α).realize v = ⊤ := by
+  simp [top_def]
+
+@[simp]
+theorem realize_bot {A : Type*} [RelationAlgebra A] [CompatibleRelationAlgebra A] {v : α → A} :
+    (⊥ : Language.relationAlgebra.Term α).realize v = ⊥ := by
+  simp [bot_def]
 
 @[simp]
 theorem realize_mul : (x * y).realize v = x.realize v * y.realize v :=
