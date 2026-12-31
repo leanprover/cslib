@@ -87,7 +87,7 @@ theorem language_epsilon : language (epsilon : FinAcc Unit Symbol) = 1 := by
     | refl => rfl
     | stepL htr _ => exact (htr : False).elim
   · rintro rfl
-    exact ⟨(), Set.mem_singleton _, (), Set.mem_singleton _, [], rfl, .refl⟩
+    exact ⟨(), Set.mem_singleton_self _, (), Set.mem_singleton_self _, [], rfl, .refl⟩
 
 @[simp]
 theorem language_char (x : Symbol) : language (char x) = {[x]} := by
@@ -106,7 +106,7 @@ theorem language_char (x : Symbol) : language (char x) = {[x]} := by
         obtain ⟨hf, -⟩ := htr'
         cases hf
   · rintro rfl
-    exact ⟨false, Set.mem_singleton _, true, Set.mem_singleton _, [some x], rfl,
+    exact ⟨false, Set.mem_singleton_self _, true, Set.mem_singleton_self _, [some x], rfl,
       .single _ ⟨rfl, rfl, rfl⟩⟩
 
 /-- The disjoint sum of `a` and `b`: their states and transitions side by side (`LTS.unionSum`),
@@ -298,6 +298,6 @@ theorem language_star (a : FinAcc S₁ Symbol) : language (star a) = (language a
     exact reduceOption_mem_kstar_of_star_mTr h
   · intro hxs
     obtain ⟨μs, hμs, h⟩ := exists_star_mTr_of_mem_kstar hxs
-    exact ⟨.inl (), Set.mem_singleton _, .inl (), Set.mem_singleton _, μs, hμs, h⟩
+    exact ⟨.inl (), Set.mem_singleton_self _, .inl (), Set.mem_singleton_self _, μs, hμs, h⟩
 
 end Cslib.Automata.εNA.FinAcc

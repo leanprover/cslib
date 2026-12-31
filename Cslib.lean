@@ -28,6 +28,9 @@ public import Cslib.Computability.Automata.DA.RabinPair
 public import Cslib.Computability.Automata.DA.Reachable
 public import Cslib.Computability.Automata.DA.ToNA
 public import Cslib.Computability.Automata.DA.Transducer
+public import Cslib.Computability.Automata.DetOneCounterNet.Basic
+public import Cslib.Computability.Automata.DetOneCounterNet.ExampleNonRegular
+public import Cslib.Computability.Automata.DetOneCounterNet.OfDA
 public import Cslib.Computability.Automata.EpsilonNA.Basic
 public import Cslib.Computability.Automata.EpsilonNA.OfRegularExpression
 public import Cslib.Computability.Automata.EpsilonNA.ThompsonConstruction
@@ -53,6 +56,7 @@ public import Cslib.Computability.Automata.NA.Total
 public import Cslib.Computability.Automata.Transducers.Transducer
 public import Cslib.Computability.Automata.TwoWayDA.Basic
 public import Cslib.Computability.Automata.TwoWayDA.OfDA
+public import Cslib.Computability.Automata.TwoWayDA.ToDA
 public import Cslib.Computability.Automata.TwoWayDA.ToTwoWayNA
 public import Cslib.Computability.Automata.TwoWayNA.Basic
 public import Cslib.Computability.Automata.TwoWayNA.ComplToNA
@@ -140,7 +144,8 @@ public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.Sequential
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.Tidy.Defs
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.TransformsTapes
 public import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.WordsCfg
-public import Cslib.Computability.Machines.Turing.MultiTape.Space
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.Basic
+public import Cslib.Computability.Machines.Turing.MultiTape.Space.TransformsWithinCells
 public import Cslib.Computability.Machines.Turing.MultiTape.TapeLemmas
 public import Cslib.Computability.Machines.Turing.MultiTape.Transducer
 public import Cslib.Computability.Machines.Turing.SingleTape.Defs
@@ -149,6 +154,9 @@ public import Cslib.Computability.Machines.Turing.SingleTape.NonDeterministic
 public import Cslib.Computability.Machines.WordRAM.Defs
 public import Cslib.Computability.Machines.WordRAM.Execution
 public import Cslib.Computability.Machines.WordRAM.Operations
+public import Cslib.Computability.PetriNet.Basic
+public import Cslib.Computability.PetriNet.MarkingLTS
+public import Cslib.Computability.PetriNet.Reachability
 public import Cslib.Computability.QueryComplexity.Defs
 public import Cslib.Computability.QueryComplexity.Measures
 public import Cslib.Computability.URM.Basic
@@ -218,6 +226,7 @@ public import Cslib.Foundations.Order.AlgebraIntervals
 public import Cslib.Foundations.Order.FixedPoints
 public import Cslib.Foundations.Order.Heyting
 public import Cslib.Foundations.Order.Huntington
+public import Cslib.Foundations.Order.RelSeries
 public import Cslib.Foundations.Order.Residual
 public import Cslib.Foundations.Relation.Attr
 public import Cslib.Foundations.Relation.Basic
@@ -346,6 +355,7 @@ public import Cslib.Logics.Modal.Unimodal.Lean.SMul
 public import Cslib.Logics.Propositional.Defs
 public import Cslib.Logics.Propositional.NaturalDeduction.Basic
 public import Cslib.Logics.Propositional.NaturalDeduction.Lemmas
+public import Cslib.Logics.Propositional.NaturalDeduction.Semantics
 public import Cslib.MachineLearning.PACLearning.Defs
 public import Cslib.MachineLearning.PACLearning.VCDimension
 public import Cslib.MachineLearning.PACLearning.VersionSpace

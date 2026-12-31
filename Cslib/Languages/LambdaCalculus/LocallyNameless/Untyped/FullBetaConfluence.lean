@@ -53,7 +53,7 @@ variable {M M' N N' : Term Var}
 
 /-- The left side of a parallel reduction is locally closed. -/
 @[scoped grind →]
-lemma para_lc_l (step : M ⭢ₚ N) : LC M  := by
+lemma para_lc_l (step : M ⭢ₚ N) : LC M := by
   induction step
   case abs _ _ xs _ ih => exact LC.abs xs _ ih
   case beta => refine LC.app (LC.abs ?_ _ ?_) ?_ <;> assumption
@@ -185,7 +185,7 @@ theorem parallel_diamond : Diamond ((· ⭢ₚ ·) : Term Var → Term Var → P
       have ⟨t'', _⟩ := @ih1 x q1 _ (mem' _ q2)
       refine ⟨t''[x := t'], ?_⟩
       grind
-  case app s1 s1' s2 s2' s1ps1' _ ih1 ih2  =>
+  case app s1 s1' s2 s2' s1ps1' _ ih1 ih2 =>
     cases tpt2
     case app u1 u2' s1 s2 =>
       have ⟨l, _, _⟩ := ih1 s1
