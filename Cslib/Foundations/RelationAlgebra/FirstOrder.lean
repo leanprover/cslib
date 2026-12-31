@@ -474,6 +474,51 @@ theorem star_cast (x : ∀ i, M i) :
 theorem one_cast : (1 : (u : Filter I).Product M) = ↑(fun i => (1 : M i)) :=
   eq_cast_of_funMap u .one ![] (funMap_one _) fun _ => funMap_one _
 
+theorem bot_cast : (⊥ : (u : Filter I).Product M) = ↑(fun i => (⊥ : M i)) := by
+  rw [← compl_top, ← sup_compl_eq_top (x := (1 : (u : Filter I).Product M)), one_cast,
+    compl_cast, sup_cast, compl_cast]
+  exact congrArg _ (funext fun i => by simp)
+
+theorem cast_le_cast {x y : ∀ i, M i} :
+    LE.le (α := (u : Filter I).Product M) ↑x ↑y ↔ ∀ᶠ i in u, x i ≤ y i :=
+  ⟨fun h => (Quotient.exact ((sup_cast u x y).symm.trans (sup_eq_right.mpr h))).mono
+      fun _ => sup_eq_right.mp,
+    fun h => sup_eq_right.mp
+      ((sup_cast u x y).trans (Quotient.sound (h.mono fun _ => sup_eq_right.mpr)))⟩
+
+theorem isAtom_cast {x : ∀ i, M i} (h : ∀ᶠ i in u, IsAtom (x i)) :
+    IsAtom (α := (u : Filter I).Product M) ↑x := by
+  refine isAtom_iff_le_of_ge.mpr ⟨fun hx => ?_, ?_⟩
+  · rw [bot_cast] at hx
+    obtain ⟨i, hi, hb⟩ := (h.and (Quotient.exact hx)).exists
+    exact hi.ne_bot hb
+  · rintro ⟨y⟩ hy hle
+    have hy' : ∀ᶠ i in u, y i ≠ ⊥ :=
+      Ultrafilter.eventually_not.mpr fun hb => hy ((Quotient.sound hb).trans (bot_cast u).symm)
+    refine (cast_le_cast u).mpr ?_
+    filter_upwards [h, hy', (cast_le_cast (M := M) u).mp hle] with i ha hb hl
+    exact (isAtom_iff_le_of_ge.mp ha).2 _ hb hl
+
+instance [∀ i, TrivialStar (M i)] : TrivialStar ((u : Filter I).Product M) where
+  star_trivial := by
+    rintro ⟨x⟩
+    exact (star_cast u x).trans (congrArg _ (funext fun i => star_trivial (x i)))
+
+instance [∀ i, IsIntegral (M i)] : IsIntegral ((u : Filter I).Product M) where
+  isAtom_one := one_cast (M := M) u ▸
+    isAtom_cast (M := M) u (.of_forall fun _ => IsIntegral.isAtom_one)
+
+instance [∀ i, IsAtomic (M i)] : IsAtomic ((u : Filter I).Product M) where
+  eq_bot_or_exists_atom_le := by
+    rintro ⟨x⟩
+    by_cases hx : ∀ᶠ i in u, x i = ⊥
+    · exact Or.inl ((Quotient.sound hx).trans (bot_cast u).symm)
+    · have h : ∀ᶠ i in u, ∃ a, IsAtom a ∧ a ≤ x i := (Ultrafilter.eventually_not.mpr hx).mono
+        fun i hi => (eq_bot_or_exists_atom_le (x i)).resolve_left hi
+      obtain ⟨a, ha⟩ := eventually_exists u h
+      exact Or.inr ⟨↑a, isAtom_cast u (ha.mono fun _ h => h.1),
+        (cast_le_cast u).mpr (ha.mono fun _ h => h.2)⟩
+
 /-- TODO -/
 def diagonal (A : Type*) [RelationAlgebra A] [CompatibleRelationAlgebra A] :
     RelationAlgebraHom A ((u : Filter I).Product fun _ => A) :=
@@ -579,12 +624,6 @@ private theorem mem_ultraproductImage (x : ∀ i, ComplexAlgebra (A i))
     (a : (u : Filter I).Product α) :
     a ∈ ultraproductImage u A (↑x) ↔ ∀ᶠ i in u, Quotient.out a i ∈ x i :=
   eventually_congr ((eventually_out u x).mono fun i e => by rw [e])
-
-theorem ultraproductImage_singleton (a : (u : Filter I).Product α) :
-    ultraproductImage u A (↑(fun i => ({Quotient.out a i} : ComplexAlgebra (A i)))) = {a} := by
-  ext b
-  rw [mem_ultraproductImage]
-  exact Quotient.out_equiv_out (x := b)
 
 theorem ultraproductImage_injective [∀ i, Nonempty (α i)] :
     Function.Injective (ultraproductImage u A) := by
