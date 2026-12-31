@@ -96,10 +96,11 @@ theorem star_mono : Monotone (star : α → α) := by
 @[simps! apply symm_apply]
 def starOrderIso : α ≃o α := Equiv.Perm.star.toOrderIso star_mono star_mono
 
-attribute [to_dual existing] BooleanAlgebra.toBot
-
-@[to_dual (attr := simp, push)]
+@[simp, push]
 theorem star_bot : star (⊥ : α) = ⊥ := (starOrderIso : α ≃o α).map_bot
+
+@[simp, push]
+theorem star_top : star (⊤ : α) = ⊤ := (starOrderIso : α ≃o α).map_top
 
 @[simp, to_dual self]
 theorem star_le_star_iff {a b : α} : star a ≤ star b ↔ a ≤ b := starOrderIso.le_iff_le

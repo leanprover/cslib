@@ -42,56 +42,17 @@ variable {α β : Type*} {r : SetRel α α} {r' : SetRel β β}
 
 namespace RelSeries
 
-/-- Every member of `p.map f` is the image under `f` of a member of `p`. -/
-lemma exists_of_mem_map {p : RelSeries r} {f : r.Hom r'} {b : β} (hb : b ∈ p.map f) :
-    ∃ a ∈ p, f a = b :=
-  let ⟨i, hi⟩ := hb
-  ⟨p i, ⟨i, rfl⟩, hi⟩
-
-/-- Every member of `p.smash q h` is a member of `p` or of `q`. -/
-lemma mem_or_mem_of_mem_smash {p q : RelSeries r} {h : p.last = q.head} {a : α}
-    (ha : a ∈ p.smash q h) : a ∈ p ∨ a ∈ q := by
-  obtain ⟨j, rfl⟩ := ha
-  refine Fin.addCases (m := p.length) (n := q.length + 1) (fun j => .inl ⟨j.castSucc, ?_⟩)
-    (fun j => .inr ⟨j, ?_⟩) j <;> simp [smash]
-
-/-- Construct a path from segments where every element satisfies a property `Q`, by induction on
-the number of segments. The boundary invariant `Boundary i b t` holds after `i` segments, when the
-path ends at `b` and has total length `t`. Each new segment must preserve `Q` throughout and
-establish the next boundary invariant with its length added to `t`. -/
-lemma exists_of_segments {n : ℕ} {start : α}
-    {Boundary : Fin (n + 1) → α → ℕ → Prop} {Q : α → Prop}
-    (hstart : Boundary 0 start 0) (hQ : Q start)
-    (step : ∀ i : Fin n, ∀ b t, Boundary i.castSucc b t → ∃ q : RelSeries r, q.head = b ∧
-      Boundary i.succ q.last (t + q.length) ∧ ∀ x ∈ q, Q x) :
-    ∃ p : RelSeries r, p.head = start ∧ Boundary (Fin.last n) p.last p.length ∧
-      ∀ x ∈ p, Q x := by
-  suffices ∀ i, ∃ p : RelSeries r, p.head = start ∧ Boundary i p.last p.length ∧
-      ∀ x ∈ p, Q x from
-    this (Fin.last n)
-  intro i
-  induction i using Fin.induction with
-  | zero =>
-    exact ⟨.singleton _ start, rfl, hstart, fun _ ⟨_, h⟩ => h ▸ hQ⟩
-  | succ i ih =>
-    obtain ⟨p, hh, hp, hm⟩ := ih
-    obtain ⟨q, hq, hpq, hmq⟩ := step i _ _ hp
-    exact ⟨p.smash q hq.symm, by simpa using hh, by simpa using hpq,
-      fun x hx => (mem_or_mem_of_mem_smash hx).elim (hm x) (hmq x)⟩
-
 /-- In a series of `SetRel.id ∪ r` a step may stay at the same element. Removing those steps gives
-a series of `r` with the same head and last element, which is no longer and has no new members. -/
+a series of `r` with the same head and last element that is no longer. -/
 lemma exists_of_id_union (p : RelSeries (SetRel.id ∪ r)) :
-    ∃ q : RelSeries r, q.head = p.head ∧ q.last = p.last ∧ q.length ≤ p.length ∧
-      ∀ a ∈ q, a ∈ p := by
+    ∃ q : RelSeries r, q.head = p.head ∧ q.last = p.last ∧ q.length ≤ p.length := by
   induction p using inductionOn' with
-  | singleton x => exact ⟨.singleton r x, rfl, rfl, le_rfl, fun _ h => h⟩
+  | singleton x => exact ⟨.singleton r x, rfl, rfl, le_rfl⟩
   | snoc p x hx ih =>
-    obtain ⟨q, hh, hl, hlen, hq⟩ := ih
+    obtain ⟨q, hh, hl, hlen⟩ := ih
     rcases (id hx : p.last = x ∨ (p.last, x) ∈ r) with rfl | hx
-    · exact ⟨q, by simp [hh], by simp [hl], by simp; lia, fun a ha => mem_snoc.mpr (.inl (hq a ha))⟩
-    · exact ⟨q.snoc x (hl ▸ hx), by simp [hh], by simp, by simp; lia, fun a ha =>
-        (mem_snoc.mp ha).imp (hq a) id |> mem_snoc.mpr⟩
+    · exact ⟨q, by simp [hh], by simp [hl], by simp; lia⟩
+    · exact ⟨q.snoc x (hl ▸ hx), by simp [hh], by simp, by simp; lia⟩
 
 /-- A relation series stays within a set `s` if all its members lie in `s`. -/
 def StaysWithin (p : RelSeries r) (s : Set α) : Prop :=
@@ -134,7 +95,7 @@ lemma mono (h : r.Reaches a b m) (hn : m ≤ n) : r.Reaches a b n :=
 in `r'` or `f x = f y`. Then `f` preserves reachability, with the same step bound. -/
 lemma mapRefl (f : r.Hom (SetRel.id ∪ r')) (h : r.Reaches a b n) : r'.Reaches (f a) (f b) n :=
   let ⟨p, hh, hl, hn⟩ := h
-  let ⟨q, hqh, hql, hqn, _⟩ := (p.map f).exists_of_id_union
+  let ⟨q, hqh, hql, hqn⟩ := (p.map f).exists_of_id_union
   ⟨q, by simp [hqh, hh], by simp [hql, hl], hqn.trans hn⟩
 
 end Reaches
