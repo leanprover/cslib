@@ -23,8 +23,9 @@ MotherWithoutDaughter  ≡ Mother ⊓ ∀hasChild.¬Woman
 Wife                   ≡ Woman ⊓ ∃hasHusband.Man
 ```
 
-The number restriction `≥3 hasChild` is not expressible in ALC (it is a graded modality, not a
-`triangle`), so `MotherWithManyChildren` is left out.
+The number restriction `≥3 hasChild` is not expressible in ALC, whose signature `mkUnary Role` only
+has unary operators, so `MotherWithManyChildren` is left out. Number restrictions are graded
+modalities.
 -/
 
 namespace CslibTests.DL
