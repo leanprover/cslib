@@ -636,7 +636,7 @@ private theorem ultraproductImage_one :
   rfl
 
 /-- TODO -/
-noncomputable def ultraproductEmbedding [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)] :
+noncomputable def ultraproductHom [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)] :
     RelationAlgebraHom (Ultraproduct u A) (ComplexAlgebra (ultraproduct u A)) :=
   .ofTarski (ultraproductImage u A)
     (by
@@ -654,11 +654,11 @@ noncomputable def ultraproductEmbedding [∀ i, Nonempty (α i)] [∀ i, LawfulA
       exact (congrArg _ (Ultraproduct.star_cast u x)).trans (ultraproductImage_star u A x))
 
 @[simp]
-theorem ultraproductEmbedding_apply [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)]
-    (x : Ultraproduct u A) : ultraproductEmbedding u A x = ultraproductImage u A x := rfl
+theorem ultraproductHom_apply [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)]
+    (x : Ultraproduct u A) : ultraproductHom u A x = ultraproductImage u A x := rfl
 
-theorem ultraproductEmbedding_injective [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)] :
-    Function.Injective (ultraproductEmbedding u A) :=
+theorem ultraproductHom_injective [∀ i, Nonempty (α i)] [∀ i, LawfulAtomStructure (A i)] :
+    Function.Injective (ultraproductHom u A) :=
   ultraproductImage_injective u A
 
 end ComplexAlgebra
