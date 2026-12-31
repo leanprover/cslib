@@ -407,8 +407,8 @@ theorem_wanted Representable.model_representableRelationAlgebra {α : Type*} [Re
     [CompatibleRelationAlgebra α] (h : Representable α) :
     α ⊨ Theory.representableRelationAlgebra
 
-theorem_wanted Representable.of_model {α : Type*} [RelationAlgebra α]
-    [CompatibleRelationAlgebra α] (h : α ⊨ Theory.representableRelationAlgebra) :
+theorem_wanted representable_of_model_representableRelationAlgebra {α : Type*} [RelationAlgebra α]
+    [CompatibleRelationAlgebra α] [α ⊨ Theory.representableRelationAlgebra] :
     Representable α
 
 /-- The models of `FirstOrder.Language.Theory.representableRelationAlgebra` are exactly the
@@ -416,6 +416,7 @@ representable relation algebras. -/
 theorem_wanted _root_.FirstOrder.Language.Theory.representableRelationAlgebra_model_iff {α : Type*}
     [RelationAlgebra α] [CompatibleRelationAlgebra α] :
     α ⊨ Theory.representableRelationAlgebra ↔ Representable α :=
-  ⟨❰Representable.of_model❱, ❰Representable.model_representableRelationAlgebra❱⟩
+  ⟨fun _ => ❰representable_of_model_representableRelationAlgebra❱,
+    ❰Representable.model_representableRelationAlgebra❱⟩
 
 end Cslib.RelationAlgebra
