@@ -2,6 +2,7 @@ import CslibTests.BTL
 import CslibTests.Bisimulation
 import CslibTests.BooleanCircuits
 import CslibTests.CCS
+import CslibTests.CCS.ObservationalCongruence
 import CslibTests.CCS.VendingMachine
 import CslibTests.CLL
 import CslibTests.Choreography
