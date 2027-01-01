@@ -7,7 +7,6 @@ Authors: Chris Anto Fröschl
 module
 
 public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.Basic
-public import Mathlib.Data.Fintype.EquivFin
 
 /-! # Free indices of de Bruijn terms
 
@@ -46,10 +45,6 @@ lemma mem_fv_abs {t : Term} {j : ℕ} : j ∈ (abs t).fv ↔ j + 1 ∈ t.fv := b
 /-- The free indices of `app t u` are those of `t` and those of `u`. -/
 lemma mem_fv_app {t u : Term} {j : ℕ} : j ∈ (app t u).fv ↔ j ∈ t.fv ∨ j ∈ u.fv := by
   grind [fv]
-
-/-- Every term has an index that is not free in it. -/
-lemma exists_notMem_fv (t : Term) : ∃ i, i ∉ t.fv :=
-  Infinite.exists_notMem_finset t.fv
 
 /-- The free indices of `incre 1 n t`.
 
