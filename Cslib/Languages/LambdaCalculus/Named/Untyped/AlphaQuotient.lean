@@ -7,6 +7,7 @@ Authors: Chris Anto Fröschl
 module
 
 public import Cslib.Foundations.Relation.Attr
+public import Cslib.Foundations.Relation.Defs
 public import Cslib.Languages.LambdaCalculus.Named.Untyped.AlphaEquiv
 
 /-! # Named λ-terms up to α-equivalence
@@ -106,6 +107,31 @@ lemma fv_abs (x : Var) (M : TermAlpha Var) : (abs x M).fv = M.fv.erase x := by
   cases M
   rfl
 
+/-- Two applications are equal iff their parts are. -/
+lemma app_inj {M N M' N' : TermAlpha Var} : app M N = app M' N' ↔ M = M' ∧ N = N' := by
+  refine ⟨fun h => ?_, by grind⟩
+  cases M; cases N; cases M'; cases N'
+  cases mk_eq_mk.mp h with
+  | app h₁ h₂ => exact ⟨mk_eq_mk.mpr h₁, mk_eq_mk.mpr h₂⟩
+
+/-- An application is not a variable. -/
+lemma app_ne_var {M N : TermAlpha Var} {x : Var} : app M N ≠ var x := by
+  intro h
+  cases M; cases N
+  cases mk_eq_mk.mp h
+
+/-- An application is not an abstraction. -/
+lemma app_ne_abs {M N P : TermAlpha Var} {x : Var} : app M N ≠ abs x P := by
+  intro h
+  cases M; cases N; cases P
+  cases mk_eq_mk.mp h
+
+/-- An abstraction is not a variable. -/
+lemma abs_ne_var {M : TermAlpha Var} {x y : Var} : abs x M ≠ var y := by
+  intro h
+  cases M
+  cases mk_eq_mk.mp h
+
 end Infinite
 
 variable [HasFresh Var]
@@ -180,6 +206,31 @@ inductive TermAlpha.Beta [HasFresh Var] : TermAlpha Var → TermAlpha Var → Pr
 abbrev BetaAlpha [HasFresh Var] : TermAlpha Var → TermAlpha Var → Prop :=
   TermAlpha.Xi TermAlpha.Beta
 
+/-- A variable is in β-normal form. -/
+lemma BetaAlpha.normal_var [HasFresh Var] (x : Var) :
+    Relation.Normal BetaAlpha (TermAlpha.var x) := by
+  grind [cases TermAlpha.Xi, cases TermAlpha.Beta, TermAlpha.app_ne_var, TermAlpha.abs_ne_var]
+
+/-- A β-reduction step from `M x` is either a step in `M` or the contraction of `M x` itself. -/
+lemma BetaAlpha.invert_step_app_var [HasFresh Var] {M N : TermAlpha Var} {x : Var}
+    (step : TermAlpha.app M (TermAlpha.var x) ⭢βα N) :
+    (∃ M', N = TermAlpha.app M' (TermAlpha.var x) ∧ M ⭢βα M') ∨
+      (∃ y M₁, M = TermAlpha.abs y M₁ ∧ N = M₁[y := TermAlpha.var x]) := by
+  generalize h : TermAlpha.app M (TermAlpha.var x) = P at step
+  cases step with
+  | base step =>
+    cases step
+    grind [TermAlpha.app_inj]
+  | appL _ step => grind [TermAlpha.app_inj]
+  | appR _ step => grind [TermAlpha.app_inj, BetaAlpha.normal_var x]
+  | abs => exact (TermAlpha.app_ne_abs h).elim
+
+/-- Every β-reduct of an abstraction is an abstraction. -/
+lemma BetaAlpha.invert_steps_abs [HasFresh Var] {M N : TermAlpha Var} {x : Var}
+    (steps : TermAlpha.abs x M ↠βα N) : ∃ y M', N = TermAlpha.abs y M' := by
+  induction steps with
+    grind [cases TermAlpha.Xi, cases TermAlpha.Beta, TermAlpha.app_ne_abs]
+
 /-- Contraction of an η-redex. -/
 inductive TermAlpha.Eta [Infinite Var] : TermAlpha Var → TermAlpha Var → Prop where
   /-- `λx. M x` contracts to `M` if `x` is not free in `M`. -/
@@ -189,6 +240,24 @@ inductive TermAlpha.Eta [Infinite Var] : TermAlpha Var → TermAlpha Var → Pro
 @[reduction_sys "ηα"]
 abbrev EtaAlpha [Infinite Var] : TermAlpha Var → TermAlpha Var → Prop :=
   TermAlpha.Xi TermAlpha.Eta
+
+/-- A variable is in η-normal form. -/
+lemma EtaAlpha.normal_var [Infinite Var] (x : Var) :
+    Relation.Normal EtaAlpha (TermAlpha.var x) := by
+  grind [cases TermAlpha.Xi, cases TermAlpha.Eta, TermAlpha.app_ne_var, TermAlpha.abs_ne_var]
+
+/-- An η-reduction step from `M x` is a step in `M`. -/
+lemma EtaAlpha.invert_step_app_var [Infinite Var] {M N : TermAlpha Var} {x : Var}
+    (step : TermAlpha.app M (TermAlpha.var x) ⭢ηα N) :
+    ∃ M', N = TermAlpha.app M' (TermAlpha.var x) ∧ M ⭢ηα M' := by
+  generalize h : TermAlpha.app M (TermAlpha.var x) = P at step
+  cases step with
+  | base step =>
+    cases step
+    exact (TermAlpha.app_ne_abs h).elim
+  | appL _ step => grind [TermAlpha.app_inj]
+  | appR _ step => grind [TermAlpha.app_inj, EtaAlpha.normal_var x]
+  | abs => exact (TermAlpha.app_ne_abs h).elim
 
 end LambdaCalculus.Named.Untyped
 
