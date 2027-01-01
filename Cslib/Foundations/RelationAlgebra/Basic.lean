@@ -7,9 +7,8 @@ Authors: Chris Henson
 module
 
 public import Cslib.Foundations.Order.Huntington
+public import Cslib.Foundations.Order.Residual
 public import Cslib.Init
-public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
-public import Mathlib.Algebra.Order.Quantale
 public import Mathlib.Algebra.Star.Basic
 public import Mathlib.Basic.Rel
 public import Mathlib.Data.Set.Card
@@ -26,6 +25,7 @@ satisfaction as well as mathematical connections such as combinatorics.
 ## References
 
 * [R. Maddux, *Relation Algebras*][Maddux2006]
+* [S. Givant, *Advanced Topics in Relation Algebras*][Givant2017b], Section 18.4
 
 -/
 
@@ -96,10 +96,11 @@ theorem star_mono : Monotone (star : α → α) := by
 @[simps! apply symm_apply]
 def starOrderIso : α ≃o α := Equiv.Perm.star.toOrderIso star_mono star_mono
 
-attribute [to_dual existing] BooleanAlgebra.toBot
-
-@[to_dual (attr := simp, push)]
+@[simp, push]
 theorem star_bot : star (⊥ : α) = ⊥ := (starOrderIso : α ≃o α).map_bot
+
+@[simp, push]
+theorem star_top : star (⊤ : α) = ⊤ := (starOrderIso : α ≃o α).map_top
 
 @[simp, to_dual self]
 theorem star_le_star_iff {a b : α} : star a ≤ star b ↔ a ≤ b := starOrderIso.le_iff_le
@@ -134,12 +135,6 @@ instance : MulLeftMono α where
 
 instance : MulRightMono α where
   elim a b c h := by simp [← sup_eq_right, ← sup_mul, sup_of_le_right h]
-
-@[simp]
-theorem mul_bot (a : α) : a * ⊥ = ⊥ :=
-  eq_bot_mono (mul_le_mul_right bot_le a) (by simpa using tarski (star a) ⊤)
-
-@[simp] theorem bot_mul (a : α) : ⊥ * a = ⊥ := star_injective <| by simp
 
 theorem inf_mul_le (a b c : α) : (a ⊓ b) * c ≤ a * c ⊓ b * c := by
   nth_grw 1 [le_inf_iff, inf_le_left, inf_le_right]
@@ -188,100 +183,29 @@ theorem mul_le_compl_star_tfae {a b c : α} :
     rw [← star_compl, le_star_iff, star_mul, mul_le_compl_right, star_star]
   tfae_finish
 
-/-- The right residual, defined so that `a ≤ leftResidual b c ↔ a * b ≤ c`. -/
-def leftResidual (a b : α) : α := (bᶜ * star a)ᶜ
+instance : HasMulResidual α where
+  leftMulResidual a b := (bᶜ * star a)ᶜ
+  le_leftMulResidual_iff {_ _ _} := by rw [le_compl_comm, ← mul_le_compl_left, compl_compl]
+  rightMulResidual a b := (star a * bᶜ)ᶜ
+  le_rightMulResidual_iff {_ _ _} := by rw [le_compl_comm, ← mul_le_compl_right, compl_compl]
 
-theorem le_leftResidual_iff {a b c : α} : a ≤ leftResidual b c ↔ a * b ≤ c := by
-  rw [leftResidual, le_compl_comm, ← mul_le_compl_left, compl_compl]
+open HasMulResidual
 
-/-- The left residual, defined so that `a ≤ rightResidual b c ↔ b * a ≤ c`. -/
-def rightResidual (a b : α) : α := (star a * bᶜ)ᶜ
+lemma leftMulResidual_eq {a b : α} : a ⇨ₗ b = (bᶜ * star a)ᶜ := rfl
 
-theorem le_rightResidual_iff {a b c : α} : a ≤ rightResidual b c ↔ b * a ≤ c := by
-  rw [rightResidual, le_compl_comm, ← mul_le_compl_right, compl_compl]
-
-@[simp, push]
-theorem star_leftResidual {a b : α} :
-    star (leftResidual a b) = rightResidual (star a) (star b) := by
-  rw [leftResidual, rightResidual]
-  push star
-  rfl
+lemma rightMulResidual_eq {a b : α} : a ⇨ᵣ b = (star a * bᶜ)ᶜ := rfl
 
 @[simp, push]
-theorem star_rightResidual {a b : α} :
-    star (rightResidual a b) = leftResidual (star a) (star b) := by
-  rw [rightResidual, leftResidual]
-  push star
-  rfl
+theorem star_leftMulResidual {a b : α} : star (a ⇨ₗ b) = star a ⇨ᵣ star b :=
+  eq_of_forall_le_iff <| by simp [le_star_iff, le_leftMulResidual_iff, le_rightMulResidual_iff]
 
--- TODO: the following 12 results hold for any multiplicative residual, see Mathlib PR #46713
-
-lemma leftResidual_mul_le {a b : α} : leftResidual a b * a ≤ b := le_leftResidual_iff.mp le_rfl
-
-lemma le_leftResidual_mul {a b : α} : a ≤ leftResidual b (a * b) := le_leftResidual_iff.mpr le_rfl
-
-lemma mul_rightResidual_le {a b : α} : a * rightResidual a b ≤ b := le_rightResidual_iff.mp le_rfl
-
-lemma le_rightResidual_mul {a b : α} : a ≤ rightResidual b (b * a) :=
-  le_rightResidual_iff.mpr le_rfl
-
-@[gcongr]
-theorem leftResidual_mono {a b c d : α} (hab : a ≤ b) (hcd : c ≤ d) :
-    leftResidual b c ≤ leftResidual a d := by
-  grw [leftResidual, leftResidual, hab, hcd]
-
-@[gcongr]
-theorem rightResidual_mono {a b c d : α} (hab : a ≤ b) (hcd : c ≤ d) :
-    rightResidual b c ≤ rightResidual a d := by
-  grw [rightResidual, rightResidual, hab, hcd]
-
-lemma leftResidual_mono_right {a b c : α} (h : b ≤ c) : leftResidual a b ≤ leftResidual a c :=
-  leftResidual_mono le_rfl h
-
-lemma rightResidual_mono_right {a b c : α} (h : b ≤ c) : rightResidual a b ≤ rightResidual a c :=
-  rightResidual_mono le_rfl h
-
-lemma leftResidual_anti_left {a b c : α} (h : a ≤ b) : leftResidual b c ≤ leftResidual a c :=
-  leftResidual_mono h le_rfl
-
-lemma rightResidual_anti_left {a b c : α} (h : a ≤ b) : rightResidual b c ≤ rightResidual a c :=
-  rightResidual_mono h le_rfl
-
-lemma leftResidual_one (a : α) : leftResidual 1 a = a :=
-  eq_of_forall_le_iff <| by simp [le_leftResidual_iff]
-
-lemma rightResidual_one (a : α) : rightResidual 1 a = a :=
-  eq_of_forall_le_iff <| by simp [le_rightResidual_iff]
-
-theorem mul_sSup {α : Type*} [CompleteRelationAlgebra α] {a : α} {s : Set α} :
-    a * sSup s = ⨆ b ∈ s, a * b := by
-  apply eq_of_forall_ge_iff
-  simp [← le_rightResidual_iff]
-
-theorem sSup_mul {α : Type*} [CompleteRelationAlgebra α] {s : Set α} {b : α} :
-    sSup s * b = ⨆ a ∈ s, a * b := by
-  apply eq_of_forall_ge_iff
-  simp [← le_leftResidual_iff]
-
-instance instQuantale (α : Type*) [CompleteRelationAlgebra α] : IsQuantale α where
-  mul_sSup_distrib _ _ := mul_sSup
-  sSup_mul_distrib _ _ := sSup_mul
-
-open Quantale in
-theorem leftMulResiduation_eq_leftResidual {α : Type*} [CompleteRelationAlgebra α]
-    {a b : α} : a ⇨ₗ b = leftResidual a b := by
-  apply eq_of_forall_le_iff
-  simp [leftMulResiduation_le_iff_mul_le, le_leftResidual_iff]
-
-open Quantale in
-theorem rightMulResiduation_eq_rightResidual {α : Type*} [CompleteRelationAlgebra α]
-    {a b : α} : a ⇨ᵣ b = rightResidual a b := by
-  apply eq_of_forall_le_iff
-  simp [rightMulResiduation_le_iff_mul_le, le_rightResidual_iff]
+@[simp, push]
+theorem star_rightMulResidual {a b : α} : star (a ⇨ᵣ b) = star a ⇨ₗ star b :=
+  eq_of_forall_le_iff <| by simp [le_star_iff, le_leftMulResidual_iff, le_rightMulResidual_iff]
 
 /-- If a nonzero element lies below a product, the right factor meets its converse image. -/
 theorem inf_star_mul_ne_bot {r s p : α} (hp : p ≠ ⊥) (h : p ≤ r * s) : s ⊓ star r * p ≠ ⊥ :=
-  fun hbot => hp <| eq_bot_mono ((le_inf h le_rfl).trans (left_modular r s p)) (hbot ▸ mul_bot r)
+  fun hbot => hp <| eq_bot_mono ((le_inf h le_rfl).trans (left_modular r s p)) (hbot.symm ▸ mul_bot)
 
 theorem atom_cycle_left {r s p : α} (hs : IsAtom s) (hp : p ≠ ⊥) (h : p ≤ r * s) :
     s ≤ star r * p :=
@@ -306,14 +230,32 @@ theorem exists_atom_le_mul_left [IsAtomic α] {a b p : α} (hp : IsAtom p) (h : 
     exists_atom_le_mul_right (isAtom_star_iff.mpr hp) (by simpa using star_mono h)
   exact ⟨star s, isAtom_star_iff.mpr hs, by simpa using star_mono hsa, by simpa using star_mono hps⟩
 
+/--
+Simple relation algebras are those that cannot be simplified any further by taking quotients. We
+give here an equivalent universal formulation.
+-/
+class IsSimple (α : Type*) [RelationAlgebra α] : Prop extends Nontrivial α where
+  top_mul_mul_top {a : α} : a ≠ ⊥ → ⊤ * a * ⊤ = ⊤
+
+attribute [instance 100] IsSimple.toNontrivial
+
 /-- A relation algebra is *integral* when its identity is an atom. -/
-def IsIntegral (α : Type*) [RelationAlgebra α] : Prop := IsAtom (1 : α)
+@[mk_iff isIntegral_iff_isAtom_one]
+class IsIntegral (α : Type*) [RelationAlgebra α] : Prop where
+  isAtom_one : IsAtom (1 : α)
 
-lemma IsIntegral.one_ne_bot {α : Type*} [RelationAlgebra α] (h : IsIntegral α) : (1 : α) ≠ ⊥ :=
-  h.ne_bot
+lemma IsIntegral.one_ne_bot [IsIntegral α] : (1 : α) ≠ ⊥ :=
+  IsIntegral.isAtom_one.ne_bot
 
-lemma IsIntegral.nontrivial {α : Type*} [RelationAlgebra α] (h : IsIntegral α) : Nontrivial α where
-  exists_pair_ne := ⟨1, ⊥, h.one_ne_bot⟩
+instance (priority := 100) IsIntegral.nontrivial [IsIntegral α] : Nontrivial α where
+  exists_pair_ne := ⟨1, ⊥, IsIntegral.one_ne_bot⟩
+
+instance (priority := 100) IsIntegral.isSimple [IsIntegral α] : IsSimple α where
+  toNontrivial := IsIntegral.nontrivial
+  top_mul_mul_top {a} ha := by
+    have h : 1 ≤ star a * a := atom_cycle_left IsIntegral.isAtom_one ha (mul_one a).ge
+    have h' : 1 ≤ ⊤ * a := h.trans (mul_le_mul_left le_top a)
+    exact top_unique ((one_mul (⊤ : α)).ge.trans (mul_le_mul_left h' ⊤))
 
 lemma one_eq_bot_iff (α : Type*) [RelationAlgebra α] : (1 : α) = ⊥ ↔ Subsingleton α := by
   refine ⟨fun h ↦ ⟨?_⟩, fun h ↦ (h.eq_one ⊥).symm⟩
@@ -378,13 +320,13 @@ theorem setOf_isAtom_eq : {a : α | IsAtom a} =
     identityAtoms α ∪ symmetricDiversityAtoms α ∪ nonsymmetricDiversityAtoms α := by
   grind [identityAtoms, symmetricDiversityAtoms, nonsymmetricDiversityAtoms, IsAtom.le_compl_iff]
 
-theorem identityAtoms_eq_of_isIntegral (h : IsIntegral α) : identityAtoms α = {1} := by
+theorem identityAtoms_eq_of_isIntegral [IsIntegral α] : identityAtoms α = {1} := by
   ext a
   constructor
   · rintro ⟨ha, hle⟩
-    exact (h.le_iff_eq ha.ne_bot).mp hle
+    exact (IsIntegral.isAtom_one.le_iff_eq ha.ne_bot).mp hle
   · rintro rfl
-    exact ⟨h, le_rfl⟩
+    exact ⟨IsIntegral.isAtom_one, le_rfl⟩
 
 theorem even_ncard_nonsymmetricDiversityAtoms : Even (nonsymmetricDiversityAtoms α).ncard := by
   rcases (nonsymmetricDiversityAtoms α).finite_or_infinite with hfin | hinf
@@ -399,10 +341,10 @@ theorem ncard_setOf_isAtom [Finite α] :
       (symmetricDiversityAtoms α).ncard + (nonsymmetricDiversityAtoms α).ncard := by
   rw [setOf_isAtom_eq, Set.ncard_union_eq (by simp), Set.ncard_union_eq (by simp)]
 
-theorem ncard_setOf_isAtom_of_isIntegral [Finite α] (h : IsIntegral α) :
+theorem ncard_setOf_isAtom_of_isIntegral [Finite α] [IsIntegral α] :
     {a : α | IsAtom a}.ncard =
       1 + (symmetricDiversityAtoms α).ncard + (nonsymmetricDiversityAtoms α).ncard := by
-  rw [ncard_setOf_isAtom, identityAtoms_eq_of_isIntegral h, Set.ncard_singleton]
+  rw [ncard_setOf_isAtom, identityAtoms_eq_of_isIntegral, Set.ncard_singleton]
 
 /-- The relation algebra of all binary relations on a type `α`. This is scoped so that other
 instances, such as those under `Pointwise`, can be used elsewhere. -/
@@ -439,10 +381,10 @@ theorem _root_.SetRel.star_eq_inv : star R = R.inv := rfl
 
 @[simp] theorem _root_.SetRel.mem_star : a ~[star R] b ↔ b ~[R] a := .rfl
 
-theorem _root_.SetRel.mem_leftResidual : a ~[leftResidual R S] b ↔ ∀ c, b ~[R] c → a ~[S] c := by
-  simp [leftResidual, not_imp_not]
+theorem _root_.SetRel.mem_leftMulResidual : a ~[R ⇨ₗ S] b ↔ ∀ c, b ~[R] c → a ~[S] c := by
+  simp [leftMulResidual, not_imp_not]
 
-theorem _root_.SetRel.mem_rightResidual : a ~[rightResidual R S] b ↔ ∀ c, c ~[R] a → c ~[S] b := by
-  simp [rightResidual]
+theorem _root_.SetRel.mem_rightMulResidual : a ~[R ⇨ᵣ S] b ↔ ∀ c, c ~[R] a → c ~[S] b := by
+  simp [rightMulResidual]
 
 end Cslib.RelationAlgebra

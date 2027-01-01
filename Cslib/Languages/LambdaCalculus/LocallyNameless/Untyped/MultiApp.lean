@@ -9,6 +9,8 @@ module
 
 public import Cslib.Languages.LambdaCalculus.LocallyNameless.Untyped.FullBeta
 
+import Cslib.Foundations.Relation.Attr
+
 /-! Multiple application for untyped lambda calculus. -/
 
 set_option linter.unusedDecidableInType false
@@ -45,7 +47,7 @@ inductive ListFullBeta : List (Term Var) → List (Term Var) → Prop where
 
 variable {M M' : Term Var} {Ns Ns' : List (Term Var)}
 
-lemma multiApp_tail {N} : (M.multiApp (Ns ++ [N])) = (M.multiApp Ns).app  N:= by
+lemma multiApp_tail {N} : (M.multiApp (Ns ++ [N])) = (M.multiApp Ns).app N := by
   induction Ns generalizing M with
   | nil => grind
   | cons head tail ih => rw [List.cons_append]; apply ih
@@ -155,7 +157,7 @@ variable [DecidableEq Var] [HasFresh Var]
 lemma multiApp_step_lc_r (step : Ns ⭢lβᶠ Ns') : ∀ N ∈ Ns', LC N := by
   induction step <;> grind [FullBeta.step_lc_r]
 
-/-- Just like ordinary beta reduction, multiple steps of a argument list preserves local closure -/
+/-- Just like ordinary beta reduction, multiple steps of an argument list preserves local closure -/
 lemma multiApp_steps_lc (step : Ns ↠lβᶠ Ns') (H : ∀ N ∈ Ns, LC N) : ∀ N ∈ Ns', LC N := by
   induction step <;> grind [FullBeta.step_lc_r, multiApp_step_lc_r]
 

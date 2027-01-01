@@ -6,7 +6,7 @@ Authors: Chris Anto Fröschl
 
 module
 
-public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.DeBruijnSyntax
+public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.Basic
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Fintype.EquivFin
 

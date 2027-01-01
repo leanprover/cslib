@@ -7,6 +7,7 @@ module
 
 public import Cslib.Computability.URM.Basic
 public import Cslib.Computability.URM.Execution
+public import Batteries.Tactic.SeqFocus
 
 /-! # Straight-Line Programs
 

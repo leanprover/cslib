@@ -6,19 +6,18 @@ Authors: Christian Reitwiessner, Samuel Schlesinger, Aviv Bar Natan
 
 module
 
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Data.Int.Interval
-public import Mathlib.Order.Lattice.Nat
 public import Cslib.Computability.Machines.Turing.MultiTape.Nondeterministic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Data.Int.Interval
+
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Order.Lattice.Nat
 
 /-!
 # Space usage of multi-tape Turing machines
 
 Defines the space used by a run path of a multi-tape Turing machine. Space usage counts the
 positions visited by each work-tape head along the path and sums over the tapes.
-
-`MultiTapeNTM.RunPath.InWindow` says that every head of a run path stays within the window
-`[-s, s]`, which bounds the space of the path.
 
 `MultiTapeNTM.RunPath.space_map_le` bounds the space of a run path mapped by `RunPath.map` through
 the head positions of the original path.
@@ -93,17 +92,23 @@ lemma space_le_sum_card (p : ntm.RunPath input) {S : Fin k → Finset ℤ}
     (h : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ S i) : p.space ≤ ∑ i, (S i).card :=
   Finset.sum_le_sum fun i _ => p.spaceUsedByTape_le_card fun c hc => h c hc i
 
-/-- A path whose configurations all lie on another path visits no more cells. -/
-lemma space_le_of_subset {p q : ntm.RunPath input} (h : ∀ c ∈ q, c ∈ p) : q.space ≤ p.space :=
-  q.space_le_sum_card fun c hc _ =>
-    let ⟨n, hn⟩ := h c hc
-    hn ▸ Finset.mem_image_of_mem _ (Finset.mem_univ n)
-
 /-- A path visits exactly the head positions of its configurations. -/
 @[simp]
 lemma mem_visitedByTapeHead (p : ntm.RunPath input) {i : Fin k} {z : ℤ} :
     z ∈ p.visitedByTapeHead i ↔ ∃ c ∈ p, c.workTapePos i = z := by
   simp [visitedByTapeHead, RelSeries.mem_def]
+
+/-- A path uses no more space than another if its head positions all occur on the other path. -/
+lemma space_le_of_workTapePos {other : MultiTapeNTM k Symbol State'}
+    {p : ntm.RunPath input} {q : other.RunPath input'}
+    (h : ∀ c ∈ q, ∃ d ∈ p, c.workTapePos = d.workTapePos) : q.space ≤ p.space :=
+  q.space_le_sum_card fun c hc i => by
+    obtain ⟨d, hd, heq⟩ := h c hc
+    exact p.mem_visitedByTapeHead.mpr ⟨d, hd, (congrFun heq i).symm⟩
+
+/-- A path whose configurations all lie on another path visits no more cells. -/
+lemma space_le_of_subset {p q : ntm.RunPath input} (h : ∀ c ∈ q, c ∈ p) : q.space ≤ p.space :=
+  space_le_of_workTapePos fun c hc => ⟨c, h c hc, rfl⟩
 
 /-- A prefix of a path visits only cells that the path visits. -/
 lemma visitedByTapeHead_take_subset (p : ntm.RunPath input) (j : Fin (p.length + 1)) (i : Fin k) :
@@ -117,22 +122,6 @@ lemma visitedByTapeHead_snoc (p : ntm.RunPath input) (c : Cfg k Symbol State inp
     visitedByTapeHead (p.snoc c h) i = insert (c.workTapePos i) (p.visitedByTapeHead i) := by
   ext z
   simp [RelSeries.mem_snoc, or_and_right, exists_or, eq_comm, or_comm]
-
-/-! ### Windows -/
-
-/-- Every head stays within the window `[-s, s]` along the path. -/
-def InWindow (p : ntm.RunPath input) (s : ℕ) : Prop :=
-  ∀ c ∈ p, ∀ i, c.workTapePos i ∈ window s
-
-/-- A path whose heads stay within `[-s, s]` visits at most `2 * s + 1` cells on each tape. -/
-lemma InWindow.space_le {p : ntm.RunPath input} {s : ℕ} (h : p.InWindow s) :
-    p.space ≤ k * (2 * s + 1) := by
-  simpa using p.space_le_sum_card h
-
-/-- Joining two paths whose heads stay within `[-s, s]` keeps them there. -/
-lemma InWindow.smash {p q : ntm.RunPath input} {h : p.last = q.head} {s : ℕ}
-    (hp : p.InWindow s) (hq : q.InWindow s) : InWindow (p.smash q h) s :=
-  fun _ hc => (RelSeries.mem_or_mem_of_mem_smash hc).elim (hp _) (hq _)
 
 /-! ### Mapped paths -/
 
@@ -186,13 +175,6 @@ lemma RunsInSpace.exists_space_max {s : ℕ} (hs : ntm.RunsInSpace input s) :
     ⟨s, by rintro _ ⟨p, rfl⟩; exact hs p⟩
   obtain ⟨p, hp⟩ := Nat.sSup_mem hne hbdd
   exact ⟨p, fun q => (le_csSup hbdd ⟨q, rfl⟩).trans_eq hp.symm⟩
-
-/-- A space bound is at least the number of work tapes, since the initial configuration
-visits one cell on each tape. -/
-lemma RunsInSpace.numTapes_le {s : ℕ} (h : ntm.RunsInSpace input s) : k ≤ s := by
-  have hs := h ⟨RelSeries.singleton _ (ntm.initCfg input), rfl⟩
-  change (∑ _ : Fin k, ((Finset.univ : Finset (Fin 1)).image fun _ => (0 : ℤ)).card) ≤ s at hs
-  simpa using hs
 
 /-- A machine without work tapes satisfies every space bound. -/
 @[simp]

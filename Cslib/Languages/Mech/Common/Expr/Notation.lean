@@ -6,7 +6,7 @@ Authors: Fabrizio Montesi
 
 module
 
-public import Cslib.Languages.Mech.Common.Expr.Basic
+public import Cslib.Languages.Mech.Common.Expr.Basic -- shake: keep
 
 /-! # Notation for local expressions
 

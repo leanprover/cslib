@@ -5,6 +5,7 @@ Authors: Zayn Wang
 -/
 module
 
+public import Cslib.Foundations.Relation.Basic
 public import Cslib.Foundations.Relation.Confluence
 public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.ParallelReduction
 
@@ -22,12 +23,8 @@ the classical route:
 ## Main results
 
 * `diamond_par`: parallel reduction is diamond.
-* `churchRosser_beta`: β-reduction is confluent.
-
-## Implementation note
-
-The proof relies on the generic rewriting lemmas from `ConfluentReduction` together with
-the complete-development machinery from `ParallelReduction`.
+* `confluent_beta`: β-reduction is confluent.
+* `churchRosser_beta`: β-convertible terms have a common β-reduct.
 -/
 
 @[expose] public section
@@ -36,28 +33,18 @@ namespace Cslib.LambdaCalculus.Unscoped.Untyped
 
 open Relation
 
-/-- Parallel Reduction is Diamond. -/
-private lemma diamond_par : Diamond Par := by
+/-- Parallel reduction has the diamond property. -/
+theorem diamond_par : Diamond Par := by
   intro a b c hab hac
   exact ⟨a.dev, par_to_dev hab, par_to_dev hac⟩
 
-/-- Church–Rosser: β is confluent (on RTC). -/
-theorem churchRosser_beta : Confluent Beta := by
-  -- Confluence of Par from diamond
-  have hPar : Confluent Par :=
-    Diamond.to_confluent (r := Par) diamond_par
-  -- Identify BetaStar and ParStar via sandwich
-  have hEq {a b : Term} : a ↠β b ↔ a ↠∥ b := by
-    have hRel : ReflTransGen Beta = ReflTransGen Par :=
-      reflTransGen_mono_closed (r₁ := Beta) (r₂ := Par)
-        (by intro a b h; exact beta_subset_par h)
-        (by intro a b h; exact par_subset_betaStar h)
-    simp only [hRel]
-  -- Transport confluence
-  intro a b c hab hac
-  have hab' : a ↠∥ b := (hEq).1 hab
-  have hac' : a ↠∥ c := (hEq).1 hac
-  rcases hPar hab' hac' with ⟨d, hbd, hcd⟩
-  exact ⟨d, (hEq).2 hbd, (hEq).2 hcd⟩
+/-- β-reduction is confluent. -/
+theorem confluent_beta : Confluent Beta := by
+  rw [Confluent, reflTransGen_mono_closed (fun _ _ => beta_subset_par)
+    (fun _ _ => par_subset_betaStar)]
+  exact Diamond.to_confluent diamond_par
+
+/-- The Church–Rosser theorem: β-convertible terms have a common β-reduct. -/
+theorem churchRosser_beta : ChurchRosser Beta := confluent_beta.to_churchRosser
 
 end Cslib.LambdaCalculus.Unscoped.Untyped

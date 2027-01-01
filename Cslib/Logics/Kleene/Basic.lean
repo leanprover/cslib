@@ -7,9 +7,8 @@ Authors: Jesse Alama
 module
 
 public import Cslib.Init
-public import Mathlib.Order.BoundedOrder.Lattice
-public import Mathlib.Order.Lattice
-public import Mathlib.Tactic.DeriveFintype
+
+import Mathlib.Tactic.DeriveFintype -- shake: keep
 
 /-! # Truth values of Kleene's strong three-valued logic
 

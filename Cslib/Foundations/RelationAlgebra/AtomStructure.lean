@@ -8,8 +8,6 @@ module
 
 public import Cslib.Foundations.RelationAlgebra.Hom
 public import Cslib.Foundations.RelationAlgebra.SpecialElements
-public import Mathlib.Data.Fintype.Powerset
-public import Mathlib.Order.BooleanAlgebra.Set
 
 /-!
 # Atom structures
@@ -251,6 +249,7 @@ end
 
 variable [LawfulAtomStructure A]
 
+set_option linter.tacticAnalysis.mergeWithGrind false in
 instance : RelationAlgebra (ComplexAlgebra A) where
   mul_assoc a b c := by ext p; grind [A.assoc, A.assoc_symm]
   one_mul x := by ext t; grind [A.id_cycle_left, A.exists_id_cycle_left t]
@@ -264,8 +263,9 @@ instance : RelationAlgebra (ComplexAlgebra A) where
 instance : CompleteAtomicRelationAlgebra (ComplexAlgebra A) where
 
 /-- A complex algebra is integral exactly when its identity set is a singleton. -/
-theorem isIntegral_iff : IsIntegral (ComplexAlgebra A) ↔ ∃ a, A.id = {a} :=
-  ((orderIsoSet A).isAtom_iff (1 : ComplexAlgebra A)).symm.trans Set.isAtom_iff
+theorem isIntegral_iff : IsIntegral (ComplexAlgebra A) ↔ ∃ a, A.id = {a} := by
+  rw [isIntegral_iff_isAtom_one, ← (orderIsoSet A).isAtom_iff]
+  exact Set.isAtom_iff
 
 variable {A} {a : α}
 

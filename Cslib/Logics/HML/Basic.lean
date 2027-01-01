@@ -6,10 +6,9 @@ Authors: Fabrizio Montesi, Marco Peressotti, Alexandre Rademaker
 
 module
 
-public import Cslib.Foundations.Semantics.LTS.Bisimulation
 public import Cslib.Foundations.Semantics.Frame.LTS
-public import Cslib.Logics.Modal.Semantics
-public import Cslib.Logics.Modal.Unary.Basic
+public import Cslib.Foundations.Semantics.LTS.Bisimulation
+public import Cslib.Logics.Modal.Unary.Basic -- shake: keep
 
 /-! # Hennessy-Milner Logic (HML)
 

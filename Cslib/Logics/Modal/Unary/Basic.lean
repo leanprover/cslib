@@ -6,9 +6,6 @@ Authors: Fabrizio Montesi
 
 module
 
-public import Cslib.Foundations.Data.PFunctor.Basic
-public import Cslib.Logics.Modal.Basic
-public import Cslib.Logics.Modal.Semantics
 public import Cslib.Logics.Modal.LogicalEquivalence
 
 /-! # Unary Modal Logic -/
@@ -58,7 +55,7 @@ omit [τ.Unary] in
 /-- The dual axiom (reformulated for unary modal logic). -/
 theorem Satisfies.unary_dual (f : Frame World τ) {a : τ.A} {φ : Proposition τ Atom} :
     Axiom f⇓(d⟨a⟩φ ↔ ¬d[a]¬φ) := by
-  /- We use `grind only` on purpose here because this axiom should be derivable from the more
+  /- We use `grind only` on purpose here because this axiom should be derivable from the
     more general `Satisfies.dual`. -/
   grind only [modal, Satisfies.dual]
 

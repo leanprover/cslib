@@ -7,8 +7,11 @@ Authors: Ching-Tsun Chou
 module
 
 public import Cslib.Computability.Automata.NA.Pair
-public import Cslib.Foundations.Combinatorics.InfiniteGraphRamsey
+public import Cslib.Computability.Languages.Congruences.Basic
 public import Cslib.Foundations.Data.Set.Saturation
+
+import Cslib.Computability.Languages.Language
+import Cslib.Foundations.Combinatorics.InfiniteGraphRamsey
 
 /-!
 # Buchi Congruence
@@ -230,7 +233,7 @@ theorem buchiFamily_saturation [Inhabited Symbol] :
   -- it remains to show the witness satisfies the acceptance condition
   rw [frequently_atTop]
   intro n
-  -- use the auxilliary lemma `frequently_via_accept` to transfer extract a witness for the
+  -- use the auxiliary lemma `frequently_via_accept` to transfer extract a witness for the
   -- acceptance of `x`
   obtain ⟨m, _, s, h_acc, h_mem⟩ :=
     frequently_atTop.mp ((frequently_via_accept h_acc h_exec h_xls_p).mono h_yls_a) n

@@ -7,8 +7,12 @@ Authors: Jesse Alama
 module -- shake: keep-downstream, shake: keep-all
 
 public import Cslib.Foundations.Lint.Basic
+public import Batteries.Linter.Misc
 public import Mathlib.Init
+public import Mathlib.Tactic.AdaptationNote
 public import Mathlib.Tactic.Common
+public import Mathlib.Tactic.Lemma
+public import Mathlib.Tactic.TypeStar
 public import Cslib.Tactic.GrindAttrs
 public import Cslib.Tactic.Membership
 
