@@ -357,9 +357,7 @@ scoped instance (α : Type u) : CompleteAtomicRelationAlgebra (SetRel α α) whe
   star := SetRel.inv
   star_involutive _ := SetRel.inv_inv
   star_mul := SetRel.inv_comp
-  sup_mul a b c := by
-    ext ⟨x, z⟩
-    exact (exists_congr fun y => or_and_right).trans exists_or
+  sup_mul := SetRel.union_comp
   star_sup _ _ := rfl
   tarski a b := by
     rintro ⟨x, z⟩ ⟨y, hxy, hyz⟩ hxz
