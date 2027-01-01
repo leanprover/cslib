@@ -194,7 +194,6 @@ public import Cslib.Foundations.Data.FinFun.Update
 public import Cslib.Foundations.Data.Finset.Involution
 public import Cslib.Foundations.Data.HasFresh
 public import Cslib.Foundations.Data.HasTrue
-public import Cslib.Foundations.Data.List.IsChainFromTo
 public import Cslib.Foundations.Data.List.Miscellaneous
 public import Cslib.Foundations.Data.Nat.Asymptotics
 public import Cslib.Foundations.Data.Nat.Factorial
@@ -226,6 +225,7 @@ public import Cslib.Foundations.Order.FixedPoints
 public import Cslib.Foundations.Order.Heyting
 public import Cslib.Foundations.Order.Huntington
 public import Cslib.Foundations.Order.RelSeries
+public import Cslib.Foundations.Order.RelSeries.Shorten
 public import Cslib.Foundations.Order.Residual
 public import Cslib.Foundations.Relation.Attr
 public import Cslib.Foundations.Relation.Basic
@@ -234,7 +234,6 @@ public import Cslib.Foundations.Relation.Defs
 public import Cslib.Foundations.Relation.Domain
 public import Cslib.Foundations.Relation.Euclidean
 public import Cslib.Foundations.Relation.Preserves
-public import Cslib.Foundations.Relation.RelatesInSteps
 public import Cslib.Foundations.Relation.Restriction
 public import Cslib.Foundations.Relation.Termination
 public import Cslib.Foundations.RelationAlgebra.AtomStructure

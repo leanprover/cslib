@@ -8,7 +8,8 @@ module
 
 public import Cslib.Foundations.Data.BiTape
 public import Cslib.Foundations.Data.Polynomial.Monotone
-public import Cslib.Foundations.Relation.RelatesInSteps
+public import Cslib.Foundations.Order.RelSeries
+public import Mathlib.Algebra.Order.Ring.Nat
 public import Mathlib.Order.PartialSups
 public import Aesop
 
@@ -47,6 +48,7 @@ We define a number of structures related to Turing machine computation:
 * `Stmt`: the write and movement operations a TM can do in a single step.
 * `SingleTapeTM`: the TM itself.
 * `Cfg`: the configuration of a TM, including internal and tape state.
+* `RunPath`: a finite sequence of configurations joined by machine steps.
 * `TimeComputable f`: a TM for computing `f`, packaged with a bound on runtime.
 * `PolyTimeComputable f`: `TimeComputable f` packaged with a polynomial bound on runtime.
 
@@ -206,13 +208,31 @@ which maps a configuration to its next configuration, if it exists.
 @[scoped grind =]
 def TransitionRelation (tm : SingleTapeTM Symbol) (c₁ c₂ : tm.Cfg) : Prop := tm.step c₁ = some c₂
 
+/-- The transition relation as a set of configuration pairs, for use with `SetRel.Reaches`. -/
+abbrev stepRel (tm : SingleTapeTM Symbol) : SetRel tm.Cfg tm.Cfg :=
+  {(c, c') | tm.TransitionRelation c c'}
+
+/-- A finite run of the machine. A halted configuration has no outgoing step. -/
+abbrev RunPath (tm : SingleTapeTM Symbol) := RelSeries tm.stepRel
+
 /-- A proof of `tm` outputting `l'` on input `l`. -/
 def Outputs (tm : SingleTapeTM Symbol) (l l' : List Symbol) : Prop :=
   ReflTransGen tm.TransitionRelation (initCfg tm l) (haltCfg tm l')
 
 /-- A proof of `tm` outputting `l'` on input `l` in at most `m` steps. -/
 def OutputsWithinTime (tm : SingleTapeTM Symbol) (l l' : List Symbol) (m : ℕ) :=
-  RelatesWithinSteps tm.TransitionRelation (initCfg tm l) (haltCfg tm l') m
+  tm.stepRel.Reaches (initCfg tm l) (haltCfg tm l') m
+
+/-- A machine outputs `l'` on `l` exactly when a run connects the designated configurations. -/
+theorem outputs_iff_exists_runPath {tm : SingleTapeTM Symbol} {l l' : List Symbol} :
+    tm.Outputs l l' ↔ ∃ p : tm.RunPath, p.head = tm.initCfg l ∧ p.last = tm.haltCfg l' :=
+  Relation.reflTransGen_iff_exists_relSeries
+
+/-- A time bound limits the length of the witnessing run. -/
+theorem outputsWithinTime_iff_exists_runPath {tm : SingleTapeTM Symbol} {l l' : List Symbol}
+    {t : ℕ} : tm.OutputsWithinTime l l' t ↔
+      ∃ p : tm.RunPath, p.head = tm.initCfg l ∧ p.last = tm.haltCfg l' ∧ p.length ≤ t :=
+  Iff.rfl
 
 /--
 This lemma bounds the size blow-up of the output of a Turing machine.
@@ -224,9 +244,9 @@ is bounded by the output length of the first machine.
 lemma output_length_le_input_length_add_time (tm : SingleTapeTM Symbol) (l l' : List Symbol) (t : ℕ)
     (h : tm.OutputsWithinTime l l' t) :
     l'.length ≤ max 1 l.length + t := by
-  obtain ⟨steps, hsteps_le, hevals⟩ := h
-  grind [hevals.apply_le_apply_add (Cfg.spaceUsed tm)
-      fun a b hstep ↦ Cfg.spaceUsed_step a b (Option.mem_def.mp hstep)]
+  have hspace := h.apply_le_apply_add (Cfg.spaceUsed tm) fun a b hstep =>
+    Cfg.spaceUsed_step a b hstep
+  grind
 
 section Computers
 
@@ -293,19 +313,6 @@ private def toCompCfg_left : (compComputer tm1 tm2).Cfg :=
 private def toCompCfg_right : (compComputer tm1 tm2).Cfg :=
   ⟨Option.map Sum.inr cfg2.state, cfg2.BiTape⟩
 
-/-- The initial configuration for the composed machine, with the first machine starting. -/
-private def initialCfg (input : List Symbol) : (compComputer tm1 tm2).Cfg :=
-  ⟨some (Sum.inl tm1.q₀), BiTape.mk₁ input⟩
-
-/-- The intermediate configuration for the composed machine,
-after the first machine halts and the second machine starts. -/
-private def intermediateCfg (intermediate : List Symbol) : (compComputer tm1 tm2).Cfg :=
-  ⟨some (Sum.inr tm2.q₀), BiTape.mk₁ intermediate⟩
-
-/-- The final configuration for the composed machine, after the second machine halts. -/
-private def finalCfg (output : List Symbol) : (compComputer tm1 tm2).Cfg :=
-  ⟨none, BiTape.mk₁ output⟩
-
 /-- The left converting function commutes with steps of the machines. -/
 private theorem map_toCompCfg_left_step (hcfg1 : cfg1.state.isSome) :
     Option.map (toCompCfg_left tm1 tm2) (tm1.step cfg1) =
@@ -334,52 +341,23 @@ private theorem map_toCompCfg_right_step :
       simp only [compComputer]
       grind [toCompCfg_right, step, compComputer]
 
-/--
-Simulation for the first phase of the composed computer.
-When the first machine runs from start to halt, the composed machine
-runs from start (with Sum.inl state) to Sum.inr tm2.q₀ (the start of the second phase).
-This takes the same number of steps because the halt transition becomes a transition to the
-second machine.
--/
-private theorem comp_left_relatesWithinSteps (input intermediate : List Symbol) (t : ℕ)
-    (htm1 :
-      RelatesWithinSteps tm1.TransitionRelation
-        (tm1.initCfg input)
-        (tm1.haltCfg intermediate)
-        t) :
-    RelatesWithinSteps (compComputer tm1 tm2).TransitionRelation
-      (initialCfg tm1 tm2 input)
-      (intermediateCfg tm1 tm2 intermediate)
-      t := by
-  simp only [initialCfg, intermediateCfg, initCfg, haltCfg] at htm1 ⊢
-  refine RelatesWithinSteps.map (toCompCfg_left tm1 tm2) ?_ htm1
-  intro a b hab
-  have ha : a.state.isSome := by
-    simp only [TransitionRelation, step] at hab
-    cases a with | mk state _ => cases state <;> simp_all
-  have h1 := map_toCompCfg_left_step tm1 tm2 a ha
-  rw [hab, Option.map_some] at h1
-  exact h1.symm
+/-- The first machine's halting transition starts the second phase. -/
+private def compLeftHom : tm1.stepRel.Hom (compComputer tm1 tm2).stepRel where
+  toFun := toCompCfg_left tm1 tm2
+  map_rel' := by
+    intro a b hab
+    change tm1.step a = some b at hab
+    have ha : a.state.isSome := by
+      cases a with | mk state _ => cases state <;> simp_all
+    simpa only [hab, Option.map_some] using! (map_toCompCfg_left_step tm1 tm2 a ha).symm
 
-/--
-Simulation for the second phase of the composed computer.
-When the second machine runs from start to halt, the composed machine
-runs from Sum.inr tm2.q₀ to halt.
--/
-private theorem comp_right_relatesWithinSteps (intermediate output : List Symbol) (t : ℕ)
-    (htm2 :
-      RelatesWithinSteps tm2.TransitionRelation
-        (tm2.initCfg intermediate)
-        (tm2.haltCfg output)
-        t) :
-    RelatesWithinSteps (compComputer tm1 tm2).TransitionRelation
-      (intermediateCfg tm1 tm2 intermediate)
-      (finalCfg tm1 tm2 output)
-      t := by
-  simp only [intermediateCfg, finalCfg, initCfg, haltCfg] at htm2 ⊢
-  refine RelatesWithinSteps.map (toCompCfg_right tm1 tm2) ?_ htm2
-  intro a b hab
-  grind [map_toCompCfg_right_step tm1 tm2 a]
+/-- The second machine's steps are steps of the composed machine. -/
+private def compRightHom : tm2.stepRel.Hom (compComputer tm1 tm2).stepRel where
+  toFun := toCompCfg_right tm1 tm2
+  map_rel' := by
+    intro a b hab
+    change tm2.step a = some b at hab
+    simpa only [hab, Option.map_some] using! (map_toCompCfg_right_step tm1 tm2 a).symm
 
 end compComputerLemmas
 
@@ -408,7 +386,7 @@ structure TimeComputable (f : List Symbol → List Symbol) where
 def TimeComputable.id : TimeComputable (Symbol := Symbol) id where
   tm := idComputer
   timeBound _ := 1
-  outputsFunInTime _ := ⟨1, le_rfl, RelatesInSteps.single rfl⟩
+  outputsFunInTime _ := SetRel.Reaches.single rfl
 
 /--
 Time bounds for `compComputer`.
@@ -432,33 +410,10 @@ def TimeComputable.comp {f g : List Symbol → List Symbol}
   -- perhaps it would be good to track the blow up separately?
   timeBound l := (hf.timeBound l) + hg.timeBound (max 1 l + hf.timeBound l)
   outputsFunInTime a := by
-    have hf_outputsFun := hf.outputsFunInTime a
-    have hg_outputsFun := hg.outputsFunInTime (f a)
-    simp only [OutputsWithinTime, initCfg, compComputer_q₀_eq, Function.comp_apply,
-      haltCfg] at hg_outputsFun hf_outputsFun ⊢
-    -- The computer reduces a to f a in time hf.timeBound a.length
-    have h_a_reducesTo_f_a :
-        RelatesWithinSteps (compComputer hf.tm hg.tm).TransitionRelation
-          (initialCfg hf.tm hg.tm a)
-          (intermediateCfg hf.tm hg.tm (f a))
-          (hf.timeBound a.length) :=
-      comp_left_relatesWithinSteps hf.tm hg.tm a (f a)
-        (hf.timeBound a.length) hf_outputsFun
-    -- The computer reduces f a to g (f a) in time hg.timeBound (f a).length
-    have h_f_a_reducesTo_g_f_a :
-        RelatesWithinSteps (compComputer hf.tm hg.tm).TransitionRelation
-          (intermediateCfg hf.tm hg.tm (f a))
-          (finalCfg hf.tm hg.tm (g (f a)))
-          (hg.timeBound (f a).length) :=
-      comp_right_relatesWithinSteps hf.tm hg.tm (f a) (g (f a))
-        (hg.timeBound (f a).length) hg_outputsFun
-    -- Therefore, the computer reduces a to g (f a) in the sum of those times.
-    have h_a_reducesTo_g_f_a := RelatesWithinSteps.trans h_a_reducesTo_f_a h_f_a_reducesTo_g_f_a
-    refine RelatesWithinSteps.mono ?_ h_a_reducesTo_g_f_a
-    refine Nat.add_le_add_left ?_ (hf.timeBound a.length)
-    · apply h_mono
-      -- Use the lemma about output length being bounded by input length + time
-      exact output_length_le_input_length_add_time hf.tm _ _ _ (hf.outputsFunInTime a)
+    have left := (hf.outputsFunInTime a).map (compLeftHom hf.tm hg.tm)
+    have right := (hg.outputsFunInTime (f a)).map (compRightHom hf.tm hg.tm)
+    exact (left.trans right).mono (Nat.add_le_add_left
+      (h_mono (output_length_le_input_length_add_time hf.tm _ _ _ (hf.outputsFunInTime a))) _)
 
 /--
 Convert a `TimeComputable` to one with a monotone time bound, by replacing the time bound `t`
@@ -469,7 +424,7 @@ def TimeComputable.withMonotoneBound {f : List Symbol → List Symbol}
   tm := hf.tm
   timeBound := partialSups hf.timeBound
   outputsFunInTime a :=
-    RelatesWithinSteps.mono (le_partialSups hf.timeBound _) (hf.outputsFunInTime a)
+    (hf.outputsFunInTime a).mono (le_partialSups hf.timeBound _)
 
 lemma TimeComputable.withMonotoneBound_timeBound_monotone {f : List Symbol → List Symbol}
     (hf : TimeComputable f) : Monotone hf.withMonotoneBound.timeBound :=
