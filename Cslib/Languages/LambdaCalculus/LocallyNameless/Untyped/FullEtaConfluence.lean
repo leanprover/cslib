@@ -49,16 +49,16 @@ lemma stronglyConfluent_eta : StronglyConfluent (@FullEta Var) := by
         have ⟨M', _, _⟩ := invert_step_app_fvar <| st_body w <| by grind
         use M'
         grind [→ Eta.eta, step_not_fv, open_eq_app]
-  case appL Z _ N _ _ ih =>
+  case appR Z _ N _ _ ih =>
     cases h₂
     case base h => cases h
-    case appL _ _ st => use (disch := grind) app Z (ih st).choose
-    case appR z_red _ _ => use (disch := grind) app z_red N
-  case appR M _ Z _ _ ih =>
+    case appR _ _ st => use (disch := grind) app Z (ih st).choose
+    case appL z_red _ _ => use (disch := grind) app z_red N
+  case appL M _ Z _ _ ih =>
     cases h₂
     case base h => cases h
-    case appR _ st _ => use (disch := grind) app (ih st).choose M
-    case appL z_red _ _ => use (disch := grind) app Z z_red
+    case appL _ st _ => use (disch := grind) app (ih st).choose M
+    case appR z_red _ _ => use (disch := grind) app Z z_red
   case abs _ _ _ st_M_N ih =>
     cases h₂
     case base h =>

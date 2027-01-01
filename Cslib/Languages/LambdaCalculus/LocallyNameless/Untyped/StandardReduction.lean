@@ -254,10 +254,10 @@ lemma Standard.subst (hM : M ⭢ₛ M') (hN : N ⭢ₛ N') (x : Var) (lc_N : LC 
 lemma Standard.of_beta_step (step : M ⭢βᶠ N) (lc_M : LC M) : M ⭢ₛ N := by
   induction step
   case base h_beta => grind [rdx, lc_refl]
-  case appL Z A B lc_Z _ ih =>
+  case appR Z A B lc_Z _ ih =>
     cases lc_M
     exact app (lc_refl Z lc_Z) (ih (by assumption))
-  case appR Z A B lc_Z _ ih =>
+  case appL Z A B lc_Z _ ih =>
     cases lc_M
     exact app (ih (by assumption)) (lc_refl Z lc_Z)
   case abs ih =>
@@ -316,8 +316,8 @@ lemma Standard.trans_step (h1 : M ⭢ₛ P) (h2 : P ⭢βᶠ N) : M ⭢ₛ N := 
       grind
   case app L' _ M _ std_L std_M ih_L ih_M =>
     cases h2
-    case appL step_M => exact .app std_L (ih_M step_M)
-    case appR step_L _ => exact .app (ih_L step_L) std_M
+    case appR step_M => exact .app std_L (ih_M step_M)
+    case appL step_L _ => exact .app (ih_L step_L) std_M
     case base h_beta =>
       cases h_beta
       have ⟨L, cbn_L1, std_abs⟩ := abs_inv std_L _ rfl

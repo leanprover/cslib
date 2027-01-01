@@ -56,21 +56,21 @@ lemma sn_app (t s : Term Var) (sn_t : SN FullBeta t) (sn_s : SN FullBeta s)
       intro u hstep
       cases hstep with
       | base h => cases h; grind
-      | appL _ h_s_red => grind [Relation.ReflTransGen.head]
-      | appR _ h_t_red => apply ih_t _ h_t_red _ (SN.intro hs)
+      | appR _ h_s_red => grind [Relation.ReflTransGen.head]
+      | appL _ h_t_red => apply ih_t _ h_t_red _ (SN.intro hs)
                           grind [Relation.ReflTransGen.head]
 
 /-- The left side of a strongly normalizing application is strongly normalizing. -/
 lemma sn_app_left (M N : Term Var) (lc_N : Term.LC N) (sn_MN : SN FullBeta (M.app N)) :
     SN FullBeta M := by
   refine sn_MN.onFun_of_image (f := (·.app N)) |>.of_le fun _ _ => ?_
-  exact Xi.appR lc_N
+  exact Xi.appL lc_N
 
 /-- The right side of a strongly normalizing application is strongly normalizing. -/
 lemma sn_app_right (M N : Term Var) (lc_M : Term.LC M) (sn_MN : SN FullBeta (M.app N)) :
     SN FullBeta N := by
   refine sn_MN.onFun_of_image (f := M.app) |>.of_le fun _ _ => ?_
-  exact Xi.appL lc_M
+  exact Xi.appR lc_M
 
 /-- A neutral term is a term of the form v t₁ … t_n where
     v is a variable and t₁ … t_n are strongly normalizing terms. -/
