@@ -74,6 +74,10 @@ def subst (M : TermAlpha Var) (x : Var) (N : TermAlpha Var) : TermAlpha Var :=
 instance : HasSubstitution (TermAlpha Var) Var (TermAlpha Var) where
   subst := subst
 
+/-- The notation `M[x := N]` is the normal form of substitution. -/
+@[simp]
+lemma subst_def (M N : TermAlpha Var) (x : Var) : M.subst x N = M[x := N] := rfl
+
 /-- Free variables of a `TermAlpha`, well defined because α-equivalent terms have the same free
 variables (`Term.AlphaEquiv.same_fv`). -/
 def fv : TermAlpha Var → Finset Var :=
