@@ -223,7 +223,7 @@ theorem ncard_nonsymmetricDiversityAtoms_ofCycles (g : Set (Cycle α β))
   rw [← ComplexAlgebra.ncard_preimage_singleton fun _ => And.left,
     preimage_singleton_nonsymmetricDiversityAtoms,
     Set.ncard_range_of_injective (by simp [Function.Injective])]
-  simp [mul_comm]
+  simp [mul_comm, Nat.card_eq_fintype_card]
 
 instance (g : {g : Set (Cycle α β) // LawfulAtomStructure (ofCycles g)}) :
     LawfulAtomStructure (ofCycles g.val) := g.property

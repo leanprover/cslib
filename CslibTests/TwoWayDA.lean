@@ -144,6 +144,6 @@ example : ¬ Accepts lastTrue.toDAFinAcc [true, false] := by
 
 example : Nat.card (TwoWayDA.ResponseTable Bool) = 27 := by
   rw [TwoWayDA.card_toDAFinAcc_state]
-  simp
+  simp [Nat.card_eq_fintype_card]
 
 end CslibTests.TwoWayDA

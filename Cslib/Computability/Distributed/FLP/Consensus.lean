@@ -58,7 +58,7 @@ theorem not_procFaulty_of_numProcFaulty [Fintype P]
     {ss : ωSequence (State P M S)} {xs : ωSequence (Action P M)}
     (h : numProcFaulty ss xs < card P) : ∃ p, ¬ ProcFaulty p ss xs := by
   by_contra! hall
-  simp [numProcFaulty, hall] at h
+  simp [numProcFaulty, hall, card_eq_nat_card] at h
 
 /-- If every process in a set `ps` is fair, then the number of faulty processes is bounded by
 the total number of processes minus the cardinality of `ps`. -/
