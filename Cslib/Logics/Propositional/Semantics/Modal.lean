@@ -8,7 +8,7 @@ module
 
 public import Cslib.Foundations.Order.PFilter
 public import Cslib.Logics.Modal.Unimodal.Basic
-public import Cslib.Logics.Propositional.Semantics.Algebra
+public import Cslib.Logics.Propositional.Semantics.Algebraic
 
 /-! # Translation of (intuitionistic) propositional logic into (S4) modal logic
 
@@ -86,7 +86,7 @@ lemma satisfies_toModal_imp_iff : ⇓Modal[m,w ⊨ (A → B).toModal] ↔
 
 lemma satisfies_toModal_not_iff :
     ⇓Modal[m,w ⊨ (¬ A).toModal] ↔ ∀ w', m.rel w w' → ¬ ⇓Modal[m,w' ⊨ A.toModal] := by
-  simp_rw [← A.not_eq, toModal_imp, Satisfies.box_iff_forall, Satisfies.imp_iff_imp,
+  simp_rw [← A.not_def, toModal_imp, Satisfies.box_iff_forall, Satisfies.imp_iff_imp,
     not_satisfies_toModal_bot]
 
 lemma satisfies_toModal_top : ⇓Modal[m,w ⊨ (⊤ : Proposition Atom).toModal] := by
@@ -116,7 +116,7 @@ lemma satisfies_of_rel [IsTrans World m.rel] {w w' : World} (h : ⇓Modal[m,w �
   | and A B aih bih => grind [satisfies_toModal_and_iff]
   | or A B aih bih => grind [satisfies_toModal_or_iff]
   | imp A B aih bih =>
-    rw [imp_eq, satisfies_toModal_imp_iff] at h ⊢
+    rw [imp_def, satisfies_toModal_imp_iff] at h ⊢
     exact fun w'' hrel' hA ↦ h w'' (_root_.trans hrel hrel') hA
 
 end Proposition
@@ -150,11 +150,12 @@ theorem pfilterModel_satisfies_toModal_iff {A : Proposition Atom} :
   | atom =>
     rw [satisfies_toModal_atom_iff]
     exact ⟨(· ⟨F, hF⟩ le_rfl), fun h _ hle ↦ F.mem_of_mem_of_le h hle⟩
-  | falsum => simpa [falsum_eq] using hF.bot_notMem
-  | and A B aih bih => rw [and_eq, satisfies_toModal_and_iff, v.interp_and, F.inf_mem_iff, aih, bih]
-  | or A B aih bih => rw [or_eq, satisfies_toModal_or_iff, v.interp_or, hF.sup_mem_iff, aih, bih]
+  | falsum => simpa [falsum_def] using hF.bot_notMem
+  | and A B aih bih =>
+    rw [and_def, satisfies_toModal_and_iff, v.interp_and, F.inf_mem_iff, aih, bih]
+  | or A B aih bih => rw [or_def, satisfies_toModal_or_iff, v.interp_or, hF.sup_mem_iff, aih, bih]
   | imp A B aih bih =>
-    simp_rw [imp_eq, satisfies_toModal_imp_iff, v.interp_imp, aih, bih, Subtype.forall,
+    simp_rw [imp_def, satisfies_toModal_imp_iff, v.interp_imp, aih, bih, Subtype.forall,
       pfilterModel_rel_iff, GeneralizedHeytingAlgebra.himp_mem_pfilter_iff]
 
 theorem forall_satisfies_pfilterModel_iff {A : Proposition Atom} :

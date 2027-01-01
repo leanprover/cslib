@@ -72,12 +72,11 @@ instance : HasNot (Proposition Atom) := ⟨.neg⟩
 omit [DecidableEq Atom]
 
 -- this is tagged with `membership` for autoParams mixing `A → ⊥` and `¬A`, is there a better way?
-@[grind =, scoped membership =]
-lemma not_eq (A : Proposition Atom) : (A → ⊥) = ¬ A := rfl
-@[grind =] lemma falsum_eq : (falsum : Proposition Atom) = ⊥ := rfl
-@[grind =] lemma and_eq (A B : Proposition Atom) : A.and B = (A ∧ B) := rfl
-@[grind =] lemma or_eq (A B : Proposition Atom) : A.or B = (A ∨ B) := rfl
-@[grind =] lemma imp_eq (A B : Proposition Atom) : A.imp B = (A → B) := rfl
+@[grind =, scoped membership =] lemma not_def (A : Proposition Atom) : (A → ⊥) = ¬ A := rfl
+@[grind =] lemma falsum_def : (falsum : Proposition Atom) = ⊥ := rfl
+@[grind =] lemma and_def (A B : Proposition Atom) : A.and B = (A ∧ B) := rfl
+@[grind =] lemma or_def (A B : Proposition Atom) : A.or B = (A ∨ B) := rfl
+@[grind =] lemma imp_def (A B : Proposition Atom) : A.imp B = (A → B) := rfl
 
 end Proposition
 

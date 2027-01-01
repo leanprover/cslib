@@ -47,6 +47,8 @@ variable {Atom : Type u} [DecidableEq Atom] {T : Set (Proposition Atom)} {H : Ty
 
 namespace NaturalDeduction
 
+/-! ### Algebraic (Heyting algebra) semantics -/
+
 /-- The **soundness theorem** for natural deduction: for any derivable sequent `A₁, ..., Aₙ ⊢ B`,
 and any valuation `v` into a Heyting algebra `H`, `v.interp A₁ ⊓ ... ⊓ v.interp Aₙ ≤ v.interp B`. -/
 theorem valid_of_derivableIn (hv : ∀ B ∈ T, v.interp B = ⊤)
@@ -219,6 +221,8 @@ theorem_wanted derivableIn_cpl_iff_forall_valid_bool {Γ : Ctx Atom} {A : Propos
   ⟨fun h v ↦ valid_of_derivableIn_cpl h, ❰derivableIn_cpl_of_forall_valid_bool❱⟩
 
 open Modal Order
+
+/-! ### Modal (Kripke) semantics -/
 
 /-- The **soundness theorem** for the modal translation: derivable sequents are satisfied. -/
 theorem satisfies_toModal_of_derivableIn {World : Type*}
