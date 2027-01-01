@@ -5,6 +5,7 @@ Authors: Zayn Wang, Maksym Radziwill
 -/
 module
 
+public import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Nat.Basic
 public import Cslib.Foundations.Syntax.HasSubstitution
 
@@ -18,6 +19,7 @@ explicit reasoning about α-conversion and variable names.
 ## Main definitions
 
 * `Term`: the type of lambda terms.
+* `Term.fv`: the free indices of a term.
 * `Term.incre`: lifting (shifting) of free variables above a cutoff.
 * `Term.subst`: raw substitution at a de Bruijn index.
 * `Term.decre`: lowering of free variables above a cutoff.
@@ -62,6 +64,14 @@ inductive Term : Type where
 deriving DecidableEq, Repr
 
 namespace Term
+
+/-- The free indices of a term, counted from outside the term.
+
+Under `abs`, the index `0` is bound and every other index `k` is the free index `k - 1`. -/
+def fv : Term → Finset Nat
+  | var i => {i}
+  | abs t => ((fv t).erase 0).image (· - 1)
+  | app t u => fv t ∪ fv u
 
 /-- `incre i l t` adds `i` to every free variable `≥ l` of `t`. -/
 def incre (i : Nat) (l : Nat) : Term → Term
