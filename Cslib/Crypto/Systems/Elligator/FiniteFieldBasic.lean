@@ -17,14 +17,12 @@ Elligator works over a finite field `F` with `q` elements. The paper [Bernstein2
 `q` to be a prime power. In Lean this needs no hypothesis, since the cardinality of a finite field
 is always a prime power (`FiniteField.isPrimePow_card`).
 
-The conditions on `q` are classes, found by instance resolution: `IsCardThreeModFour` for
-`q ≡ 3 (mod 4)`, and the weaker `IsOddCard`, which it implies and which is all that facts such as
-`2 ≠ 0` need.
+The condition `q ≡ 3 (mod 4)` is the class `IsCardThreeModFour`, found by instance resolution. It
+implies `2 ≠ 0` in `F`, which is Mathlib's `NeZero (2 : F)` and all that some of the facts need.
 
 ## Main results
 
-* `ringChar_ne_two`: a finite field of odd cardinality does not have characteristic `2`.
-* `NeZero (2 : F)` for odd `q`, so Mathlib's `two_ne_zero` applies.
+* `NeZero (2 : F)` when `q ≡ 3 (mod 4)`, so Mathlib's `two_ne_zero` applies.
 * `not_isSquare_neg_one`: `-1` is not a square when `q ≡ 3 (mod 4)`.
 
 ## References
@@ -41,31 +39,17 @@ class IsCardThreeModFour (F : Type*) [Fintype F] : Prop where
   /-- The cardinality of `F` is congruent to `3` modulo `4`. -/
   card_mod_four : Fintype.card F % 4 = 3
 
-/-- The base field has odd cardinality, i.e. odd characteristic.
-
-This is weaker than `IsCardThreeModFour` and is all that facts such as `2 ≠ 0` need. -/
-class IsOddCard (F : Type*) [Fintype F] : Prop where
-  /-- The cardinality of `F` is odd. -/
-  card_odd : Fintype.card F % 2 = 1
-
 export IsCardThreeModFour (card_mod_four)
-export IsOddCard (card_odd)
-
-/-- A field with `q ≡ 3 (mod 4)` has odd cardinality. -/
-instance IsCardThreeModFour.toIsOddCard
-    (F : Type*) [Fintype F] [IsCardThreeModFour F] : IsOddCard F :=
-  ⟨by have := card_mod_four (F := F); omega⟩
 
 namespace FiniteFieldBasic
 
 variable {F : Type*} [Field F] [Fintype F]
 
-/-- A finite field of odd cardinality does not have characteristic `2`. -/
-lemma ringChar_ne_two [IsOddCard F] : ringChar F ≠ 2 := by
-  have := card_odd (F := F)
-  grind [FiniteField.even_card_iff_char_two]
-
-instance [IsOddCard F] : NeZero (2 : F) := ⟨Ring.two_ne_zero ringChar_ne_two⟩
+/-- `2 ≠ 0` in a finite field with `q ≡ 3 (mod 4)`, since `q` is odd. -/
+instance [IsCardThreeModFour F] : NeZero (2 : F) where
+  out := Ring.two_ne_zero <| by
+    have := card_mod_four (F := F)
+    grind [FiniteField.even_card_iff_char_two]
 
 /-- `-1` is not a square in a finite field with `q ≡ 3 (mod 4)`. -/
 lemma not_isSquare_neg_one [IsCardThreeModFour F] : ¬IsSquare (-1 : F) :=
