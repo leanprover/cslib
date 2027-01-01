@@ -61,7 +61,7 @@ lake lint
 |-------------------------------------------------------------------------------------------------|--------------------------------------------------------|
 | `lake clean`                                                                                    | Remove build outputs (use if build state is corrupted) |
 | `lake update`                                                                                   | Update dependencies (rarely needed)                    |
-| `lake shake --add-public --keep-implied --keep-prefix --add-public-downstream Cslib.Init Cslib` | Check for minimized imports                            |
+| `lake shake Cslib --add-public --keep-implied --keep-prefix --add-public-downstream Cslib.Init` | Check for minimized imports                            |
 
 ## Critical Requirements
 
