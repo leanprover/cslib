@@ -29,21 +29,25 @@ namespace Cslib
 
 universe u
 
-variable {Var : Type u} [DecidableEq Var] [HasFresh Var]
+variable {Var : Type u} [DecidableEq Var]
 
 namespace LambdaCalculus.Named.Untyped
 
 /-- α-equivalence as a `Setoid`: two raw terms are identified when they differ only in the names
 of their bound variables. -/
-def Term.alphaSetoid (Var : Type u) [DecidableEq Var] [HasFresh Var] : Setoid (Term Var) where
+def Term.alphaSetoid (Var : Type u) [DecidableEq Var] [Infinite Var] : Setoid (Term Var) where
   r := Term.AlphaEquiv
   iseqv := ⟨Term.AlphaEquiv.refl, Term.AlphaEquiv.symm, Term.AlphaEquiv.trans⟩
 
 /-- Raw terms up to α-equivalence. -/
-def TermAlpha (Var : Type u) [DecidableEq Var] [HasFresh Var] : Type u :=
+def TermAlpha (Var : Type u) [DecidableEq Var] [Infinite Var] : Type u :=
   Quotient (Term.alphaSetoid Var)
 
 namespace TermAlpha
+
+section Infinite
+
+variable [Infinite Var]
 
 /-- The α-equivalence class of a raw term. -/
 def mk (m : Term Var) : TermAlpha Var := Quotient.mk (Term.alphaSetoid Var) m
@@ -65,19 +69,6 @@ def app : TermAlpha Var → TermAlpha Var → TermAlpha Var :=
 def abs (x : Var) : TermAlpha Var → TermAlpha Var :=
   Quotient.map (Term.abs x) (fun _ _ h => Term.AlphaEquiv.abs_congr h)
 
-/-- Capture-avoiding substitution on `TermAlpha`, well defined because substitution respects
-α-equivalence (`Term.subst.preserve_AlphaEquiv`). -/
-def subst (M : TermAlpha Var) (x : Var) (N : TermAlpha Var) : TermAlpha Var :=
-  Quotient.map₂ (fun m n => m[x := n])
-    (fun _ _ h₁ _ _ h₂ => Term.subst.preserve_AlphaEquiv h₁ h₂) M N
-
-instance : HasSubstitution (TermAlpha Var) Var (TermAlpha Var) where
-  subst := subst
-
-/-- The notation `M[x := N]` is the normal form of substitution. -/
-@[simp]
-lemma subst_def (M N : TermAlpha Var) (x : Var) : M.subst x N = M[x := N] := rfl
-
 /-- Free variables of a `TermAlpha`, well defined because α-equivalent terms have the same free
 variables (`Term.AlphaEquiv.same_fv`). -/
 def fv : TermAlpha Var → Finset Var :=
@@ -88,10 +79,6 @@ lemma app_mk (m n : Term Var) : app ⟦m⟧α ⟦n⟧α = ⟦Term.app m n⟧α :
 
 /-- Abstraction on classes is abstraction on representatives. -/
 lemma abs_mk (x : Var) (m : Term Var) : abs x ⟦m⟧α = ⟦Term.abs x m⟧α := rfl
-
-/-- Substitution on classes is substitution on representatives. -/
-lemma subst_mk (m n : Term Var) (x : Var) :
-    ⟦m⟧α[x := ⟦n⟧α] = ⟦m[x := n]⟧α := rfl
 
 /-- The free variables of a class are those of its representatives. -/
 lemma fv_mk (m : Term Var) : (⟦m⟧α : TermAlpha Var).fv = m.fv := rfl
@@ -116,6 +103,27 @@ lemma fv_app (M N : TermAlpha Var) : (app M N).fv = M.fv ∪ N.fv := by
 lemma fv_abs (x : Var) (M : TermAlpha Var) : (abs x M).fv = M.fv.erase x := by
   cases M
   rfl
+
+end Infinite
+
+variable [HasFresh Var]
+
+/-- Capture-avoiding substitution on `TermAlpha`, well defined because substitution respects
+α-equivalence (`Term.subst.preserve_AlphaEquiv`). -/
+def subst (M : TermAlpha Var) (x : Var) (N : TermAlpha Var) : TermAlpha Var :=
+  Quotient.map₂ (fun m n => m[x := n])
+    (fun _ _ h₁ _ _ h₂ => Term.subst.preserve_AlphaEquiv h₁ h₂) M N
+
+instance : HasSubstitution (TermAlpha Var) Var (TermAlpha Var) where
+  subst := subst
+
+/-- The notation `M[x := N]` is the normal form of substitution. -/
+@[simp]
+lemma subst_def (M N : TermAlpha Var) (x : Var) : M.subst x N = M[x := N] := rfl
+
+/-- Substitution on classes is substitution on representatives. -/
+lemma subst_mk (m n : Term Var) (x : Var) :
+    ⟦m⟧α[x := ⟦n⟧α] = ⟦m[x := n]⟧α := rfl
 
 /-- Substituting for a variable replaces it. -/
 lemma var_subst_self (x : Var) (M : TermAlpha Var) : (var x)[x := M] = M := by
@@ -150,7 +158,7 @@ end TermAlpha
 
 /-- β-reduction on `TermAlpha`, with the usual rules. -/
 @[reduction_sys "βα"]
-inductive BetaAlpha : TermAlpha Var → TermAlpha Var → Prop where
+inductive BetaAlpha [HasFresh Var] : TermAlpha Var → TermAlpha Var → Prop where
   /-- Contraction of a β-redex. -/
   | red (x : Var) (M N : TermAlpha Var) :
       BetaAlpha (TermAlpha.app (TermAlpha.abs x M) N) M[x := N]
@@ -166,7 +174,7 @@ inductive BetaAlpha : TermAlpha Var → TermAlpha Var → Prop where
 
 /-- η-reduction on `TermAlpha`. -/
 @[reduction_sys "ηα"]
-inductive EtaAlpha : TermAlpha Var → TermAlpha Var → Prop where
+inductive EtaAlpha [Infinite Var] : TermAlpha Var → TermAlpha Var → Prop where
   /-- Contraction of an η-redex `λx. M x` with `x` not free in `M`. -/
   | red (x : Var) (M : TermAlpha Var) (h : x ∉ M.fv) :
       EtaAlpha (TermAlpha.abs x (TermAlpha.app M (TermAlpha.var x))) M
