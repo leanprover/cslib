@@ -133,9 +133,8 @@ theorem I_satisfiesTBox : I.SatisfiesTBox family := by
   simp only [family, Set.mem_insert_iff, Set.mem_singleton_iff] at hax
   rcases hax with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   · simp only [woman, man, mother, father, parent, grandmother, motherWithoutDaughter, wife,
-      Interpretation.SatisfiesTAxiom]
-    rw [Proposition.equiv_iff_forall_iff]
-    simp only [Satisfies.alc_atom_iff_conc, Satisfies.and_iff_and, Satisfies.or_iff_or,
+      Interpretation.SatisfiesTAxiom, Proposition.equiv_iff_forall_iff,
+      Satisfies.alc_atom_iff_conc, Satisfies.and_iff_and, Satisfies.or_iff_or,
       Satisfies.not_iff_not, Satisfies.alc_exists_iff, Satisfies.alc_forall_iff, I,
       Set.mem_ofPred_eq, concP, roleP]
     decide
@@ -146,8 +145,7 @@ example : Consistent Individual family := ⟨I, I_satisfiesTBox⟩
 /-- Ana is a grandmother: an ABox assertion. Individual names are interpreted in the domain by
 `id`, since here the names of individuals are the elements of the domain `Individual`. -/
 example : I.SatisfiesAssertion id (.concept Grandmother ana) := by
-  rw [Interpretation.SatisfiesAssertion, Satisfies.alc_atom_iff_conc]
-  simp [I, concP]
+  simp [Interpretation.SatisfiesAssertion, I, concP]
 
 /-- A small ABox: Ana is a grandmother and has Carla as a child, and Carla has a child. -/
 def familyABox : ABox Role Name Individual :=

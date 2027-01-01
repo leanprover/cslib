@@ -96,7 +96,7 @@ theorem Interpretation.toModal_v_iff_conc {A : ConceptName} :
 
 @[scoped grind =, modal =]
 theorem Satisfies.alc_atom_iff_conc {A : ConceptName} :
-    ⇓ALC[I,x ⊨ (.atom A : Concept Role ConceptName)] ↔ x ∈ I.conc A := by rfl
+    ⇓ALC[I,x ⊨ (.atom A : Concept Role ConceptName)] ↔ x ∈ I.conc A := .rfl
 
 /-- Existential restriction `∃R.C`. -/
 @[scoped grind =, modal =]
@@ -178,11 +178,8 @@ theorem Interpretation.satisfiesTAxiom_of_isEmpty [IsEmpty Δ]
     (I : Interpretation Δ Role ConceptName) (ax : TAxiom Role ConceptName) :
     I.SatisfiesTAxiom ax := by
   cases ax with
-  | incl C D => exact fun x => isEmptyElim x
-  | equiv C D =>
-    simp only [Interpretation.SatisfiesTAxiom]
-    rw [Proposition.equiv_iff_forall_iff]
-    exact fun x => isEmptyElim x
+  | incl C D => exact isEmptyElim
+  | equiv C D => simp [Interpretation.SatisfiesTAxiom, Proposition.equiv_iff_forall_iff]
 
 /-- Over an empty domain, every TBox is consistent. This is why results about consistency assume
 `[Nonempty Δ]`. -/
