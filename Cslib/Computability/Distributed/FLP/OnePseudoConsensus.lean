@@ -48,7 +48,7 @@ theorem pseudoTermination [Fintype P] (hpc1 : a.PseudoConsensus 1)
     {s : State P M S} (hr : a.Reachable inp s) (p : P) :
     ∃ s' b, a.CanReachVia {p}ᶜ s s' ∧ s'.Decided b := by
   apply hpc1.right inp s hr {p}ᶜ
-  simp [Set.ncard_compl {p}]
+  simp [Set.ncard_compl {p}, card_eq_nat_card]
 
 /-- Assuming `a.PseudoConsensus 1`, for any reachable state of `a` and for any process `p`,
 there is a boolean value `b` such that `a.CanDecideWithout s p b`. This theorem formalizes
