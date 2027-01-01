@@ -15,6 +15,7 @@ import CslibTests.Congruence
 import CslibTests.DFA
 import CslibTests.DiffieHellman
 import CslibTests.Encoding
+import CslibTests.FiniteHorizon
 import CslibTests.FreeMonad
 import CslibTests.GrindLint
 import CslibTests.HML
