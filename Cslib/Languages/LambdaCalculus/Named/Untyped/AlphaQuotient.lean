@@ -93,9 +93,9 @@ lemma subst_mk (m n : Term Var) (x : Var) :
 lemma fv_mk (m : Term Var) : (⟦m⟧α : TermAlpha Var).fv = m.fv := rfl
 
 /-- Induction principle for `TermAlpha`: every element is the class of a raw term. -/
-@[elab_as_elim, cases_eliminator]
-protected lemma ind {motive : TermAlpha Var → Prop} (h : ∀ m, motive ⟦m⟧α) (M) :
-    motive M := Quotient.ind h M
+@[elab_as_elim, cases_eliminator, induction_eliminator]
+protected lemma ind {motive : TermAlpha Var → Prop} (mk : ∀ m, motive ⟦m⟧α) (M) :
+    motive M := Quotient.ind mk M
 
 /-- Substituting for a variable replaces it. -/
 lemma var_subst_self (x : Var) (M : TermAlpha Var) : (var x)[x := M] = M := by
