@@ -46,8 +46,8 @@ It works in two steps:
 1. `incre 1 0 t` makes room for a new binder, so the free index `i` becomes `i + 1`.
 2. Substituting `var 0` for `i + 1` points that index at the new binder.
 
-For example, `dLAM 2 (app (var 2) (var 5)) = abs (app (var 0) (var 6))`. Like abstraction on
-α-equivalence classes, `dLAM` is not injective. -/
+For example, `dLAM 2 (app (var 2) (var 5)) = abs (app (var 0) (var 6))`. Different indices can
+give the same term, as for α-equivalent abstractions: `dLAM 0 (var 0) = dLAM 1 (var 1)`. -/
 def dLAM (i : ℕ) (t : Term) : Term := abs (subst (i + 1) (var 0) (incre 1 0 t))
 
 /-- The free indices of `dLAM i t` are those of `t` except `i`. -/
