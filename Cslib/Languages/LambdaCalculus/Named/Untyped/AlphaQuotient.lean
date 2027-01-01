@@ -20,7 +20,9 @@ directly on the quotient.
 
 * `TermAlpha` : the quotient, with `⟦m⟧α` the class of `m` and `TermAlpha.var`, `app`, `abs`,
   `subst` and `fv` lifted from raw terms.
-* `BetaAlpha`, `EtaAlpha` : β- and η-reduction on `TermAlpha`.
+* `TermAlpha.Xi` : the congruence closure of a relation on `TermAlpha`.
+* `BetaAlpha`, `EtaAlpha` : β- and η-reduction on `TermAlpha`, the congruence closures of the
+  contraction rules `TermAlpha.Beta` and `TermAlpha.Eta`.
 -/
 
 @[expose] public section
@@ -156,37 +158,37 @@ lemma abs_subst_of_ne {x y : Var} (hyx : y ≠ x) (M N : TermAlpha Var) (hy : y 
 
 end TermAlpha
 
-/-- β-reduction on `TermAlpha`, with the usual rules. -/
-@[reduction_sys "βα"]
-inductive BetaAlpha [HasFresh Var] : TermAlpha Var → TermAlpha Var → Prop where
-  /-- Contraction of a β-redex. -/
-  | red (x : Var) (M N : TermAlpha Var) :
-      BetaAlpha (TermAlpha.app (TermAlpha.abs x M) N) M[x := N]
+/-- Congruence closure of a relation on `TermAlpha`: one step of `R` anywhere inside a term. -/
+inductive TermAlpha.Xi [Infinite Var] (R : TermAlpha Var → TermAlpha Var → Prop) :
+    TermAlpha Var → TermAlpha Var → Prop where
+  /-- The base relation. -/
+  | base {M N : TermAlpha Var} : R M N → Xi R M N
   /-- Congruence in the left argument of an application. -/
-  | appL {M N : TermAlpha Var} (Z : TermAlpha Var) :
-      BetaAlpha M N → BetaAlpha (TermAlpha.app M Z) (TermAlpha.app N Z)
+  | appL {M N : TermAlpha Var} (Z : TermAlpha Var) : Xi R M N → Xi R (app M Z) (app N Z)
   /-- Congruence in the right argument of an application. -/
-  | appR {M N : TermAlpha Var} (Z : TermAlpha Var) :
-      BetaAlpha M N → BetaAlpha (TermAlpha.app Z M) (TermAlpha.app Z N)
+  | appR {M N : TermAlpha Var} (Z : TermAlpha Var) : Xi R M N → Xi R (app Z M) (app Z N)
   /-- Congruence under an abstraction. -/
-  | abs {M N : TermAlpha Var} (x : Var) :
-      BetaAlpha M N → BetaAlpha (TermAlpha.abs x M) (TermAlpha.abs x N)
+  | abs {M N : TermAlpha Var} (x : Var) : Xi R M N → Xi R (abs x M) (abs x N)
+
+/-- Contraction of a β-redex. -/
+inductive TermAlpha.Beta [HasFresh Var] : TermAlpha Var → TermAlpha Var → Prop where
+  /-- `(λx. M) N` contracts to `M[x := N]`. -/
+  | red (x : Var) (M N : TermAlpha Var) : Beta (app (abs x M) N) M[x := N]
+
+/-- β-reduction on `TermAlpha`. -/
+@[reduction_sys "βα"]
+abbrev BetaAlpha [HasFresh Var] : TermAlpha Var → TermAlpha Var → Prop :=
+  TermAlpha.Xi TermAlpha.Beta
+
+/-- Contraction of an η-redex. -/
+inductive TermAlpha.Eta [Infinite Var] : TermAlpha Var → TermAlpha Var → Prop where
+  /-- `λx. M x` contracts to `M` if `x` is not free in `M`. -/
+  | red (x : Var) (M : TermAlpha Var) (h : x ∉ M.fv) : Eta (abs x (app M (var x))) M
 
 /-- η-reduction on `TermAlpha`. -/
 @[reduction_sys "ηα"]
-inductive EtaAlpha [Infinite Var] : TermAlpha Var → TermAlpha Var → Prop where
-  /-- Contraction of an η-redex `λx. M x` with `x` not free in `M`. -/
-  | red (x : Var) (M : TermAlpha Var) (h : x ∉ M.fv) :
-      EtaAlpha (TermAlpha.abs x (TermAlpha.app M (TermAlpha.var x))) M
-  /-- Congruence in the left argument of an application. -/
-  | appL {M N : TermAlpha Var} (Z : TermAlpha Var) :
-      EtaAlpha M N → EtaAlpha (TermAlpha.app M Z) (TermAlpha.app N Z)
-  /-- Congruence in the right argument of an application. -/
-  | appR {M N : TermAlpha Var} (Z : TermAlpha Var) :
-      EtaAlpha M N → EtaAlpha (TermAlpha.app Z M) (TermAlpha.app Z N)
-  /-- Congruence under an abstraction. -/
-  | abs {M N : TermAlpha Var} (x : Var) :
-      EtaAlpha M N → EtaAlpha (TermAlpha.abs x M) (TermAlpha.abs x N)
+abbrev EtaAlpha [Infinite Var] : TermAlpha Var → TermAlpha Var → Prop :=
+  TermAlpha.Xi TermAlpha.Eta
 
 end LambdaCalculus.Named.Untyped
 
