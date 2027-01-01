@@ -52,7 +52,6 @@ def dLAM (i : ℕ) (t : Term) : Term := abs (subst (i + 1) (var 0) (incre 1 0 t)
 
 /-- The free indices of `dLAM i t` are those of `t` except `i`. -/
 lemma fv_dLAM {i : ℕ} {t : Term} : (dLAM i t).fv = t.fv.erase i := by
-  ext j
   grind [dLAM, mem_fv_abs, mem_fv_subst, mem_fv_incre, mem_fv_var]
 
 /-- Substituting `var i` for `n` and then turning `i` back into `n` changes nothing, if `i + 1` is
