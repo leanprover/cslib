@@ -7,7 +7,6 @@ Authors: Chris Anto Fröschl
 module
 
 public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.Basic
-public import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Fintype.EquivFin
 
 /-! # Free indices of de Bruijn terms
@@ -17,12 +16,8 @@ an index is free if it points past all binders of the term. For example, in
 `abs (app (var 0) (var 3))` the index `0` is bound, and `var 3` is the free index `2`, counted
 from outside the binder.
 
-This file defines the set `fv t` of free indices and describes how `incre` (increment) and
-`subst` (substitution) change it.
-
-## Main definitions
-
-* `Term.fv`: the free indices of a term.
+This file describes how `incre` (increment) and `subst` (substitution) change the set `fv t` of
+free indices.
 
 ## Main statements
 
@@ -38,14 +33,6 @@ This file defines the set `fv t` of free indices and describes how `incre` (incr
 namespace Cslib.LambdaCalculus.Unscoped.Untyped
 
 namespace Term
-
-/-- The free indices of a term, counted from outside the term.
-
-Under `abs`, the index `0` is bound and every other index `k` is the free index `k - 1`. -/
-def fv : Term → Finset ℕ
-  | var i => {i}
-  | abs t => ((fv t).erase 0).image (· - 1)
-  | app t u => fv t ∪ fv u
 
 /-- The free index of `var i` is `i`. -/
 lemma mem_fv_var {i j : ℕ} : j ∈ (var i).fv ↔ j = i := by
