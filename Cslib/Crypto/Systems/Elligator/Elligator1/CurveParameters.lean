@@ -62,10 +62,10 @@ def c (s : F) : F := 2 / s ^ 2
 def _root_.Cslib.Crypto.Systems.Elligator.ParamData.c (D : ParamData F) : F := CurveParameters.c D.s
 
 /-- `c ≠ 0` for a nonzero parameter `s`. -/
-lemma c_ne_zero [Fintype F] [IsNonzeroParam D.s] [IsCardThreeModFour F] :
+lemma c_ne_zero [Fintype F] [NeZero D.s] [IsCardThreeModFour F] :
     D.c ≠ 0 := by
   unfold ParamData.c c
-  exact div_ne_zero two_ne_zero (pow_ne_zero 2 s_ne_zero)
+  exact div_ne_zero two_ne_zero (pow_ne_zero 2 (NeZero.ne D.s))
 
 /-- `c ≠ 1`, since `s ^ 2 ≠ 2`. -/
 lemma c_ne_one [IsRegularParam D.s] : D.c ≠ 1 := by
@@ -90,7 +90,7 @@ lemma c_add_one_ne_zero [IsRegularParam D.s] : D.c + 1 ≠ 0 :=
 
 /-- `c (c - 1) (c + 1) ≠ 0`, as required in [Bernstein2013a], Theorem 1. -/
 lemma c_mul_sub_one_mul_add_one_ne_zero [Fintype F]
-    [IsNonzeroParam D.s] [IsRegularParam D.s] [IsCardThreeModFour F] :
+    [NeZero D.s] [IsRegularParam D.s] [IsCardThreeModFour F] :
     D.c * (D.c - 1) * (D.c + 1) ≠ 0 :=
   mul_ne_zero (mul_ne_zero (c_ne_zero D) (c_sub_one_ne_zero D)) (c_add_one_ne_zero D)
 
@@ -109,7 +109,7 @@ def r (s : F) : F :=
 def _root_.Cslib.Crypto.Systems.Elligator.ParamData.r (D : ParamData F) : F := CurveParameters.r D.s
 
 /-- `r ≠ 0`: otherwise `c ^ 2 = -1`, but `-1` is not a square. -/
-lemma r_ne_zero [IsNonzeroParam D.s] [IsCardThreeModFour F] :
+lemma r_ne_zero [NeZero D.s] [IsCardThreeModFour F] :
     D.r ≠ 0 := by
   intro h
   have hcneg : D.c = -1 / D.c := by

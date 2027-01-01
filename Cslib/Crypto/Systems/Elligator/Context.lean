@@ -17,29 +17,24 @@ parameter `s`, sometimes with `s ≠ 0`, sometimes with `(s ^ 2 - 2) * (s ^ 2 + 
 
 This file provides two independent mechanisms for getting rid of this repetition:
 
-1. The variables are bundled into `structure`s carrying data only, such as `ParamData`. This is
-   what makes dot notation such as `D.c`, `D.r`, `D.d` available.
-2. The hypotheses are unbundled into one `class` per hypothesis (`IsNonzeroParam`,
-   `IsRegularParam`, and the conditions on `q` such as `IsCardThreeModFour` from
-   `Cslib.Crypto.Systems.Elligator.FiniteFieldBasic`), which a statement lists individually and
-   which are found by instance resolution instead of being passed by hand.
+1. The variables are bundled into `structure`s carrying data only, such as `ParamData`.
+   This is what makes dot notation such as `D.c`, `D.r`, `D.d` available.
+2. Each hypothesis is a `class` of its own, so a statement lists only the ones it needs and Lean
+   finds them by instance resolution:
+   * `NeZero D.s` (from Mathlib) for `s ≠ 0`,
+   * `IsRegularParam D.s` for `s ^ 2 ≠ ± 2`,
+   * `IsCardThreeModFour F` for `q % 4 = 3`, see `FiniteFieldBasic.lean`.
 -/
 
 @[expose] public section
 
 namespace Cslib.Crypto.Systems.Elligator
 
-/-- The curve parameter `s` is nonzero. -/
-class IsNonzeroParam {F : Type*} [Field F] (s : F) : Prop where
-  /-- The parameter `s` is nonzero. -/
-  s_ne_zero : s ≠ 0
-
 /-- The curve parameter `s` satisfies `s ^ 2 ≠ ± 2`. -/
 class IsRegularParam {F : Type*} [Field F] (s : F) : Prop where
   /-- The parameter `s` satisfies `(s ^ 2 - 2) * (s ^ 2 + 2) ≠ 0`. -/
   s_sq_ne_pm_two : (s ^ 2 - 2) * (s ^ 2 + 2) ≠ 0
 
-export IsNonzeroParam (s_ne_zero)
 export IsRegularParam (s_sq_ne_pm_two)
 
 /-- The curve parameter `s` of Theorem 1, bundled.
