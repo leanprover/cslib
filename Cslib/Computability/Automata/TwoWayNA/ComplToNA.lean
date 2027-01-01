@@ -161,10 +161,10 @@ theorem isStepClosed_iff_localOK :
     | zero =>
       exact (hcl ⟨input, q, ⟨i, by omega⟩⟩ (input[i], SignType.zero)
         ⟨input, q', ⟨i, by omega⟩⟩ ⟨rfl, by simp, htr, by simp⟩ ⟨rfl, hq⟩).2
-    | pos =>
+    | one =>
       exact (hcl ⟨input, q, ⟨i, by omega⟩⟩ (input[i], SignType.pos)
         ⟨input, q', ⟨i + 1, by omega⟩⟩ ⟨rfl, by simp, htr, by simp⟩ ⟨rfl, hq⟩).2
-    | neg =>
+    | neg_one =>
       obtain ⟨iv, hiv⟩ := i
       obtain _ | j := iv
       · exact Set.mem_univ q'
@@ -179,11 +179,11 @@ theorem isStepClosed_iff_localOK :
     | zero =>
       have hpos' : (c'.pos : ℕ) = (c.pos : ℕ) := by simp at hpos; omega
       rwa [hpos']
-    | pos =>
+    | one =>
       have hpos' : (c'.pos : ℕ) = (c.pos : ℕ) + 1 := by simp at hpos; omega
       rwa [hpos']
-    | neg =>
-      simp only [SignType.neg_eq_neg_one, SignType.coe_neg_one] at hpos
+    | neg_one =>
+      simp only [SignType.coe_neg_one] at hpos
       obtain ⟨j, hj⟩ : ∃ j, (c.pos : ℕ) = j + 1 := ⟨(c.pos : ℕ) - 1, by omega⟩
       have hpos' : (c'.pos : ℕ) = j := by omega
       rw [hpos']

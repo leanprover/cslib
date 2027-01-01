@@ -31,13 +31,6 @@ The Lead Maintainer is CSLib's chief architect, coordinates the maintainer team'
 
 - Fabrizio Montesi (@fmontesi), FORM, University of Southern Denmark and Danish Institute for Advanced Study.
 
-### Technical leads
-
-Technical leads guide long-term developments that may span multiple areas of the codebase, offering specialised expertise.
-
-- Alexandre Rademaker (@arademaker), Renaissance Philanthropy and Getulio Vargas Foundation.
-- Sorrachai Yingchareonthawornchai (@sorrachai), ETH Zurich.
-
 ### Area maintainers
 
 Area maintainers are trusted contributors who take ownership of specific areas of the codebase, supporting their growth both as subject-matter experts and reviewers.
@@ -55,6 +48,7 @@ Area maintainers are trusted contributors who take ownership of specific areas o
 
 Reviewers are trusted contributors who provide regular reviewing and technical guidance to PRs to CSLib.
 
+- Jesse Alama (@jessealama), CSLib Initiative. Areas: computability, logic.
 - Aviv Bar Natan (@barni120400). Areas: complexity, algorithms and data structures.
 - Eric Wieser (@eric-wieser), Google DeepMind.
 - Xueying Qin (@XYUnknown), FORM, University of Southern Denmark. Areas: concurrency theory, LTS, modal logic.

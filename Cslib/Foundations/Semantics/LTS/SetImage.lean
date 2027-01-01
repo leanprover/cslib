@@ -19,6 +19,7 @@ membership, singletons, the empty set and the empty list, unions, monotonicity a
 
 - `LTS.setImage`: the `μ`-image of a set of states.
 - `LTS.setImageMultistep`: the `μs`-image of a set of states, for a list of labels `μs`.
+- `LTS.toSubsetLTS`: the subset construction, whose states are sets of states.
 
 ## Main statements
 
@@ -27,6 +28,8 @@ membership, singletons, the empty set and the empty list, unions, monotonicity a
 - `LTS.setImage_union`, `LTS.setImageMultistep_union`: images distribute over unions.
 - `LTS.setImageMultistep_append`: the image along `μs₁ ++ μs₂` is the image along `μs₂` of the
   image along `μs₁`.
+- `LTS.toSubsetLTS_mTr`: the multistep transitions of the subset construction take multistep
+  images.
 -/
 
 @[expose] public section
@@ -172,6 +175,26 @@ theorem setImageMultistep_append (S : Set State) (μs₁ μs₂ : List Label) :
     lts.setImageMultistep S (μs₁ ++ μs₂) =
       lts.setImageMultistep (lts.setImageMultistep S μs₁) μs₂ := by
   rw [setImageMultistep_foldl_setImage, List.foldl_append]
+
+/-! ## The subset construction -/
+
+/-- The subset construction: a set of states moves along `μ` to its `μ`-image. -/
+def toSubsetLTS : LTS (Set State) Label where
+  Tr S μ S' := lts.setImage S μ = S'
+
+@[simp, scoped grind =]
+theorem toSubsetLTS_tr {lts : LTS State Label} {S S' : Set State} {μ : Label} :
+    lts.toSubsetLTS.Tr S μ S' ↔ lts.setImage S μ = S' := .rfl
+
+/-- The subset construction is functional. -/
+instance toSubsetLTS.instFunctional : lts.toSubsetLTS.Functional :=
+  functional_iff.mpr fun _ _ => ⟨_, rfl, fun _ h => h.symm⟩
+
+/-- The multistep transitions of the subset construction compute multistep images. -/
+@[scoped grind =]
+theorem toSubsetLTS_mTr {lts : LTS State Label} {S S' : Set State} {μs : List Label} :
+    lts.toSubsetLTS.MTr S μs S' ↔ lts.setImageMultistep S μs = S' := by
+  induction μs generalizing S <;> grind [MTr.cons_iff, MTr.nil_eq]
 
 end LTS
 

@@ -108,7 +108,7 @@ lemma narrow (sub : Sub Δ δ δ') (der : Typing (Γ ++ ⟨X, Binding.sub δ'⟩
   induction der generalizing Γ
   case var X' _ _ =>
     grind [Env.Wf.narrow, List.perm_nodupKeys, => List.perm_dlookup]
-  case' abs  => apply abs (free_union Var)
+  case' abs => apply abs (free_union Var)
   case' tabs => apply tabs (free_union Var)
   case' let' der _ => apply let' (free_union Var) (der eq)
   case' case der _ _ => apply case (free_union Var) (der eq)
@@ -231,7 +231,7 @@ set_option linter.tacticAnalysis.verifyGrindOnly false in
 /-- A value that types as a function is an abstraction. -/
 lemma canonical_form_abs (val : Value t) (der : Typing [] t (arrow σ τ)) :
     ∃ δ t', t = .abs δ t' := by
-  generalize eq  : σ.arrow τ = γ at der
+  generalize eq : σ.arrow τ = γ at der
   generalize eq' : [] = Γ at der
   induction der generalizing σ τ with
   | sub _ _ _ => grind only [= Option.mem_def, = dlookup_nil, cases Sub]
@@ -241,7 +241,7 @@ set_option linter.tacticAnalysis.verifyGrindOnly false in
 /-- A value that types as a quantifier is a type abstraction. -/
 lemma canonical_form_tabs (val : Value t) (der : Typing [] t (all σ τ)) :
     ∃ δ t', t = .tabs δ t' := by
-  generalize eq  : σ.all τ = γ at der
+  generalize eq : σ.all τ = γ at der
   generalize eq' : [] = Γ at der
   induction der generalizing σ τ with
   | sub _ _ _ => grind only [= Option.mem_def, = dlookup_nil, cases Sub]
@@ -251,11 +251,11 @@ set_option linter.tacticAnalysis.verifyGrindOnly false in
 /-- A value that types as a sum is a left or right case. -/
 lemma canonical_form_sum (val : Value t) (der : Typing [] t (sum σ τ)) :
     ∃ t', t = .inl t' ∨ t = .inr t' := by
-  generalize eq  : σ.sum τ = γ at der
+  generalize eq : σ.sum τ = γ at der
   generalize eq' : [] = Γ at der
   induction der generalizing σ τ with
   | sub => grind only [= Option.mem_def, = dlookup_nil, cases Sub]
-  |  _ => grind
+  | _ => grind
 
 end Typing
 

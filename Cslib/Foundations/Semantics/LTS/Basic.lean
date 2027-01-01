@@ -369,6 +369,25 @@ def HasOutLabel (s : State) (μ : Label) : Prop :=
 /-- The set of outgoing labels of a state. -/
 def outgoingLabels (s : State) := { μ | lts.HasOutLabel s μ }
 
+/-- An LTS is total iff every state has a `μ`-derivative for every label `μ`. -/
+class Total (lts : LTS State Label) where
+  /-- The condition of being total. -/
+  total s μ : ∃ s', lts.Tr s μ s'
+
+/-- An LTS is functional iff it is deterministic and total, that is, its transitions are the graph
+of a function. -/
+class abbrev Functional (lts : LTS State Label) : Prop := lts.Deterministic, lts.Total
+
+/-- An LTS is functional iff every state has exactly one `μ`-derivative for every label `μ`. -/
+theorem functional_iff {lts : LTS State Label} :
+    lts.Functional ↔ ∀ s μ, ∃! s', lts.Tr s μ s' := by
+  refine ⟨fun _ s μ => ?_, fun h => ?_⟩
+  · obtain ⟨s', htr⟩ := Total.total (lts := lts) s μ
+    exact ⟨s', htr, fun _ htr' => Deterministic.eq_of_tr htr' htr⟩
+  · have : lts.Deterministic := ⟨fun s μ _ _ h₁ h₂ => (h s μ).unique h₁ h₂⟩
+    have : lts.Total := ⟨fun s μ => (h s μ).exists⟩
+    infer_instance
+
 /-- An LTS is finitely branching if it is image-finite and all states have finite sets of
 outgoing labels. -/
 class FinitelyBranching where
