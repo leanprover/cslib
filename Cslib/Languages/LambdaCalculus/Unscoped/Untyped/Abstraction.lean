@@ -6,7 +6,6 @@ Authors: Chris Anto Fröschl
 
 module
 
-public import Cslib.Foundations.Relation.Attr
 public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.FreeIndices
 
 /-! # Abstraction over a free index
@@ -16,12 +15,11 @@ free index `i` of `t`, the way `λx. t` binds the name `x`. With it, de Bruijn t
 built and reasoned about like named terms.
 
 Every abstraction is a `dLAM` over any index that is not free in it (Lemma 6 of
-[Norrish2007a]). The file ends with β-reduction `DBeta'`, stated with `dLAM` in place of `abs`.
+[Norrish2007a]).
 
 ## Main definitions
 
 * `Term.dLAM`: abstraction over a free index.
-* `DBeta'`: β-reduction stated with `dLAM`.
 
 ## Main statements
 
@@ -91,24 +89,5 @@ lemma subst_dLAM_of_ne {z t : Term} {i j : ℕ} (hij : i ≠ j) (hi : i ∉ z.fv
   simp [dLAM, subst, incre_subst, subst_subst (k := j + 1) (by omega) hi']
 
 end Term
-
-open Term in
-/-- Definition 7 [Norrish2007a]: β-reduction on de Bruijn terms, stated with `dLAM`.
-
-The rules read like β-reduction on named terms: `dLAM i` takes the place of `λx`, and `subst i`
-of substitution for `x`.
-
-Here `subst` is the substitution of Definition 4 [Norrish2007a]. Unlike `sub`, it does not lower
-the other free indices. -/
-@[reduction_sys "d'"]
-inductive DBeta' : Term → Term → Prop where
-  /-- Contraction of a redex: `app (dLAM i t) u` reduces to `subst i u t`. -/
-  | red (i : ℕ) (t u : Term) : DBeta' (app (dLAM i t) u) (subst i u t)
-  /-- Congruence in the left argument of an application. -/
-  | appL {t u : Term} (z : Term) : DBeta' t u → DBeta' (app t z) (app u z)
-  /-- Congruence in the right argument of an application. -/
-  | appR {t u : Term} (z : Term) : DBeta' t u → DBeta' (app z t) (app z u)
-  /-- Congruence under `dLAM`. -/
-  | lam {t u : Term} (i : ℕ) : DBeta' t u → DBeta' (dLAM i t) (dLAM i u)
 
 end Cslib.LambdaCalculus.Unscoped.Untyped
