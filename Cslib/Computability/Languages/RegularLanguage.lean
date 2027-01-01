@@ -248,7 +248,7 @@ theorem IsRegular.reverse_iff {l : Language Symbol} : l.reverse.IsRegular ↔ l.
   · exact IsRegular.reverse
 
 open NA _root_.Language in
-/-- The preimage of a regular languge under a language homomorphism is regular. -/
+/-- The preimage of a regular language under a language homomorphism is regular. -/
 theorem IsRegular.preimage (f : Hom Symbol' Symbol) {l : Language Symbol} (h : l.IsRegular) :
     (l.preimage f).IsRegular := by
   rw [IsRegular.iff_nfa] at h ⊢
