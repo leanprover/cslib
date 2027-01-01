@@ -12,8 +12,10 @@ public import Mathlib.Data.Fin.Tuple.Basic
 /-!
 # Appending tuples
 
-Lemmas about `Fin.append` not (yet) in Mathlib: the two parts of an appended tuple never overlap
-and appending commutes with post-composition and with updating an entry on either side.
+Lemmas about `Fin.append` not (yet) in Mathlib: the two parts of an appended tuple never overlap,
+appending constant tuples with the same value gives a constant tuple, and appending commutes with
+post-composition and with updating an entry on either side. `Fin.append_addNat` is
+`Fin.append_right` in the form that `simp` gives to an index of `Fin (n + n)`.
 -/
 
 @[expose] public section
@@ -25,6 +27,16 @@ variable {α β : Sort*} {m n : ℕ}
 /-- The two parts of `Fin.append` never overlap. -/
 theorem castAdd_ne_natAdd (i : Fin m) (j : Fin n) : castAdd n i ≠ natAdd m j :=
   Fin.ne_of_lt ((castAdd_lt n i).trans_le (Nat.le_add_right m j))
+
+/-- `Fin.append_right` on `Fin (n + n)`, where `simp` rewrites `natAdd n i` to `i.addNat n`. -/
+@[simp]
+theorem append_addNat (a b : Fin n → α) (i : Fin n) : append a b (i.addNat n) = b i := by
+  rw [← natAdd_eq_addNat, append_right]
+
+/-- Appending two constant tuples with the same value gives a constant tuple. -/
+@[simp]
+theorem append_const (a : α) : append (fun _ : Fin m => a) (fun _ : Fin n => a) = fun _ => a :=
+  append_castAdd_natAdd (f := fun _ => a)
 
 /-- Post-composition commutes with `Fin.append`. -/
 theorem comp_append (f : α → β) (a : Fin m → α) (b : Fin n → α) :
