@@ -111,6 +111,34 @@ theorem Expr.Eval.map_iff {L : LocalSig} (σ : L.Store) {α β} (f : α → β)
     (arg : L.Expr α) (b : β) : (arg.map f).Eval σ b ↔ ∃ a, arg.Eval σ a ∧ b = f a :=
   call_iff σ _ arg b
 
+/-- A pair evaluates exactly to the pairs of values of its components. -/
+theorem Expr.Eval.pair_iff {L : LocalSig} (σ : L.Store) {α β} (left : L.Expr α) (right : L.Expr β)
+    (v : α × β) : (Expr.pair left right).Eval σ v ↔ left.Eval σ v.1 ∧ right.Eval σ v.2 := by
+  refine ⟨fun h => ?_, fun ⟨hl, hr⟩ => .pair hl hr⟩
+  -- Direct case analysis on `h` fails, because type constructors like `×` are not injective.
+  have aux {γ} {e : L.Expr γ} {w : γ} (h : e.Eval σ w) :
+      match γ, e, w with
+      | _, .pair l r, w => l.Eval σ w.1 ∧ r.Eval σ w.2
+      | _, _, _ => True := by
+    cases h with
+    | pair hl hr => exact ⟨hl, hr⟩
+    | _ => trivial
+  exact aux h
+
+/-- Applying a binary Lean function evaluates to its value on values of the arguments. -/
+@[simp]
+theorem Expr.Eval.map₂_iff {L : LocalSig} (σ : L.Store) {α β γ} (f : α → β → γ) (a : L.Expr α)
+    (b : L.Expr β) (v : γ) :
+    (Expr.map₂ f a b).Eval σ v ↔ ∃ u w, a.Eval σ u ∧ b.Eval σ w ∧ v = f u w := by
+  simp [Expr.map₂, pair_iff, and_assoc]
+
+/-- Applicative application evaluates to the value of the function applied to the value of the
+argument. -/
+@[simp]
+theorem Expr.Eval.seq_iff {L : LocalSig} (σ : L.Store) {α β : Type v} (f : L.Expr (α → β))
+    (a : L.Expr α) (v : β) : (f <*> a).Eval σ v ↔ ∃ g u, f.Eval σ g ∧ a.Eval σ u ∧ v = g u :=
+  map₂_iff ..
+
 /-- The values of an expression depend only on the variables it reads. -/
 theorem Expr.Eval.of_agreeOn {L : LocalSig} {σ₁ σ₂ : L.Store} {α} {e : L.Expr α} {v : α}
     (h : σ₁.AgreeOn σ₂ e.varNames) (he : e.Eval σ₁ v) : e.Eval σ₂ v := by
