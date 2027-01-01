@@ -45,6 +45,14 @@ def pi (f : ∀ i, RelationAlgebraHom α (β i)) : RelationAlgebraHom α (∀ i,
 theorem pi_apply (f : ∀ i, RelationAlgebraHom α (β i)) (a : α) (i : ι) : pi f a i = f i a :=
   rfl
 
+theorem injective_pi_iff (f : ∀ i, RelationAlgebraHom α (β i)) :
+    Function.Injective (pi f) ↔ ∀ a : α, a ≠ ⊥ → ∃ i, f i a ≠ ⊥ := by
+  simp [injective_iff_map_ne_bot, Function.ne_iff]
+
+theorem injective_pi_iff_forall_map_eq_bot (f : ∀ i, RelationAlgebraHom α (β i)) :
+    Function.Injective (pi f) ↔ ∀ a : α, (∀ i, f i a = ⊥) → a = ⊥ := by
+  simp [injective_iff_map_eq_bot, funext_iff]
+
 variable (β) in
 /-- The `RelationAlgebraHom` into a single fiber. -/
 def eval (i : ι) : RelationAlgebraHom (∀ i, β i) (β i) where

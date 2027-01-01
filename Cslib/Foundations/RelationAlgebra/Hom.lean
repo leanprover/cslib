@@ -8,6 +8,7 @@ module
 
 public import Cslib.Foundations.Data.SetRel
 public import Cslib.Foundations.RelationAlgebra.Basic
+public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.Algebra.Star.MonoidHom
 
 /-!
@@ -18,6 +19,16 @@ public import Mathlib.Algebra.Star.MonoidHom
 @[expose] public section
 
 namespace Cslib
+
+theorem injective_iff_map_eq_bot {α β F : Type*} [BooleanAlgebra α] [BooleanAlgebra β]
+    [FunLike F α β] [BoundedLatticeHomClass F α β] (f : F) :
+    Function.Injective f ↔ ∀ a : α, f a = ⊥ → a = ⊥ :=
+  injective_iff_map_eq_zero (BoundedLatticeHom.ofClass f).asBoolRing
+
+theorem injective_iff_map_ne_bot {α β F : Type*} [BooleanAlgebra α] [BooleanAlgebra β]
+    [FunLike F α β] [BoundedLatticeHomClass F α β] (f : F) :
+    Function.Injective f ↔ ∀ a : α, a ≠ ⊥ → f a ≠ ⊥ :=
+  (injective_iff_map_eq_bot f).trans congr(∀ _, $(not_imp_not.symm))
 
 /-- The type of relation algebra homomorphisms from `α` to `β`, preserving both the Boolean algebra
   and composition operations -/
@@ -82,15 +93,29 @@ theorem id_apply (a : α) : RelationAlgebraHom.id α a = a := rfl
 theorem comp_apply (f : RelationAlgebraHom β γ) (g : RelationAlgebraHom α β) (a : α) :
     f.comp g a = f (g a) := rfl
 
-theorem isIntegral_of_injective (f : RelationAlgebraHom α β) (hf : Function.Injective f)
-    (h : RelationAlgebra.IsIntegral β) : RelationAlgebra.IsIntegral α := by
-  refine ⟨fun h1 => IsAtom.ne_bot h ?_, fun b hb => hf ?_⟩
-  · rw [← map_one f, h1, map_bot]
-  · have hlt : f b < 1 := map_one f ▸ (OrderHomClass.mono f).strictMono_of_injective hf hb
-    rw [map_bot]
-    exact h.2 _ hlt
+theorem isIntegral_of_injective [RelationAlgebra.IsIntegral β] (f : RelationAlgebraHom α β)
+    (hf : Function.Injective f) : RelationAlgebra.IsIntegral α where
+  isAtom_one := by
+    apply (orderEmbeddingOfInjective f hf).isAtom_of_map_bot_of_image (map_bot f)
+    change IsAtom (f 1)
+    rw [map_one]
+    exact RelationAlgebra.IsIntegral.isAtom_one
 
 end RelationAlgebraHom
+
+namespace RelationAlgebra
+
+variable {α β : Type*} [RelationAlgebra α] [RelationAlgebra β] [Nontrivial β]
+
+theorem IsSimple.injective [IsSimple α] (f : RelationAlgebraHom α β) : Function.Injective f := by
+  rw [injective_iff_map_ne_bot]
+  intro a hne ha
+  simpa [ha] using congr(f $(top_mul_mul_top hne))
+
+theorem IsIntegral.injective [IsIntegral α] (f : RelationAlgebraHom α β) : Function.Injective f :=
+  IsSimple.injective f
+
+end RelationAlgebra
 
 namespace RelationAlgebraEquiv
 

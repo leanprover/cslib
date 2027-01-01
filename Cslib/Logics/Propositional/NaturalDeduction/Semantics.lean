@@ -1,0 +1,253 @@
+/-
+Copyright (c) 2026 Thomas Waring. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Thomas Waring
+-/
+module
+
+public import Cslib.Logics.Propositional.NaturalDeduction.Lemmas
+public import Mathlib.Order.Heyting.Basic
+
+/-! # Heyting-algebra semantics for propositional logic
+
+This file proves soundness and completeness of Heyting-algebra semantics for propositional logic.
+
+## Main Results
+
+* `Cslib.Logic.PL.NaturalDeduction.valid_of_derivableIn` : derivable sequents are valid (soundness).
+* `Cslib.Logic.PL.NaturalDeduction.Lindenbaum.derivableIn_of_valid` : sequents valid in the
+  Lindenbaum algebra are derivable (completeness).
+* `Cslib.Logic.PL.NaturalDeduction.derivableIn_iff_forall_valid` : a sequent is derivable if and
+  only iff it is valid for all valuations.
+
+## References
+
+* [Sorensen & Urzyczyn, *Lectures on the Curry-Howard Isomorphism*][SorensenUrzyczyn2006]
+-/
+
+@[expose] public section
+
+namespace Cslib.Logic.PL.NaturalDeduction
+
+open Proposition InferenceSystem DerivableIn Derivation IsIntuitionistic IsClassical
+
+universe u
+
+variable {Atom : Type u} [DecidableEq Atom] {T : Set (Proposition Atom)}
+
+/-- A valution of propositional atoms into a type, intended to be a Heyting algebra. -/
+abbrev Valuation (Atom H : Type*) := Atom → H
+
+variable {H : Type*} [HeytingAlgebra H] {v : Valuation Atom H}
+
+namespace Valuation
+
+omit [DecidableEq Atom]
+
+/-- Extend the valuation `v : Atom → H` to all propositions using the Heyting algebra operations on
+`H`. -/
+def interp (v : Valuation Atom H) : Proposition Atom → H
+  | atom x => v x
+  | falsum => ⊥
+  | .and A B => v.interp A ⊓ v.interp B
+  | .or A B => v.interp A ⊔ v.interp B
+  | .imp A B => v.interp A ⇨ v.interp B
+
+@[simp] lemma interp_atom {x} : v.interp (atom x) = v x := rfl
+@[simp] lemma interp_bot : v.interp ⊥ = ⊥ := rfl
+@[simp] lemma interp_top : v.interp ⊤ = ⊤ := himp_self
+@[simp] lemma interp_and {A B} : v.interp (A ∧ B) = v.interp A ⊓ v.interp B := rfl
+@[simp] lemma interp_or {A B} : v.interp (A ∨ B) = v.interp A ⊔ v.interp B := rfl
+@[simp] lemma interp_imp {A B} : v.interp (A → B) = v.interp A ⇨ v.interp B := rfl
+@[simp] lemma interp_not {A} : v.interp (¬A) = (v.interp A)ᶜ := himp_bot (v.interp A)
+
+@[simp] lemma interp_finiteAnd [DecidableEq Atom] {Γ : List (Proposition Atom)} :
+    v.interp ⋀Γ = Γ.toFinset.inf v.interp := by
+  induction Γ <;> simp_all
+
+@[simp] lemma interp_finiteOr [DecidableEq Atom] {Γ : List (Proposition Atom)} :
+    v.interp ⋁Γ = Γ.toFinset.sup v.interp := by
+  induction Γ <;> simp_all
+
+/-- A sequent is valid if the `inf` of the interpretations of its premises are not larger than the
+interpretation of its conclusion. -/
+def Valid (v : Valuation Atom H) : Sequent (Atom := Atom) → Prop
+  | ⟨Γ, A⟩ => Γ.inf v.interp ≤ v.interp A
+
+@[simp] lemma valid_iff {Γ : Ctx Atom} {A : Proposition Atom} :
+    v.Valid (Γ ⊢ A) ↔ Γ.inf v.interp ≤ v.interp A := .rfl
+
+end Valuation
+
+/-- The **soundness theorem** for natural deduction: for any derivable sequent `A₁, ..., Aₙ ⊢ B`,
+and any valuation `v` into a Heyting algebra `H`, `v.interp A₁ ⊓ ... ⊓ v.interp Aₙ ≤ v.interp B`. -/
+theorem valid_of_derivableIn (hv : ∀ B ∈ T, v.interp B = ⊤)
+    {Γ : Ctx Atom} {A : Proposition Atom} (h : DerivableIn (ND T) (Γ ⊢ A)) :
+    v.Valid (Γ ⊢ A) := by
+  obtain ⟨D : Derivation T Γ A⟩ := h
+  induction D with
+  | ax hA => simp [hv _ hA]
+  | ass hA => exact Finset.inf_le hA
+  | efq _ _ ih => exact ih.trans bot_le
+  | andI _ _ ihA ihB => exact le_inf ihA ihB
+  | andE₁ _ ih => exact ih.trans inf_le_left
+  | andE₂ _ ih => exact ih.trans inf_le_right
+  | orI₁ _ ih => exact ih.trans le_sup_left
+  | orI₂ _ ih => exact ih.trans le_sup_right
+  | orE _ _ _ ih ihA ihB =>
+    rw [v.valid_iff, ← inf_of_le_right ih]
+    simpa [inf_sup_right] using (⟨ihA, ihB⟩ : _ ∧ _)
+  | impI _ _ ih => simpa [inf_comm] using ih
+  | impE _ _ ih ih' => exact (le_inf ih ih').trans himp_inf_le
+
+theorem interp_eq_top_of_derivableIn (hv : ∀ B ∈ T, v.interp B = ⊤)
+    {A : Proposition Atom} (h : DerivableIn (ND₁ T) A) : v.interp A = ⊤ :=
+  eq_top_iff.mpr (valid_of_derivableIn hv h)
+
+theorem valid_of_derivableIn_ipl {Γ : Ctx Atom}
+    {A : Proposition Atom} (h : DerivableIn (ND <| IPL Atom) (Γ ⊢ A)) :
+    v.Valid (Γ ⊢ A) := valid_of_derivableIn (by simp) h
+
+theorem isConsistent_nd₁_ipl : IsConsistent (ND₁ <| IPL Atom) (Proposition Atom) := by
+  rw [isConsistent_iff_not_derivableIn_bot]
+  intro h
+  simpa using valid_of_derivableIn_ipl h (v := fun _ ↦ True)
+
+theorem isConsistent_nd_ipl : IsConsistent (ND <| IPL Atom) (Sequent (Atom := Atom)) := by
+  use ∅ ⊢ ⊥
+  intro h
+  simpa using valid_of_derivableIn_ipl h (v := fun _ ↦ True)
+
+theorem valid_of_derivableIn_cpl {H : Type*} [BooleanAlgebra H]
+    {v : Valuation Atom H} {Γ : Ctx Atom} {A : Proposition Atom}
+    (h : DerivableIn (ND <| CPL Atom) (Γ ⊢ A)) : v.Valid (Γ ⊢ A) :=
+  valid_of_derivableIn (by simp) h
+
+theorem isConsistent_nd₁_cpl : IsConsistent (ND₁ <| CPL Atom) (Proposition Atom) := by
+  rw [isConsistent_iff_not_derivableIn_bot]
+  intro h
+  simpa using valid_of_derivableIn_cpl h (v := fun _ ↦ True)
+
+theorem isConsistent_nd_cpl : IsConsistent (ND <| CPL Atom) (Sequent (Atom := Atom)) := by
+  use ∅ ⊢ ⊥
+  intro h
+  simpa using valid_of_derivableIn_cpl h (v := fun _ ↦ True)
+
+/-- The Lindenbaum algebra of propositions modulo `T`-equivalence. -/
+def Lindenbaum (T : Set (Proposition Atom)) := Quotient (NaturalDeduction.propositionSetoid T)
+
+instance Lindenbaum.partialOrder : PartialOrder (Lindenbaum T) where
+  le := Quotient.lift₂ (fun A B ↦ DerivableIn (ND T) ({A} ⊢ B)) <| by
+    intro A B A' B' (eA : A ≡[T] A') (eB : B ≡[T] B')
+    ext
+    exact (equiv_iff_equiv_derivableIn.mp eB {A}).trans <|
+      equiv_iff_equiv_derivableIn_hypothesis.mp eA ∅ B'
+  le_refl := Quotient.ind fun A ↦ ⟨refl A⟩
+  le_trans := Quotient.ind₂ fun _ _ ↦ Quotient.ind fun _ ↦ derivableIn_trans
+  le_antisymm := Quotient.ind₂ fun _ _ h h' ↦ Quotient.sound ⟨h.some, h'.some⟩
+
+instance Lindenbaum.lattice : Lattice (Lindenbaum T) where
+  inf := Quotient.map₂ (· ∧ ·) fun _ _ hA _ _ hB ↦ hA.and hB
+  inf_le_left := Quotient.ind₂ fun A B ↦ ⟨leftOfAnd A B⟩
+  inf_le_right := Quotient.ind₂ fun A B ↦ ⟨rightOfAnd A B⟩
+  le_inf := Quotient.ind₂ fun _ _ ↦ Quotient.ind fun _ ⟨D⟩ ⟨D'⟩ ↦ ⟨D.andI D'⟩
+  sup := Quotient.map₂ (· ∨ ·) fun _ _ hA _ _ hB ↦ hA.or hB
+  le_sup_left := Quotient.ind₂ fun A B ↦ ⟨orOfLeft A B⟩
+  le_sup_right := Quotient.ind₂ fun A B ↦ ⟨orOfRight A B⟩
+  sup_le := Quotient.ind₂ fun A B ↦ Quotient.ind fun _ ⟨D⟩ ⟨D'⟩ ↦
+    ⟨(Derivation.refl <| A ∨ B).orE D.weakenCtx D'.weakenCtx⟩
+
+instance Lindenbaum.boundedOrder : BoundedOrder (Lindenbaum T) where
+  bot := ⟦⊥⟧
+  bot_le := Quotient.ind fun A ↦ ⟨efq A <| .refl ⊥⟩
+  top := ⟦⊤⟧
+  le_top := Quotient.ind fun _ ↦ ⟨derivationTop.weakenCtx⟩
+
+instance Lindenbaum.heytingAlgebra : HeytingAlgebra (Lindenbaum T) where
+  himp := Quotient.map₂ (· → ·) fun _ _ hA _ _ hB ↦ hA.imp hB
+  le_himp_iff := Quotient.ind₂ fun _ _ ↦ Quotient.ind fun _ ↦
+    derivableIn_imp_iff_insert_and (Γ := ∅)
+  compl := Quotient.map (¬·) fun _ _ hA ↦ hA.not
+  himp_bot := Quotient.ind fun _ ↦ rfl
+
+instance Lidenbaum.booleanAlgebra [IsClassical (ND₁ T) (Proposition Atom)] :
+    BooleanAlgebra (Lindenbaum T) where
+  le_top _ := le_top
+  bot_le _ := bot_le
+  inf_compl_le_bot _ := inf_compl_eq_bot.le
+  top_le_sup_compl := Quotient.ind fun A ↦ ⟨(lem A).weakenCtx⟩
+  himp_eq := Quotient.ind₂ fun A B ↦ Quotient.sound (imp_equiv_or_not A B)
+
+/-- The canonical valuation into the Lindenbaum algebra of a set of axioms. -/
+def Lindenbaum.val (T : Set (Proposition Atom)) : Valuation Atom (Lindenbaum T) := fun x ↦ ⟦atom x⟧
+
+theorem Lindenbaum.val_spec (A : Proposition Atom) : (Lindenbaum.val T).interp A = ⟦A⟧ := by
+  induction A with
+  | atom => rfl
+  | falsum => rfl
+  | and A B ihA ihB => simp [Valuation.interp, ihA, ihB]; rfl
+  | or A B ihA ihB => simp [Valuation.interp, ihA, ihB]; rfl
+  | imp A B ihA ihB => simp [Valuation.interp, ihA, ihB]; rfl
+
+theorem Lindenbaum.val_interp_of_mem (A : Proposition Atom) (hA : A ∈ T) :
+    (Lindenbaum.val T).interp A = ⊤ := by
+  rw [eq_top_iff, Lindenbaum.val_spec]
+  exact ⟨ax hA⟩
+
+/-- The **completeness theorem** for the Lindenbaum algebra of `T`: any proposition whose
+interpretation for the canonical valuation is the top element is derivable. -/
+theorem Lindenbaum.derivableIn_of_interp_eq_top {A : Proposition Atom} (h : (val T).interp A = ⊤) :
+    DerivableIn (ND₁ T) A := by
+  rw [val_spec] at h
+  exact (derivable_iff_equiv_top A).mpr <| Quotient.exact h
+
+/-- The **strong completeness theorem** for the Lindenbaum algebra of `T`: if a sequent is valid
+for the canonical valuation, it is derivable. -/
+theorem Lindenbaum.derivableIn_of_valid {Γ : Ctx Atom} {A : Proposition Atom}
+    (h : (val T).Valid (Γ ⊢ A)) : DerivableIn (ND T) (Γ ⊢ A) := by
+  obtain ⟨Γ, -, rfl⟩ := Γ.exists_list_nodup_eq
+  rw [derivableIn_toFinset_iff_finiteAnd_imp]
+  apply Lindenbaum.derivableIn_of_interp_eq_top
+  simpa
+
+/-- Natural deduction is sound and complete for valuations into Heyting algebras. -/
+theorem derivableIn_iff_forall_interp_eq_top {A : Proposition Atom} :
+    DerivableIn (ND₁ T) A ↔ ∀ {H : Type u} [HeytingAlgebra H] {v : Valuation Atom H},
+      (∀ B ∈ T, v.interp B = ⊤) → v.interp A = ⊤ :=
+  ⟨fun h _ _ _ hv ↦ interp_eq_top_of_derivableIn hv h,
+    fun h ↦ Lindenbaum.derivableIn_of_interp_eq_top <| h Lindenbaum.val_interp_of_mem⟩
+
+/-- Natural deduction is strongly sound and complete for valuations into Heyting algebras. -/
+theorem derivableIn_iff_forall_valid {Γ : Ctx Atom} {A : Proposition Atom} :
+    DerivableIn (ND T) (Γ ⊢ A) ↔ ∀ {H : Type u} [HeytingAlgebra H] {v : Valuation Atom H},
+      (∀ B ∈ T, v.interp B = ⊤) → Γ.inf v.interp ≤ v.interp A :=
+  ⟨fun h _ _ _ hv ↦ valid_of_derivableIn hv h,
+    fun h ↦ Lindenbaum.derivableIn_of_valid <| h Lindenbaum.val_interp_of_mem⟩
+
+theorem derivableIn_ipl_iff_forall_valid {Γ : Ctx Atom} {A : Proposition Atom} :
+    DerivableIn (ND <| IPL Atom) (Γ ⊢ A) ↔
+      ∀ {H : Type u} [HeytingAlgebra H] (v : Valuation Atom H), v.Valid (Γ ⊢ A) :=
+  ⟨fun h _ _ _ ↦ valid_of_derivableIn_ipl h,
+    fun h ↦ Lindenbaum.derivableIn_of_valid <| h (Lindenbaum.val <| IPL Atom)⟩
+
+theorem derivableIn_cpl_iff_forall_valid {Γ : Ctx Atom} {A : Proposition Atom} :
+    DerivableIn (ND <| CPL Atom) (Γ ⊢ A) ↔
+      ∀ {H : Type u} [BooleanAlgebra H] (v : Valuation Atom H), v.Valid (Γ ⊢ A) :=
+  ⟨fun h _ _ _ ↦ valid_of_derivableIn_cpl h,
+    fun h ↦ Lindenbaum.derivableIn_of_valid <| h (Lindenbaum.val <| CPL Atom)⟩
+
+/-- The single Boolean algebra `Bool` is complete for classical propositional logic `CPL`.
+
+For proofs of this result adapted to natural deduction, see Theorem 6.1.10 or Exercises 2.13-14 of
+[Sorensen & Urzyczyn, *Lectures on the Curry-Howard Isomorphism*][SorensenUrzyczyn2006]. -/
+theorem_wanted derivableIn_cpl_of_forall_valid_bool {Γ : Ctx Atom} {A : Proposition Atom}
+    (h : ∀ (v : Valuation Atom Bool), v.Valid (Γ ⊢ A)) :
+    DerivableIn (ND <| CPL Atom) (Γ ⊢ A)
+
+/-- The reverse direction of `derivableIn_cpl_iff_forall_valid` can be strengthened to quantify
+only over valuations with codomain `Bool`. -/
+theorem_wanted derivableIn_cpl_iff_forall_valid_bool {Γ : Ctx Atom} {A : Proposition Atom} :
+    DerivableIn (ND <| CPL Atom) (Γ ⊢ A) ↔ ∀ (v : Valuation Atom Bool), v.Valid (Γ ⊢ A) :=
+  ⟨fun h v ↦ valid_of_derivableIn_cpl h, ❰derivableIn_cpl_of_forall_valid_bool❱⟩
+
+end Cslib.Logic.PL.NaturalDeduction

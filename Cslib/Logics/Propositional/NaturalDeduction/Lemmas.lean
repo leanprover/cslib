@@ -40,6 +40,15 @@ def contra {Γ : Ctx Atom} (A B : Proposition Atom)
     (hΓ : A ∈ Γ := by membership) (hΓ' : (¬A) ∈ Γ := by membership) : (ND T)⇓(Γ ⊢ B) :=
   efq B <| impE (A := A) ass ass
 
+lemma isInconsistent_iff_derivableIn_bot :
+    IsInconsistent (ND₁ T) (Proposition Atom) ↔ DerivableIn (ND₁ T) (⊥ : Proposition Atom) :=
+  ⟨(· ⊥), derivableIn_of_bot⟩
+
+lemma isConsistent_iff_not_derivableIn_bot :
+    IsConsistent (ND₁ T) (Proposition Atom) ↔ ¬ DerivableIn (ND₁ T) (⊥ : Proposition Atom) := by
+  contrapose
+  rw [← isInconsistent_iff_not_isConsistent, isInconsistent_iff_derivableIn_bot]
+
 instance instIsClassicalCPL : IsClassical (ND₁ <| CPL Atom) (Proposition Atom) where
   derivationDNE A := ax
 
@@ -62,6 +71,21 @@ def peirce [IsClassical (ND₁ T) (Proposition Atom)] (A B : Proposition Atom) :
   apply impE (A := A) ass
   apply impE (A := A → B) ass
   exact impI _ <| contra A B
+
+/-- Proof by cases in a classical theory. -/
+def byCases [IsClassical (ND₁ T) (Proposition Atom)]
+    {Γ : Ctx Atom} {A B : Proposition Atom} (D : (ND T)⇓(insert A Γ ⊢ B))
+    (D' : (ND T)⇓(insert (¬A) Γ ⊢ B)) : (ND T)⇓(Γ ⊢ B) :=
+  (lem A).weakenCtx |>.orE D D'
+
+/-- Material implication in a classical theory. -/
+def impEquivOrNot [IsClassical (ND₁ T) (Proposition Atom)] (A B : Proposition Atom) :
+    equiv T (A → B) (B ∨ ¬ A) where
+  mp := byCases (A := A) (orI₁ <| impE (A := A) ass ass) (orI₂ <| ass)
+  mpr := impI _ <| orE (A := B) (B := ¬ A) ass ass (contra A B)
+
+theorem imp_equiv_or_not [IsClassical (ND₁ T) (Proposition Atom)] (A B : Proposition Atom) :
+    (A → B) ≡[T] B ∨ ¬ A := ⟨impEquivOrNot A B⟩
 
 instance instIsClassicalLEM : IsClassical (ND₁ <| LEM Atom) (Proposition Atom) where
   derivationDNE A := by
@@ -162,5 +186,123 @@ theorem derivableIn_nd₁_iff_exists {A : Proposition Atom} :
     DerivableIn (ND₁ T) A ↔ ∃ Γ : Ctx Atom, DerivableIn (ND <| IPL Atom) (Γ ⊢ A) ∧ ↑Γ ⊆ T := by
   rw [derivableIn_nd₁_iff_derivableIn_nd_empty, derivableIn_iff_exists]
   simp
+
+variable {Γ : Ctx Atom} {A A' B B' C : Proposition Atom}
+
+/-- Derive a proposition from itself. -/
+def Derivation.refl (A : Proposition Atom) : (ND T)⇓({A} ⊢ A) := ass
+
+lemma derivableIn_refl (A : Proposition Atom) : DerivableIn (ND T) ({A} ⊢ A) := ⟨.refl A⟩
+
+/-- Compose two derivations. -/
+def Derivation.trans (D : (ND T)⇓({A} ⊢ B)) (D' : (ND T)⇓({B} ⊢ C)) : (ND T)⇓({A} ⊢ C) :=
+  D.cut (Δ := ∅) D'
+
+lemma derivableIn_trans (h : DerivableIn (ND T) ({A} ⊢ B))
+    (h' : DerivableIn (ND T) ({B} ⊢ C)) : DerivableIn (ND T) ({A} ⊢ C) :=
+  ⟨h.some.trans h'.some⟩
+
+/-- Derive the left conjunct. -/
+def Derivation.leftOfAnd (A B : Proposition Atom) : (ND T)⇓({A ∧ B} ⊢ A) :=
+  andE₁ <| refl (A ∧ B)
+
+/-- Derive the right conjunct. -/
+def Derivation.rightOfAnd (A B : Proposition Atom) : (ND T)⇓({A ∧ B} ⊢ B) :=
+  andE₂ <| refl (A ∧ B)
+
+lemma derivableIn_left_of_singleton_and (A B : Proposition Atom) :
+    DerivableIn (ND T) ({A ∧ B} ⊢ A) := ⟨leftOfAnd A B⟩
+
+lemma derivableIn_right_of_singleton_and (A B : Proposition Atom) :
+    DerivableIn (ND T) ({A ∧ B} ⊢ B) := ⟨rightOfAnd A B⟩
+
+/-- The conjunction of two derivations. -/
+def Derivation.mapAnd (DA : (ND T)⇓({A} ⊢ A')) (DB : (ND T)⇓({B} ⊢ B')) :
+    (ND T)⇓({A ∧ B} ⊢ A' ∧ B') :=
+  ((leftOfAnd A B).cut (Δ := ∅) DA).andI <| (rightOfAnd A B).cut (Δ := ∅) DB
+
+lemma map_derivableIn_and (hA : DerivableIn (ND T) ({A} ⊢ A'))
+    (hB : DerivableIn (ND T) ({B} ⊢ B')) : DerivableIn (ND T) ({A ∧ B} ⊢ A' ∧ B') :=
+  ⟨hA.some.mapAnd hB.some⟩
+
+/-- The conjunction of two equivalences. -/
+def equiv.and (eA : equiv T A A') (eB : equiv T B B') : equiv T (A ∧ B) (A' ∧ B') where
+  mp := eA.mp.mapAnd eB.mp
+  mpr := eA.mpr.mapAnd eB.mpr
+
+theorem Equiv.and (hA : A ≡[T] A') (hB : B ≡[T] B') : (A ∧ B) ≡[T] (A' ∧ B') :=
+  ⟨hA.some.and hB.some⟩
+
+/-- Derive a disjunction from the left disjunct. -/
+def Derivation.orOfLeft (A B : Proposition Atom) :
+  (ND T)⇓({A} ⊢ A ∨ B) := orI₁ <| refl A
+
+/-- Derive a disjunction from the right disjunct. -/
+def Derivation.orOfRight (A B : Proposition Atom) :
+  (ND T)⇓({B} ⊢ A ∨ B) := orI₂ <| refl B
+
+lemma derivableIn_or_of_singleton_left (A B : Proposition Atom) :
+    DerivableIn (ND T) ({A} ⊢ A ∨ B) := ⟨.orOfLeft A B⟩
+
+lemma derivableIn_or_of_singleton_right (A B : Proposition Atom) :
+    DerivableIn (ND T) ({B} ⊢ A ∨ B) := ⟨.orOfRight A B⟩
+
+/-- The disjunction of two derivations. -/
+def Derivation.mapOr (DA : (ND T)⇓({A} ⊢ A')) (DB : (ND T)⇓({B} ⊢ B')) :
+    (ND T)⇓({A ∨ B} ⊢ A' ∨ B') := (refl (A ∨ B)).orE DA.weakenCtx.orI₁ DB.weakenCtx.orI₂
+
+lemma map_derivableIn_or (hA : DerivableIn (ND T) ({A} ⊢ A'))
+    (hB : DerivableIn (ND T) ({B} ⊢ B')) : DerivableIn (ND T) ({A ∨ B} ⊢ A' ∨ B') :=
+  ⟨hA.some.mapOr hB.some⟩
+
+/-- The disjunction of two equivalences. -/
+def equiv.or (eA : equiv T A A') (eB : equiv T B B') : equiv T (A ∨ B) (A' ∨ B') where
+  mp := eA.mp.mapOr eB.mp
+  mpr := eA.mpr.mapOr eB.mpr
+
+theorem Equiv.or (hA : A ≡[T] A') (hB : B ≡[T] B') : (A ∨ B) ≡[T] (A' ∨ B') :=
+  ⟨hA.some.or hB.some⟩
+
+/-- Lift two derivations to implications. -/
+def Derivation.mapImp (DA : (ND T)⇓({A'} ⊢ A)) (DB : (ND T)⇓({B} ⊢ B')) :
+    (ND T)⇓({A → B} ⊢ A' → B') :=
+  impI {A → B} <| ((DB.impI ∅).weakenCtx).impE <| impE ass DA.weakenCtx
+
+lemma map_derivableIn_imp (hA : DerivableIn (ND T) ({A'} ⊢ A))
+    (hB : DerivableIn (ND T) ({B} ⊢ B')) : DerivableIn (ND T) ({A → B} ⊢ A' → B') :=
+  ⟨hA.some.mapImp hB.some⟩
+
+/-- Lift two equivalences to implications. -/
+def equiv.imp (eA : equiv T A A') (eB : equiv T B B') : equiv T (A → B) (A' → B') where
+  mp := eA.mpr.mapImp eB.mp
+  mpr := eA.mp.mapImp eB.mpr
+
+theorem Equiv.imp (hA : A ≡[T] A') (hB : B ≡[T] B') : (A → B) ≡[T] (A' → B') :=
+  ⟨hA.some.imp hB.some⟩
+
+/-- Modus tollens. -/
+def Derivation.mapNot (D : (ND T)⇓({A} ⊢ A')) : (ND T)⇓({¬A'} ⊢ ¬A) := D.mapImp (refl ⊥)
+
+/-- Lift an equivalence to negations. -/
+def equiv.not (e : equiv T A A') : equiv T (¬A) (¬A') := e.imp (refl ⊥)
+
+theorem Equiv.not (hA : A ≡[T] A') : (¬A) ≡[T] (¬A') :=
+  ⟨hA.some.not⟩
+
+/-- Curry a derivation from a conjunction. -/
+def Derivation.impOfInsertAnd (D : (ND T)⇓(insert (A ∧ B) Γ ⊢ C)) :
+    (ND T)⇓(insert A Γ ⊢ B → C) := by
+  apply impI
+  refine (D.subs (Γ' := {A ∧ B}) (Δ := {A, B}) fun C' h ↦ ?_).weakenCtx
+  obtain rfl : C' = (A ∧ B) := Finset.mem_singleton.mp h
+  exact andI ass ass
+
+/-- Uncurry a derivation of an implication. -/
+def Derivation.insertAndOfImp (D : (ND T)⇓(insert A Γ ⊢ B → C)) : (ND T)⇓(insert (A ∧ B) Γ ⊢ C) :=
+  ((leftOfAnd A B).cut D).impE <| andE₂ <| ass <| Finset.mem_insert_self ..
+
+lemma derivableIn_imp_iff_insert_and :
+    DerivableIn (ND T) (insert A Γ ⊢ B → C) ↔ DerivableIn (ND T) (insert (A ∧ B) Γ ⊢ C) :=
+  ⟨fun ⟨D⟩ ↦ ⟨D.insertAndOfImp⟩, fun ⟨D⟩ ↦ ⟨D.impOfInsertAnd⟩⟩
 
 end Cslib.Logic.PL.NaturalDeduction

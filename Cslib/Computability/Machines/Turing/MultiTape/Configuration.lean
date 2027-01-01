@@ -58,6 +58,8 @@ the sub-linear space modifications from chapter 2.5 with the following changes:
 * `Action.apply`: the effect of one action on a configuration
 * `HeadSymbols`, `Cfg.headSymbols`: the symbols under the heads, which a transition reads
 * `Cfg.Halted`, `Cfg.init`: halting, and the configuration a machine starts in
+* `Tapes`, `Tapes.cfg`, `Cfg.tapes`: a configuration without its state, with the conversions to
+  and from `Cfg`
 
 ## References
 
@@ -233,6 +235,33 @@ sub-machine's configurations into the combined machine by exactly such a state r
 @[simp]
 def Cfg.init (q₀ : State) (input : List Symbol) : Cfg k Symbol State input :=
   ⟨some q₀, 1, fun _ _ => none, fun _ => 0, []⟩
+
+/-- A configuration without its state: the tape contents, the head positions and the output. -/
+@[ext]
+structure Tapes (k : ℕ) (Symbol : Type*) (input : List Symbol) where
+  /-- the position of the input head, shifted by one -/
+  inputPos : Fin (input.length + 2)
+  /-- the work tapes -/
+  workTapes : Fin k → ℤ → Option Symbol
+  /-- the positions of the heads on the work tapes -/
+  workTapePos : Fin k → ℤ
+  /-- the contents of the write-only output tape -/
+  output : List Symbol
+
+/-- The configuration in state `q` on the tapes `d`. -/
+@[simps -fullyApplied]
+def Tapes.cfg (d : Tapes k Symbol input) (q : Option State) : Cfg k Symbol State input :=
+  ⟨q, d.inputPos, d.workTapes, d.workTapePos, d.output⟩
+
+/-- The tapes of a configuration, forgetting its state. -/
+@[simps -fullyApplied]
+def Cfg.tapes (c : Cfg k Symbol State input) : Tapes k Symbol input :=
+  ⟨c.inputPos, c.workTapes, c.workTapePos, c.output⟩
+
+/-- The tapes of the initial configuration for `input`: blank work tapes and an empty output. -/
+@[simps -fullyApplied]
+def Tapes.init (k : ℕ) (input : List Symbol) : Tapes k Symbol input :=
+  ⟨1, fun _ _ => none, fun _ => 0, []⟩
 
 /--
 The effect of an action on a configuration: move the input head, write and move on the work tapes,
