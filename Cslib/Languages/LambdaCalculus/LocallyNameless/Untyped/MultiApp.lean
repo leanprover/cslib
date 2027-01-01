@@ -111,10 +111,10 @@ lemma invert_abs_multiApp_st {Ps} {M N Q : Term Var}
   | append_singleton Ps P ih =>
     rw [multiApp_tail] at h_red
     cases h_red with
-    | @appL _ _ P' _ P_P' =>
+    | @appR _ _ P' _ P_P' =>
       have : (Ps ++ [P]) ⭢lβᶠ Ps ++ [P'] := by apply listFullBeta_cons_r (.step P_P' ?_) <;> grind
       grind [multiApp_tail]
-    | appR _ h =>
+    | appL _ h =>
       have {Ps'} (h : Ps ⭢lβᶠ Ps') : (Ps ++ [P]) ⭢lβᶠ Ps' ++ [P] := listFullBeta_cons_l h (by grind)
       grind [multiApp_tail]
     | base => induction Ps using List.reverseRecOn with grind [multiApp_tail]
@@ -157,7 +157,7 @@ variable [DecidableEq Var] [HasFresh Var]
 lemma multiApp_step_lc_r (step : Ns ⭢lβᶠ Ns') : ∀ N ∈ Ns', LC N := by
   induction step <;> grind [FullBeta.step_lc_r]
 
-/-- Just like ordinary beta reduction, multiple steps of a argument list preserves local closure -/
+/-- Just like ordinary beta reduction, multiple steps of an argument list preserves local closure -/
 lemma multiApp_steps_lc (step : Ns ↠lβᶠ Ns') (H : ∀ N ∈ Ns, LC N) : ∀ N ∈ Ns', LC N := by
   induction step <;> grind [FullBeta.step_lc_r, multiApp_step_lc_r]
 

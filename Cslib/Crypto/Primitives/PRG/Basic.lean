@@ -135,9 +135,8 @@ theorem one_sub_card_div_le_advantage_rangeAdversary (G : Generator Seed Output)
     1 - Fintype.card Seed / (Fintype.card Output : ℝ) ≤
       G.advantage G.rangeAdversary := by
   rw [advantage_rangeAdversary]
-  have hcard : Nat.card (Set.range G) ≤ Fintype.card Seed := by
-    simpa using Finite.card_range_le G
   gcongr
+  simpa [Nat.card_eq_fintype_card] using Finite.card_range_le G
 
 /-- Security is impossible below the range-test bound whenever that test is admissible. -/
 theorem not_secure_of_rangeAdversary (G : Generator Seed Output)

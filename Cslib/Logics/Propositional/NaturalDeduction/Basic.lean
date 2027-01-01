@@ -279,7 +279,7 @@ def Derivation.finiteOrE {n : ℕ} {As : Fin n → Proposition Atom}
 lemma derivableIn_finiteAnd {As : List (Proposition Atom)}
     (h : ∀ A ∈ As, DerivableIn (ND T) (Γ ⊢ A)) : DerivableIn (ND T) (Γ ⊢ ⋀As) := by
   rw [← As.ofFn_getElem]
-  exact ⟨finiteAndI fun i ↦ (h _ <| As.getElem_mem i.prop).some⟩
+  exact ⟨finiteAndI fun i ↦ (h _ <| As.getElem_mem i.isLt).some⟩
 
 lemma derivableIn_of_finiteAnd {As : List (Proposition Atom)} (h : DerivableIn (ND T) (Γ ⊢ ⋀As))
     (hA : A ∈ As) : DerivableIn (ND T) (Γ ⊢ A) := by
@@ -296,7 +296,7 @@ lemma derivableIn_finiteOr {As : List (Proposition Atom)} (h : DerivableIn (ND T
 lemma derivableIn_of_finiteOr {As : List (Proposition Atom)} (h : DerivableIn (ND T) (Γ ⊢ ⋁As))
     (hB : ∀ A ∈ As, DerivableIn (ND T) (insert A Γ ⊢ B)) : DerivableIn (ND T) (Γ ⊢ B) := by
   rw [← As.ofFn_getElem] at h
-  exact ⟨h.some.finiteOrE fun i ↦ (hB _ <| As.getElem_mem i.prop).some⟩
+  exact ⟨h.some.finiteOrE fun i ↦ (hB _ <| As.getElem_mem i.isLt).some⟩
 
 /--
 Implement the cut rule, removing a hypothesis `A` from `E` using a derivation `D`. This is *not*

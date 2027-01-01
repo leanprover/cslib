@@ -54,7 +54,7 @@ def DeliverMsg.foldList (d : DeliverMsg P M S) (s : State P M S) :
 open scoped Classical in
 /-- `d.scheduleMsgs ps s` schedules and delivers all messages which are in-flight in state `s`
 and have destinations in `ps` in some order (as determined by choice).  If no such message exists,
-then the the stuttering step is taken. -/
+then the stuttering step is taken. -/
 noncomputable def DeliverMsg.scheduleMsgs (d : DeliverMsg P M S) (ps : Set P)
     (s : State P M S) : List (Action P M) × State P M S :=
   let ms := s.msgs.filter (fun m ↦ m.dest ∈ ps)
