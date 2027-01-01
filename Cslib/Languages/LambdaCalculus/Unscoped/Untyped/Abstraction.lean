@@ -61,22 +61,22 @@ private lemma exists_eq_subst_incre {t : Term} {i : ℕ} (n : ℕ) (h : i ∉ t.
     ∃ t₀, t = subst i (var n) (incre 1 n t₀) := by
   induction t generalizing i n with
   | var m =>
-      rw [mem_fv_var] at h
-      obtain rfl | hmn := eq_or_ne m n
-      · obtain hi | hi := lt_or_ge i m
-        · exact ⟨var i, by grind [incre, subst]⟩
-        · exact ⟨var (i - 1), by grind [incre, subst]⟩
-      · obtain hm | hm := lt_or_ge m n
-        · exact ⟨var m, by grind [incre, subst]⟩
-        · exact ⟨var (m - 1), by grind [incre, subst]⟩
+    rw [mem_fv_var] at h
+    obtain rfl | hmn := eq_or_ne m n
+    · obtain hi | hi := lt_or_ge i m
+      · exact ⟨var i, by grind [incre, subst]⟩
+      · exact ⟨var (i - 1), by grind [incre, subst]⟩
+    · obtain hm | hm := lt_or_ge m n
+      · exact ⟨var m, by grind [incre, subst]⟩
+      · exact ⟨var (m - 1), by grind [incre, subst]⟩
   | abs t ih =>
-      obtain ⟨t₀, ht⟩ := ih (n + 1) (mem_fv_abs.not.mp h)
-      exact ⟨abs t₀, by grind [incre, subst]⟩
+    obtain ⟨t₀, ht⟩ := ih (n + 1) (mem_fv_abs.not.mp h)
+    exact ⟨abs t₀, by grind [incre, subst]⟩
   | app t u iht ihu =>
-      rw [mem_fv_app, not_or] at h
-      obtain ⟨t₀, ht⟩ := iht n h.1
-      obtain ⟨u₀, hu⟩ := ihu n h.2
-      exact ⟨app t₀ u₀, by rw [incre, subst, ← ht, ← hu]⟩
+    rw [mem_fv_app, not_or] at h
+    obtain ⟨t₀, ht⟩ := iht n h.1
+    obtain ⟨u₀, hu⟩ := ihu n h.2
+    exact ⟨app t₀ u₀, by rw [incre, subst, ← ht, ← hu]⟩
 
 /-- Lemma 6 [Norrish2007a]: if `i` is not free in `abs t`, then `abs t = dLAM i t₀` for some
 `t₀`.

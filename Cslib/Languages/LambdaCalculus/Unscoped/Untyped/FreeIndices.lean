@@ -17,7 +17,7 @@ an index is free if it points past all binders of the term. For example, in
 `abs (app (var 0) (var 3))` the index `0` is bound, and `var 3` is the free index `2`, counted
 from outside the binder.
 
-This file defines the set `fv t` of free indices and describes how `incre` (shifting) and
+This file defines the set `fv t` of free indices and describes how `incre` (increment) and
 `subst` (substitution) change it.
 
 ## Main definitions
@@ -26,9 +26,10 @@ This file defines the set `fv t` of free indices and describes how `incre` (shif
 
 ## Main statements
 
-* `Term.mem_fv_incre`, `Term.mem_fv_subst`: the free indices after shifting and after substitution.
+* `Term.mem_fv_incre`, `Term.mem_fv_subst`: the free indices after incrementing and after
+  substitution.
 * `Term.subst_of_notMem_fv`: substituting for an index that is not free changes nothing.
-* `Term.incre_subst`: shifting commutes with substitution.
+* `Term.incre_subst`: incrementing commutes with substitution.
 * `Term.subst_comm_of_ne`: substitutions for distinct indices commute.
 -/
 
@@ -91,9 +92,9 @@ lemma subst_of_notMem_fv {z t : Term} {k : ℕ} (h : k ∉ t.fv) : subst k z t =
   | abs t ih => grind [subst, mem_fv_abs]
   | app t u iht ihu => grind [subst, mem_fv_app]
 
-/-- Shifting commutes with substitution.
+/-- Incrementing commutes with substitution.
 
-The index of the substitution and the substituted term are shifted along. -/
+The index of the substitution and the substituted term are incremented along. -/
 lemma incre_subst {z t : Term} {n j : ℕ} :
     incre 1 n (subst j z t) = subst (if j < n then j else j + 1) (incre 1 n z) (incre 1 n t) := by
   induction t generalizing z n j with
