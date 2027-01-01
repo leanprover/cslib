@@ -97,6 +97,22 @@ lemma fv_mk (m : Term Var) : (⟦m⟧α : TermAlpha Var).fv = m.fv := rfl
 protected lemma ind {motive : TermAlpha Var → Prop} (mk : ∀ m, motive ⟦m⟧α) (M) :
     motive M := Quotient.ind mk M
 
+/-- The only free variable of a variable is itself. -/
+@[simp]
+lemma fv_var (x : Var) : (var x).fv = {x} := rfl
+
+/-- The free variables of an application are those of its two parts. -/
+@[simp]
+lemma fv_app (M N : TermAlpha Var) : (app M N).fv = M.fv ∪ N.fv := by
+  cases M; cases N
+  rfl
+
+/-- Abstraction removes the bound variable from the free variables. -/
+@[simp]
+lemma fv_abs (x : Var) (M : TermAlpha Var) : (abs x M).fv = M.fv.erase x := by
+  cases M
+  rfl
+
 /-- Substituting for a variable replaces it. -/
 lemma var_subst_self (x : Var) (M : TermAlpha Var) : (var x)[x := M] = M := by
   cases M
