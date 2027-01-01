@@ -25,9 +25,9 @@ inductive Xi (R : Term Var → Term Var → Prop) : Term Var → Term Var → Pr
 /-- The base relation. -/
 | base : R M N → Xi R M N
 /-- Left congruence rule for application. -/
-| appL : LC Z → Xi R M N → Xi R (app Z M) (app Z N)
+| appL : LC Z → Xi R M N → Xi R (app M Z) (app N Z)
 /-- Right congruence rule for application. -/
-| appR : LC Z → Xi R M N → Xi R (app M Z) (app N Z)
+| appR : LC Z → Xi R M N → Xi R (app Z M) (app Z N)
 /-- The ξ (xi) rule for lambda terms. -/
 | abs (xs : Finset Var) : (∀ x ∉ xs, Xi R (M ^ fvar x) (N ^ fvar x)) → Xi R (abs M) (abs N)
 
@@ -51,8 +51,8 @@ lemma step_lc_r (hR : ∀ {M' N'}, R M' N' → LC N') (step : Xi R M N) : LC N :
 lemma step_lc_l (hR : ∀ {M' N'}, R M' N' → LC M') (step : Xi R M N) : LC M := by
   induction step with
   | base h => exact hR h
-  | appL lc_Z _ ih => exact LC.app lc_Z ih
-  | appR lc_Z _ ih => exact LC.app ih lc_Z
+  | appL lc_Z _ ih => exact LC.app ih lc_Z
+  | appR lc_Z _ ih => exact LC.app lc_Z ih
   | abs xs _ ih => exact LC.abs xs _ ih
 
 end Xi

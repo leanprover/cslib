@@ -138,10 +138,10 @@ lemma BetaAt.to_step [DecidableEq Var] (h : BetaAt i M N) (lc : LC M) : M ⭢β�
   | outer lc_M lc_N => exact .base (.beta lc_M lc_N)
   | appL _ ih =>
     cases lc with
-    | app lc_L lc_R => exact .appR lc_R (ih lc_L)
+    | app lc_L lc_R => exact .appL lc_R (ih lc_L)
   | appR _ ih =>
     cases lc with
-    | app lc_L lc_R => exact .appL lc_L (ih lc_R)
+    | app lc_L lc_R => exact .appR lc_L (ih lc_R)
   | abs xs _ ih =>
     cases lc with
     | abs ys _ h_body =>

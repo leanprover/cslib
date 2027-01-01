@@ -47,8 +47,8 @@ theorem redex_app_l_cong (redex : M ↠βηᶠ M') (lc_N : LC N) : app M N ↠β
   | tail _ h ih =>
     refine .tail ih ?_
     rcases h with h | h
-    · exact join_inl (h.appR lc_N)
-    · exact join_inr (h.appR lc_N)
+    · exact join_inl (h.appL lc_N)
+    · exact join_inr (h.appL lc_N)
 
 theorem redex_app_r_cong (redex : M ↠βηᶠ M') (lc_N : LC N) : app N M ↠βηᶠ app N M' := by
   induction redex with
@@ -56,8 +56,8 @@ theorem redex_app_r_cong (redex : M ↠βηᶠ M') (lc_N : LC N) : app N M ↠β
   | tail _ h ih =>
     refine .tail ih ?_
     rcases h with h | h
-    · exact join_inl (h.appL lc_N)
-    · exact join_inr (h.appL lc_N)
+    · exact join_inl (h.appR lc_N)
+    · exact join_inr (h.appR lc_N)
 
 end FullBetaEta
 

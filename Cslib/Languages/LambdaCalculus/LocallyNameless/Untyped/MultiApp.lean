@@ -111,10 +111,10 @@ lemma invert_abs_multiApp_st {Ps} {M N Q : Term Var}
   | append_singleton Ps P ih =>
     rw [multiApp_tail] at h_red
     cases h_red with
-    | @appL _ _ P' _ P_P' =>
+    | @appR _ _ P' _ P_P' =>
       have : (Ps ++ [P]) ⭢lβᶠ Ps ++ [P'] := by apply listFullBeta_cons_r (.step P_P' ?_) <;> grind
       grind [multiApp_tail]
-    | appR _ h =>
+    | appL _ h =>
       have {Ps'} (h : Ps ⭢lβᶠ Ps') : (Ps ++ [P]) ⭢lβᶠ Ps' ++ [P] := listFullBeta_cons_l h (by grind)
       grind [multiApp_tail]
     | base => induction Ps using List.reverseRecOn with grind [multiApp_tail]
