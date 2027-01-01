@@ -8,10 +8,11 @@ module
 
 public import Cslib.Foundations.RelationAlgebra.ColouredAtomStructure
 public import Cslib.Foundations.RelationAlgebra.FirstOrder
+public import Mathlib.ModelTheory.Satisfiability
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Order.Restriction
+import all Cslib.Foundations.RelationAlgebra.FirstOrder
 import Mathlib.Order.Filter.AtTopBot.Finset
-import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 TODO
@@ -278,5 +279,20 @@ theorem representable_not_finitely_axiomatizable :
   rintro ⟨T, hfin, hT⟩
   exact representable_not_finitely_axiomatizable_of_atomic_symmetric_integral.{u}
     ⟨T, hfin, fun α _ _ _ _ _ => hT α⟩
+
+theorem_wanted
+    _root_.FirstOrder.Language.Theory.representableRelationAlgebra_not_finitely_axiomatizable :
+    ¬ ∃ T : Language.relationAlgebra.Theory, T.Finite ∧
+      ∀ φ : Language.relationAlgebra.Sentence,
+        T ⊨ᵇ φ ↔ Theory.representableRelationAlgebra ⊨ᵇ φ := by
+  rintro ⟨T, hfin, hT⟩
+  refine representable_not_finitely_axiomatizable.{0}
+    ⟨T, hfin, fun α _ _ => ⟨fun _ => ?_, fun h => ?_⟩⟩
+  · have : α ⊨ Theory.representableRelationAlgebra := (Theory.model_iff _).mpr fun ψ hψ =>
+      ((hT ψ).mpr (Theory.models_sentence_of_mem hψ)).realize_sentence α
+    exact (❰representable_of_model_representableRelationAlgebra❱)
+  · have : α ⊨ Theory.representableRelationAlgebra := ⟨fun _ hψ => hψ α h⟩
+    exact (Theory.model_iff _).mpr fun ψ hψ =>
+      ((hT ψ).mp (Theory.models_sentence_of_mem hψ)).realize_sentence α
 
 end Cslib.RelationAlgebra
