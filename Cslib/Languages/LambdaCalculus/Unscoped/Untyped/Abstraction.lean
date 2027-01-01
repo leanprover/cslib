@@ -6,6 +6,7 @@ Authors: Chris Anto Fröschl
 
 module
 
+public import Cslib.Foundations.Relation.Attr
 public import Cslib.Languages.LambdaCalculus.Unscoped.Untyped.FreeIndices
 
 /-! # Abstraction over a free index
@@ -107,6 +108,7 @@ of substitution for `x`.
 
 Here `subst` is the substitution of Definition 4 [Norrish2007a]. Unlike `sub`, it does not lower
 the other free indices. -/
+@[reduction_sys "d'"]
 inductive DBeta' : Term → Term → Prop where
   /-- Contraction of a redex: `app (dLAM i t) u` reduces to `subst i u t`. -/
   | red (i : ℕ) (t u : Term) : DBeta' (app (dLAM i t) u) (subst i u t)
@@ -116,7 +118,5 @@ inductive DBeta' : Term → Term → Prop where
   | appR {t u : Term} (z : Term) : DBeta' t u → DBeta' (app z t) (app z u)
   /-- Congruence under `dLAM`. -/
   | lam {t u : Term} (i : ℕ) : DBeta' t u → DBeta' (dLAM i t) (dLAM i u)
-
-@[inherit_doc] scoped infix:39 " →d' " => DBeta'
 
 end Cslib.LambdaCalculus.Unscoped.Untyped
