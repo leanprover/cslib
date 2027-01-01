@@ -356,7 +356,7 @@ public import Cslib.Logics.Propositional.Defs
 public import Cslib.Logics.Propositional.NaturalDeduction.Basic
 public import Cslib.Logics.Propositional.NaturalDeduction.Lemmas
 public import Cslib.Logics.Propositional.NaturalDeduction.Semantics
-public import Cslib.Logics.Propositional.Semantics.Algebra
+public import Cslib.Logics.Propositional.Semantics.Algebraic
 public import Cslib.Logics.Propositional.Semantics.Modal
 public import Cslib.MachineLearning.PACLearning.Defs
 public import Cslib.MachineLearning.PACLearning.VCDimension
