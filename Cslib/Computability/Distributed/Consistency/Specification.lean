@@ -88,7 +88,7 @@ structure AbstractExecution (Event Operation Value Session : Type*)
   /-- The arbitration order is a strict total order of all events. -/
   ar_strict_total_order : IsStrictTotalOrder Event ar
 
-/-- A history satisfies a predicte `p` on abstract executions iff it can be extended
+/-- A history satisfies a predicate `p` on abstract executions iff it can be extended
 to an abstract execution satisfying `p`. -/
 def History.Satisfies (h : History Event Operation Value Session)
     (p : AbstractExecution Event Operation Value Session → Prop) : Prop :=

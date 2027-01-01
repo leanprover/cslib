@@ -75,7 +75,7 @@ def TwoWayNACfg.IsInitialForInput (a : TwoWayNA State Symbol) (c : TwoWayNACfg S
     (input : List Symbol) : Prop :=
   c.state ∈ a.start ∧ c.pos = 0 ∧ c.input = input
 
-/-- If a configuration is a accepting. -/
+/-- If a configuration is accepting. -/
 def TwoWayNACfg.IsAccepting (a : TwoWayNA State Symbol) (c : TwoWayNACfg State Symbol) : Prop :=
   c.state ∈ a.accept ∧ c.pos = Fin.last _
 

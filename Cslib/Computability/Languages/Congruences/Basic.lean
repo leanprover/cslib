@@ -24,7 +24,7 @@ variable {α : Type*}
 
 /-- A right congruence is an equivalence relation on finite sequences (represented by lists)
 that is preserved by concatenation on the right.  The equivalence relation is represented
-by a setoid to to enable ready access to the quotient construction. -/
+by a setoid to enable ready access to the quotient construction. -/
 class RightCongruence (α : Type*) extends eq : Setoid (List α) where
   right_cov : CovariantClass _ _ (fun x y => y ++ x) eq
 
@@ -38,7 +38,7 @@ end RightCongruence
 
 /-- A left congruence is an equivalence relation on finite sequences (represented by lists)
 that is preserved by concatenation on the left.  The equivalence relation is represented
-by a setoid to to enable ready access to the quotient construction. -/
+by a setoid to enable ready access to the quotient construction. -/
 class LeftCongruence (α : Type*) extends eq : Setoid (List α) where
   left_cov : CovariantClass _ _ (fun x y => x ++ y) eq
 

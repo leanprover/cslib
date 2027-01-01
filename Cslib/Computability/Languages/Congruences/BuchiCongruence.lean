@@ -233,7 +233,7 @@ theorem buchiFamily_saturation [Inhabited Symbol] :
   -- it remains to show the witness satisfies the acceptance condition
   rw [frequently_atTop]
   intro n
-  -- use the auxilliary lemma `frequently_via_accept` to transfer extract a witness for the
+  -- use the auxiliary lemma `frequently_via_accept` to transfer extract a witness for the
   -- acceptance of `x`
   obtain ⟨m, _, s, h_acc, h_mem⟩ :=
     frequently_atTop.mp ((frequently_via_accept h_acc h_exec h_xls_p).mono h_yls_a) n

@@ -157,7 +157,7 @@ variable [DecidableEq Var] [HasFresh Var]
 lemma multiApp_step_lc_r (step : Ns ⭢lβᶠ Ns') : ∀ N ∈ Ns', LC N := by
   induction step <;> grind [FullBeta.step_lc_r]
 
-/-- Just like ordinary beta reduction, multiple steps of a argument list preserves local closure -/
+/-- Just like ordinary beta reduction, multiple steps of an argument list preserves local closure -/
 lemma multiApp_steps_lc (step : Ns ↠lβᶠ Ns') (H : ∀ N ∈ Ns, LC N) : ∀ N ∈ Ns', LC N := by
   induction step <;> grind [FullBeta.step_lc_r, multiApp_step_lc_r]
 

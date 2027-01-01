@@ -40,7 +40,7 @@ namespace SKI
 
 open Red MRed Relation
 
-/-! ### Polynomials and the bracket astraction algorithm -/
+/-! ### Polynomials and the bracket abstraction algorithm -/
 
 /-- A polynomial is an SKI terms with free variables. -/
 protected inductive Polynomial (n : Nat) : Type where
