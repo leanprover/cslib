@@ -46,13 +46,13 @@ lemma mem_fv_abs {t : Term} {j : ℕ} : j ∈ (abs t).fv ↔ j + 1 ∈ t.fv := b
 lemma mem_fv_app {t u : Term} {j : ℕ} : j ∈ (app t u).fv ↔ j ∈ t.fv ∨ j ∈ u.fv := by
   grind [fv]
 
-/-- The free indices of `incre 1 n t`.
+/-- The free indices of `incre i n t`.
 
-Free indices below `n` stay as they are, and those from `n` on move up by one. -/
-lemma mem_fv_incre {t : Term} {n j : ℕ} :
-    j ∈ (incre 1 n t).fv ↔ j < n ∧ j ∈ t.fv ∨ n < j ∧ j - 1 ∈ t.fv := by
+Free indices below `n` stay as they are, and those from `n` on move up by `i`. -/
+lemma mem_fv_incre {t : Term} {i n j : ℕ} :
+    j ∈ (incre i n t).fv ↔ j < n ∧ j ∈ t.fv ∨ n + i ≤ j ∧ j - i ∈ t.fv := by
   induction t generalizing n j with
-  | var i => grind [incre, mem_fv_var]
+  | var k => grind [incre, mem_fv_var]
   | abs t ih => grind [incre, mem_fv_abs]
   | app t u iht ihu => grind [incre, mem_fv_app]
 
@@ -76,12 +76,14 @@ lemma subst_of_notMem_fv {z t : Term} {k : ℕ} (h : k ∉ t.fv) : subst k z t =
 
 /-- Incrementing commutes with substitution.
 
-The index of the substitution and the substituted term are incremented along. -/
-lemma incre_subst {z t : Term} {n j : ℕ} :
-    incre 1 n (subst j z t) = subst (if j < n then j else j + 1) (incre 1 n z) (incre 1 n t) := by
+The substituted term is incremented along, and so is the index `j` unless it is below `n`. -/
+lemma incre_subst {z t : Term} {i n j : ℕ} :
+    incre i n (subst j z t) = subst (if j < n then j else j + i) (incre i n z) (incre i n t) := by
   induction t generalizing z n j with
   | var m => grind [incre, subst]
-  | abs t ih => grind [subst, incre, incre_comm_zero]
+  | abs t ih =>
+    have hz : incre i (n + 1) (incre 1 0 z) = incre 1 0 (incre i n z) := incre_comm (l := 0)
+    grind [subst, incre]
   | app t u iht ihu => grind [subst, incre]
 
 /-- Substitutions for two distinct indices `k` and `l` commute.
