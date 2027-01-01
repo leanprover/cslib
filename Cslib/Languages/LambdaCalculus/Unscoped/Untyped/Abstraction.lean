@@ -87,9 +87,8 @@ As for `λx` on named terms, this needs `i ≠ j` and that `i` is not free in th
 term. -/
 lemma subst_dLAM_of_ne {z t : Term} {i j : ℕ} (hij : i ≠ j) (hi : i ∉ z.fv) :
     subst j z (dLAM i t) = dLAM i (subst j z t) := by
-  rw [dLAM, dLAM, subst, subst_comm_of_ne (by omega) (by simp [mem_fv_var])
-    (by grind [mem_fv_incre]), incre_subst]
-  simp
+  have hi' : i + 1 ∉ (incre 1 0 z).fv := by grind [mem_fv_incre]
+  simp [dLAM, subst, incre_subst, subst_subst (k := j + 1) (by omega) hi']
 
 end Term
 

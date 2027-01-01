@@ -24,7 +24,7 @@ free indices.
   substitution.
 * `Term.subst_of_notMem_fv`: substituting for an index that is not free changes nothing.
 * `Term.incre_subst`: incrementing commutes with substitution.
-* `Term.subst_comm_of_ne`: substitutions for distinct indices commute.
+* `Term.subst_subst`: the substitution lemma, which exchanges two substitutions.
 -/
 
 @[expose] public section
@@ -86,14 +86,13 @@ lemma incre_subst {z t : Term} {i n j : ℕ} :
     grind [subst, incre]
   | app t u iht ihu => grind [subst, incre]
 
-/-- Substitutions for two distinct indices `k` and `l` commute.
-
-This needs that `k` is not free in the term substituted for `l`, and vice versa. -/
-lemma subst_comm_of_ne {a b t : Term} {k l : ℕ} (hkl : k ≠ l) (hb : k ∉ b.fv) (ha : l ∉ a.fv) :
-    subst k a (subst l b t) = subst l b (subst k a t) := by
+/-- The substitution lemma: substitutions for distinct indices `k` and `l` can be exchanged if `l`
+is not free in `a`. The term `a` is then also substituted into `b`. -/
+lemma subst_subst {a b t : Term} {k l : ℕ} (hkl : k ≠ l) (ha : l ∉ a.fv) :
+    subst k a (subst l b t) = subst l (subst k a b) (subst k a t) := by
   induction t generalizing a b k l with
   | var m => grind [subst, subst_of_notMem_fv]
-  | abs t ih => grind [subst, mem_fv_incre]
+  | abs t ih => grind [subst, mem_fv_incre, incre_subst]
   | app t u iht ihu => grind [subst]
 
 end Term
