@@ -15,6 +15,9 @@
 #             can't yet advance to the mathlib tip)
 #         (2) a pull request with the dependency pinned to this commit, so issues can be worked on
 #              closes these automatically once the incompatibility is resolved.
+#
+# When the pull request in (2) is opened, scripts/runSkimmer.sh is run on it, and the suggestions
+# it applies (e.g. the replacements for deprecated declarations) are pushed as a second commit.
 name: Bump mathlib to LKG
 
 on:
@@ -76,9 +79,83 @@ jobs:
           persist-credentials: false
 
       - name: Open or update incompatibility issue
+        id: track
         uses: leanprover-community/downstream-reports/.github/actions/track-incompatibility@main
         with:
           open-pr: true
           token: ${{ steps.app-token.outputs.token }}
           git-user-name:  mathlib-nightly-testing[bot]
           git-user-email: mathlib-nightly-testing[bot]@users.noreply.github.com
+
+      # The remaining steps only run when the step above has just opened a fix PR. It leaves the
+      # branch of that PR checked out, with the bump as its only commit.
+      #
+      # cslib is built with `--wfail`, so an incompatibility is often nothing more than a
+      # deprecation warning, which comes with a suggested replacement. Skimmer applies these
+      # suggestions, and they are pushed to the fix PR as a second commit. The CI of the fix PR
+      # is what validates the result.
+      - name: Install elan
+        if: steps.track.outputs.pr-action == 'created'
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh |
+            sh -s -- -y --default-toolchain none
+          echo "${HOME}/.elan/bin" >> "${GITHUB_PATH}"
+
+      # Suggestions are only applied to a library if all of it builds. So this step fails, without
+      # applying anything, when the incompatibility is more than warnings. That is expected, and
+      # must not fail the job: the fix PR is then left with the bump alone.
+      - name: Apply suggestions with Skimmer
+        id: skimmer
+        if: steps.track.outputs.pr-action == 'created'
+        continue-on-error: true
+        # Building cslib takes a fraction of this. The limit is for when the mathlib cache is not
+        # available for this commit, and mathlib would be built from source.
+        timeout-minutes: 90
+        run: |
+          set -euo pipefail
+          # Skimmer builds cslib from a side package, with its own copy of the dependencies.
+          # Remove the copy the bump has fetched, since there is not enough disk space for both.
+          rm -rf .lake
+          scripts/runSkimmer.sh
+
+      - name: Commit and push the suggestions
+        if: steps.track.outputs.pr-action == 'created'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.track.outputs.pr-number }}
+          SKIMMER_OUTCOME: ${{ steps.skimmer.outcome }}
+        run: |
+          set -euo pipefail
+
+          if [ "${SKIMMER_OUTCOME}" != "success" ]; then
+            echo "::warning::Skimmer did not complete (${SKIMMER_OUTCOME}), see the previous step. This is expected if cslib does not build."
+          fi
+
+          # Only push to the branch of the fix PR.
+          branch="$(git branch --show-current)"
+          pr_branch="$(gh pr view "${PR_NUMBER}" --json headRefName --jq '.headRefName')"
+          if [ "${branch}" != "${pr_branch}" ]; then
+            echo "::error::Expected the branch of #${PR_NUMBER} (${pr_branch}) to be checked out, but found '${branch}'"
+            exit 1
+          fi
+
+          # Skimmer only edits Lean files, and the bump is already committed.
+          git add --update -- '*.lean'
+          if git diff --cached --quiet; then
+            echo "::notice::No suggestions were applied to #${PR_NUMBER}"
+            exit 0
+          fi
+          git diff --cached --stat
+
+          git config user.name  "mathlib-nightly-testing[bot]"
+          git config user.email "mathlib-nightly-testing[bot]@users.noreply.github.com"
+          git commit -m "chore: apply suggestions with Skimmer"
+
+          # Credentials are not persisted (see above), so pass the app token in the URL. Pushing
+          # with the app token, unlike with GITHUB_TOKEN, triggers the CI of the fix PR.
+          git -c http.https://github.com/.extraheader= push \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "${branch}"
+          echo "::notice::Pushed the suggestions applied by Skimmer to #${PR_NUMBER}"
