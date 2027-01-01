@@ -26,6 +26,8 @@ Every abstraction is a `dLAM` over any index that is not free in it (Lemma 6 of
 ## Main statements
 
 * `Term.fv_dLAM`: `dLAM i` removes `i` from the free indices.
+* `Term.dLAM_sub`: replacing the bound index by a fresh one and abstracting over it again changes
+  nothing.
 * `Term.exists_abs_eq_dLAM`: every abstraction is a `dLAM` over any index not free in it.
 * `Term.subst_dLAM_of_ne`: substitution for another index commutes with `dLAM`.
 
@@ -55,38 +57,29 @@ lemma fv_dLAM {i : ℕ} {t : Term} : (dLAM i t).fv = t.fv.erase i := by
   ext j
   grind [dLAM, mem_fv_abs, mem_fv_subst, mem_fv_incre, mem_fv_var]
 
-/-- If `i` is not free in `t`, then `t = subst i (var n) (incre 1 n t₀)` for some `t₀`.
+/-- Substituting `var i` for `n` and then turning `i` back into `n` changes nothing, if `i + 1` is
+not free in `t`. The substitution lowers the indices above `n`, so `i + 1` would become `i` too.
 
-This generalizes `exists_abs_eq_dLAM` so that it can be proved by induction. -/
-private lemma exists_eq_subst_incre {t : Term} {i : ℕ} (n : ℕ) (h : i ∉ t.fv) :
-    ∃ t₀, t = subst i (var n) (incre 1 n t₀) := by
+This generalizes `dLAM_sub` so that it can be proved by induction. -/
+private lemma subst_incre_sub {t : Term} {i n : ℕ} (hn : n ≤ i) (h : i + 1 ∉ t.fv) :
+    subst (i + 1) (var n) (incre 1 n (t[n := var i])) = t := by
   induction t generalizing i n with
-  | var m =>
-    rw [mem_fv_var] at h
-    obtain rfl | hmn := eq_or_ne m n
-    · obtain hi | hi := lt_or_ge i m
-      · exact ⟨var i, by grind [incre, subst]⟩
-      · exact ⟨var (i - 1), by grind [incre, subst]⟩
-    · obtain hm | hm := lt_or_ge m n
-      · exact ⟨var m, by grind [incre, subst]⟩
-      · exact ⟨var (m - 1), by grind [incre, subst]⟩
-  | abs t ih =>
-    obtain ⟨t₀, ht⟩ := ih (n + 1) (mem_fv_abs.not.mp h)
-    exact ⟨abs t₀, by grind [incre, subst]⟩
-  | app t u iht ihu =>
-    rw [mem_fv_app, not_or] at h
-    obtain ⟨t₀, ht⟩ := iht n h.1
-    obtain ⟨u₀, hu⟩ := ihu n h.2
-    exact ⟨app t₀ u₀, by rw [incre, subst, ← ht, ← hu]⟩
+  | var m => grind [sub_def, subst, incre, decre, mem_fv_var]
+  | abs t ih => grind [abs_sub, subst, incre, mem_fv_abs]
+  | app t u iht ihu => grind [app_sub, subst, incre, mem_fv_app]
+
+/-- If `i` is not free in `abs t`, then replacing the bound index of `abs t` by `i` and
+abstracting over `i` again gives back `abs t`. -/
+lemma dLAM_sub {t : Term} {i : ℕ} (h : i ∉ (abs t).fv) : dLAM i (t[0 := var i]) = abs t := by
+  rw [dLAM, subst_incre_sub (Nat.zero_le i) (mem_fv_abs.not.mp h)]
 
 /-- Lemma 6 [Norrish2007a]: if `i` is not free in `abs t`, then `abs t = dLAM i t₀` for some
 `t₀`.
 
 So any index that is not free can serve as the bound index of an abstraction, as any fresh
 name can in `λx. t`. -/
-lemma exists_abs_eq_dLAM {t : Term} {i : ℕ} (h : i ∉ (abs t).fv) : ∃ t₀, abs t = dLAM i t₀ := by
-  obtain ⟨t₀, ht⟩ := exists_eq_subst_incre 0 (mem_fv_abs.not.mp h)
-  exact ⟨t₀, by rw [dLAM, ← ht]⟩
+lemma exists_abs_eq_dLAM {t : Term} {i : ℕ} (h : i ∉ (abs t).fv) : ∃ t₀, abs t = dLAM i t₀ :=
+  ⟨_, (dLAM_sub h).symm⟩
 
 /-- Substitution for `j` commutes with `dLAM i`.
 
