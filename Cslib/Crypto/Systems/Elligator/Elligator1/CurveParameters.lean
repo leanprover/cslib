@@ -39,12 +39,16 @@ namespace Cslib.Crypto.Systems.Elligator.Elligator1
 
 open Cslib.Crypto.Systems.Elligator.FiniteFieldBasic
 
-/-- The curve parameter `s` satisfies `s ^ 2 ≠ ± 2`. -/
-class IsRegularParam {F : Type*} [Field F] (s : F) : Prop where
-  /-- The parameter `s` satisfies `(s ^ 2 - 2) * (s ^ 2 + 2) ≠ 0`. -/
-  s_sq_ne_pm_two : (s ^ 2 - 2) * (s ^ 2 + 2) ≠ 0
+/-- The curve parameter `s` satisfies `s ^ 2 ≠ ± 2`.
 
-export IsRegularParam (s_sq_ne_pm_two)
+The paper writes this as `(s ^ 2 - 2) * (s ^ 2 + 2) ≠ 0`. -/
+class IsRegularParam {F : Type*} [Field F] (s : F) : Prop where
+  /-- The square of `s` is not `2`. -/
+  s_sq_ne_two : s ^ 2 ≠ 2
+  /-- The square of `s` is not `-2`. -/
+  s_sq_ne_neg_two : s ^ 2 ≠ -2
+
+export IsRegularParam (s_sq_ne_two s_sq_ne_neg_two)
 
 /-- The curve parameter `s` of Theorem 1, bundled.
 
@@ -56,20 +60,6 @@ structure ParamData (F : Type*) [Field F] where
 namespace ParamData
 
 variable {F : Type*} [Field F] (D : ParamData F)
-
-section s
-
-/-- `s ^ 2 ≠ 2` for a regular parameter `s`. -/
-lemma s_sq_ne_two [IsRegularParam D.s] :
-    D.s ^ 2 ≠ 2 :=
-  sub_ne_zero.mp (left_ne_zero_of_mul s_sq_ne_pm_two)
-
-/-- `s ^ 2 ≠ -2` for a regular parameter `s`. -/
-lemma s_sq_ne_neg_two [IsRegularParam D.s] :
-    D.s ^ 2 ≠ -2 :=
-  fun h => right_ne_zero_of_mul s_sq_ne_pm_two (add_eq_zero_iff_eq_neg.mpr h)
-
-end s
 
 section c
 
@@ -84,7 +74,7 @@ lemma c_ne_zero [NeZero (2 : F)] [NeZero D.s] : D.c ≠ 0 := by
 /-- `c ≠ 1`, since `s ^ 2 ≠ 2`. -/
 lemma c_ne_one [IsRegularParam D.s] : D.c ≠ 1 := by
   unfold c
-  exact div_ne_one_of_ne D.s_sq_ne_two.symm
+  exact div_ne_one_of_ne s_sq_ne_two.symm
 
 /-- `c - 1 ≠ 0`, since `c ≠ 1`. -/
 lemma c_sub_one_ne_zero [IsRegularParam D.s] : D.c - 1 ≠ 0 :=
@@ -96,7 +86,7 @@ lemma c_ne_neg_one [IsRegularParam D.s] : D.c ≠ -1 := by
   have hs : D.s ^ 2 = -2 := by
     unfold c at h
     grind
-  exact D.s_sq_ne_neg_two hs
+  exact s_sq_ne_neg_two hs
 
 /-- `c + 1 ≠ 0`, since `c ≠ -1`. -/
 lemma c_add_one_ne_zero [IsRegularParam D.s] : D.c + 1 ≠ 0 :=
