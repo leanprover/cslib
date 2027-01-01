@@ -51,14 +51,14 @@ public noncomputable def clearWork (Symbol : Type*) :
 public theorem transformsTapes_clearWork (w : List Symbol) :
     TransformsTapes (clearWork Symbol) (fun _ ws => ws 0 = w)
       (fun _ _ ws' emitted => ws' = (fun _ => []) ∧ emitted = [])
-      (3 * (w.length + 1)) fun _ => .Icc (-1) w.length := by
+      (3 * (w.length + 1)) fun _ => ⟨(-1, w.length), by lia⟩ := by
   intro input ws out hws
   obtain rfl : ws = fun _ => w := funext fun x => Fin.fin_one_eq_zero x ▸ hws
   refine ⟨fun _ => [], [], ⟨rfl, rfl⟩, ?_⟩
   -- the forward pass takes `w.length + 1` steps, the erasing rewind `w.length + 2`
   simpa [clearWork, Tapes.words] using
     (((transformsWithinCells_forwardWork (input := input) 1 w out (Nat.zero_le _)).mono le_rfl
-      fun _ => Finset.Icc_subset_Icc_left (by simp)).seq
+      fun _ => ⟨by simp, by rfl⟩).seq
         (transformsWithinCells_rewindWork (some none) 1 out le_rfl (t' := fun _ => none)
           fun z => by grind [tapeOfList_eq_none_iff])).mono (by lia) le_rfl
 
@@ -70,7 +70,7 @@ word on that tape by the empty word and leaves every other tape unchanged, in at
 public theorem transformsTapes_clearWork_tapeEmb (i : Fin k) (w : List Symbol) :
     TransformsTapes ((clearWork Symbol).extendTapes (tapeEmb i)) (fun _ ws => ws i = w)
       (fun _ ws ws' emitted => ws' = Function.update ws i [] ∧ emitted = [])
-      (3 * (w.length + 1)) (Function.update (fun _ => {0}) i (.Icc (-1) w.length)) :=
+      (3 * (w.length + 1)) (Function.update (fun _ => .pure 0) i ⟨(-1, w.length), by lia⟩) :=
   ((transformsTapes_clearWork (Symbol := Symbol) w).tapeEmb i).imp (fun _ _ h => h)
     (fun _ ws ws' _ _ ⟨v, ⟨hv, he⟩, hws'⟩ => ⟨by rw [hws', hv], he⟩) le_rfl le_rfl
 

@@ -45,7 +45,7 @@ variable {k : ℕ} {Symbol State : Type*} {tm : MultiTapeTM k Symbol State} {t s
 blank and every head back at its starting cell. -/
 def ComputesTidilyInTimeAndSpace (tm : MultiTapeTM k Symbol State)
     (input output : List Symbol) (t s : ℕ) : Prop :=
-  ∃ cells, ∑ i, (cells i).card ≤ s ∧
+  ∃ cells, ∑ i, Fintype.card (cells i) ≤ s ∧
     tm.TransformsWithinCells (.init k input) { Tapes.init k input with output := output } t cells
 
 /-- Resource bounds can be weakened. -/

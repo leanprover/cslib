@@ -7,6 +7,7 @@ Authors: Christian Reitwiessner, Samuel Schlesinger, Aviv Bar Natan
 module
 
 public import Cslib.Computability.Machines.Turing.MultiTape.Nondeterministic
+public import Cslib.Foundations.Order.NonemptyInterval
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Int.Interval
 
@@ -17,7 +18,10 @@ import Mathlib.Order.Lattice.Nat
 # Space usage of multi-tape Turing machines
 
 Defines the space used by a run path of a multi-tape Turing machine. Space usage counts the
-positions visited by each work-tape head along the path and sums over the tapes.
+positions visited by each work-tape head along the path and sums over the tapes. A head moves by at
+most one cell per step, so the cells it visits form an interval: `RunPath.visitedByTapeHead` is the
+interval from its leftmost to its rightmost position, a `NonemptyInterval ℤ`, and
+`RunPath.mem_visitedByTapeHead` shows that the head is on each of its cells at some point.
 
 `MultiTapeNTM.RunPath.space_map_le` bounds the space of a run path mapped by `RunPath.map` through
 the head positions of the original path.
@@ -47,22 +51,6 @@ which `DSPACE(1)` is exactly the class of regular languages.
 
 @[expose] public section
 
-namespace Turing
-
-/-- The window `[-s, s]` of tape positions allotted to a tape that uses `s` cells. -/
-@[scoped grind =]
-def window (s : ℕ) : Finset ℤ := Finset.Icc (-(s : ℤ)) s
-
-@[scoped grind =]
-lemma mem_window {s : ℕ} {z : ℤ} : z ∈ window s ↔ z.natAbs ≤ s := by
-  grind
-
-@[simp]
-lemma card_window (s : ℕ) : (window s).card = 2 * s + 1 := by
-  grind [Int.card_Icc]
-
-end Turing
-
 namespace Turing.MultiTapeNTM
 
 variable {k k' : ℕ} {State State' Symbol : Type*} {input input' : List Symbol}
@@ -70,58 +58,51 @@ variable {ntm : MultiTapeNTM k Symbol State} {ntm' : MultiTapeNTM k' Symbol Stat
 
 namespace RunPath
 
-/-- The set of positions visited by the head of work tape `i` along a run path. -/
-def visitedByTapeHead (p : ntm.RunPath input) (i : Fin k) : Finset ℤ :=
-  Finset.univ.image fun n ↦ (p n).workTapePos i
+/-- The cells visited by the head of work tape `i` along a run path: the interval from its leftmost
+to its rightmost position. -/
+def visitedByTapeHead (p : ntm.RunPath input) (i : Fin k) : NonemptyInterval ℤ :=
+  Finset.univ.sup' Finset.univ_nonempty fun n ↦ .pure ((p n).workTapePos i)
 
-/-- The number of positions visited by the head of work tape `i` along a run path. -/
-def spaceUsedByTape (p : ntm.RunPath input) (i : Fin k) : ℕ :=
-  (p.visitedByTapeHead i).card
+/-- An interval contains the cells a head visits exactly when it contains the position of the head
+in every configuration of the path. -/
+lemma visitedByTapeHead_le_iff (p : ntm.RunPath input) {i : Fin k} {cells : NonemptyInterval ℤ} :
+    p.visitedByTapeHead i ≤ cells ↔ ∀ c ∈ p, c.workTapePos i ∈ cells :=
+  (Finset.sup'_le_iff _ _).trans
+    ⟨fun h _ ⟨n, hn⟩ ↦ hn ▸ h n (Finset.mem_univ n), fun h n _ ↦ h _ ⟨n, rfl⟩⟩
+
+/-- A head visits its position in every configuration of the path. -/
+lemma workTapePos_mem_visitedByTapeHead (p : ntm.RunPath input) {c : Cfg k Symbol State input}
+    (hc : c ∈ p) (i : Fin k) : c.workTapePos i ∈ p.visitedByTapeHead i :=
+  p.visitedByTapeHead_le_iff.mp le_rfl c hc
 
 /-- The number of work tape cells visited along a run path. -/
-def space (p : ntm.RunPath input) : ℕ := ∑ i, p.spaceUsedByTape i
+def space (p : ntm.RunPath input) : ℕ := ∑ i, Fintype.card (p.visitedByTapeHead i)
 
-/-- A set containing every position of a head along a path bounds the space used by its tape. -/
-lemma spaceUsedByTape_le_card (p : ntm.RunPath input) {i : Fin k} {S : Finset ℤ}
-    (h : ∀ c ∈ p, c.workTapePos i ∈ S) : p.spaceUsedByTape i ≤ S.card :=
-  Finset.card_le_card (Finset.image_subset_iff.mpr fun n _ => h (p n) ⟨n, rfl⟩)
-
-/-- Sets containing every position of the heads along a path bound its space by their total
-size. -/
-lemma space_le_sum_card (p : ntm.RunPath input) {S : Fin k → Finset ℤ}
-    (h : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ S i) : p.space ≤ ∑ i, (S i).card :=
-  Finset.sum_le_sum fun i _ => p.spaceUsedByTape_le_card fun c hc => h c hc i
-
-/-- A path visits exactly the head positions of its configurations. -/
-@[simp]
-lemma mem_visitedByTapeHead (p : ntm.RunPath input) {i : Fin k} {z : ℤ} :
-    z ∈ p.visitedByTapeHead i ↔ ∃ c ∈ p, c.workTapePos i = z := by
-  simp [visitedByTapeHead, RelSeries.mem_def]
-
-/-- A path uses no more space than another if its head positions all occur on the other path. -/
-lemma space_le_of_workTapePos {other : MultiTapeNTM k Symbol State'}
-    {p : ntm.RunPath input} {q : other.RunPath input'}
-    (h : ∀ c ∈ q, ∃ d ∈ p, c.workTapePos = d.workTapePos) : q.space ≤ p.space :=
-  q.space_le_sum_card fun c hc i => by
-    obtain ⟨d, hd, heq⟩ := h c hc
-    exact p.mem_visitedByTapeHead.mpr ⟨d, hd, (congrFun heq i).symm⟩
+/-- Intervals containing every position of the heads along a path bound its space by their total
+number of cells. -/
+lemma space_le_sum (p : ntm.RunPath input) {cells : Fin k → NonemptyInterval ℤ}
+    (h : ∀ c ∈ p, ∀ i, c.workTapePos i ∈ cells i) : p.space ≤ ∑ i, Fintype.card (cells i) :=
+  Finset.sum_le_sum fun i _ ↦
+    NonemptyInterval.card_mono (p.visitedByTapeHead_le_iff.mpr fun c hc ↦ h c hc i)
 
 /-- A path whose configurations all lie on another path visits no more cells. -/
 lemma space_le_of_subset {p q : ntm.RunPath input} (h : ∀ c ∈ q, c ∈ p) : q.space ≤ p.space :=
-  space_le_of_workTapePos fun c hc => ⟨c, h c hc, rfl⟩
+  q.space_le_sum fun c hc ↦ p.workTapePos_mem_visitedByTapeHead (h c hc)
 
 /-- A prefix of a path visits only cells that the path visits. -/
-lemma visitedByTapeHead_take_subset (p : ntm.RunPath input) (j : Fin (p.length + 1)) (i : Fin k) :
-    visitedByTapeHead (p.take j) i ⊆ p.visitedByTapeHead i :=
-  Finset.image_subset_iff.mpr fun n _ =>
-    p.mem_visitedByTapeHead.mpr ⟨_, ⟨Fin.castLE j.isLt n, rfl⟩, rfl⟩
+lemma visitedByTapeHead_take_le (p : ntm.RunPath input) (j : Fin (p.length + 1)) (i : Fin k) :
+    visitedByTapeHead (p.take j) i ≤ p.visitedByTapeHead i :=
+  (visitedByTapeHead_le_iff _).mpr fun _ ⟨n, hn⟩ ↦
+    hn ▸ p.workTapePos_mem_visitedByTapeHead ⟨Fin.castLE j.isLt n, rfl⟩ i
 
-/-- Extending a path by a configuration visits its head positions as well. -/
+/-- Extending a path by a configuration extends the cells of a head to its new position. -/
 lemma visitedByTapeHead_snoc (p : ntm.RunPath input) (c : Cfg k Symbol State input)
     (h : ntm.Step p.last c) (i : Fin k) :
-    visitedByTapeHead (p.snoc c h) i = insert (c.workTapePos i) (p.visitedByTapeHead i) := by
-  ext z
-  simp [RelSeries.mem_snoc, or_and_right, exists_or, eq_comm, or_comm]
+    visitedByTapeHead (p.snoc c h) i = p.visitedByTapeHead i ⊔ .pure (c.workTapePos i) :=
+  eq_of_forall_ge_iff fun cells ↦ by
+    simp only [sup_le_iff, visitedByTapeHead_le_iff, RelSeries.mem_snoc, or_imp, forall_and,
+      forall_eq]
+    rfl
 
 /-! ### Mapped paths -/
 
@@ -131,27 +112,24 @@ lemma visitedByTapeHead_map (p : ntm.RunPath input)
     (f : (ntm.stepRel input).Hom (ntm'.stepRel input')) {i : Fin k} {i' : Fin k'}
     (h : ∀ c ∈ p, (f c).workTapePos i' = c.workTapePos i) :
     (p.map f).visitedByTapeHead i' = p.visitedByTapeHead i :=
-  Finset.image_congr fun n _ => h (p n) ⟨n, rfl⟩
+  Finset.sup'_congr _ rfl fun n _ ↦ congrArg _ (h (p n) ⟨n, rfl⟩)
 
 /-- **Space of a mapped path.** If tape `e j` of the mapped path follows tape `j` of `p`, and every
 other tape `l` stays in `window l`, the mapped path uses the space of `p` plus the cells of
 `window l` for every other tape `l`. -/
 lemma space_map_le (p : ntm.RunPath input) (f : (ntm.stepRel input).Hom (ntm'.stepRel input'))
-    (e : Fin k ↪ Fin k') (window : Fin k' → Finset ℤ)
+    (e : Fin k ↪ Fin k') (window : Fin k' → NonemptyInterval ℤ)
     (hfollow : ∀ c ∈ p, ∀ j, (f c).workTapePos (e j) = c.workTapePos j)
     (hwindow : ∀ c ∈ p, ∀ l ∉ Set.range e, (f c).workTapePos l ∈ window l) :
-    (p.map f).space ≤ p.space + ∑ l ∈ (Finset.univ.map e)ᶜ, (window l).card := by
+    (p.map f).space ≤ p.space + ∑ l ∈ (Finset.univ.map e)ᶜ, Fintype.card (window l) := by
   rw [space, space, ← Finset.sum_add_sum_compl (Finset.univ.map e), Finset.sum_map]
-  refine add_le_add (Finset.sum_le_sum fun j _ => (congrArg Finset.card
-    (p.visitedByTapeHead_map f fun c hc => hfollow c hc j)).le) (Finset.sum_le_sum fun l hl => ?_)
-  exact (p.map f).spaceUsedByTape_le_card fun _ ⟨n, hn⟩ =>
-    hn ▸ hwindow (p n) ⟨n, rfl⟩ l (by simpa using hl)
+  refine add_le_add (Finset.sum_le_sum fun j _ ↦ NonemptyInterval.card_mono
+    (p.visitedByTapeHead_map f fun c hc ↦ hfollow c hc j).le) (Finset.sum_le_sum fun l hl ↦
+    NonemptyInterval.card_mono ((visitedByTapeHead_le_iff _).mpr ?_))
+  rintro _ ⟨n, rfl⟩
+  exact hwindow (p n) ⟨n, rfl⟩ l (by simpa using hl)
 
 end RunPath
-
-/-- The number of positions visited by the head of work tape `i` along a computation path. -/
-def ComputationPath.spaceUsedByTape (p : ntm.ComputationPath input) (i : Fin k) : ℕ :=
-  RunPath.spaceUsedByTape p.toRunPath i
 
 /-- The number of work tape cells visited along a computation path. -/
 def ComputationPath.space (p : ntm.ComputationPath input) : ℕ := RunPath.space p.toRunPath

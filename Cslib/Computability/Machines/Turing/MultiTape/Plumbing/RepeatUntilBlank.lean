@@ -60,7 +60,7 @@ loop reaches the words `w'` that `tm` leaves in at most `t + 1` steps within `ce
 reads tape `i`: it halts the loop if `w' i` is empty and starts the next round otherwise. -/
 lemma exists_round {P : (input : List Symbol) → (Fin k → List Symbol) → Prop}
     {Q : (input : List Symbol) → (Fin k → List Symbol) → (Fin k → List Symbol) →
-      List Symbol → Prop} {t : ℕ} {cells : Fin k → Finset ℤ}
+      List Symbol → Prop} {t : ℕ} {cells : Fin k → NonemptyInterval ℤ}
     (h : TransformsTapes tm P Q t cells) {w : Fin k → List Symbol} (out : List Symbol)
     (hP : P input w) :
     ∃ w' e, Q input w w' e ∧ (repeatUntilBlank i tm).RunsWithinCells
@@ -85,7 +85,7 @@ Each of the `rounds + 1` rounds takes at most `t + 1` steps. Every round keeps t
 public theorem transformsTapes_repeatUntilBlank (i : Fin k) {tm : MultiTapeTM k Symbol State}
     {P : ℕ → (input : List Symbol) → (Fin k → List Symbol) → List Symbol → Prop}
     {R : (input : List Symbol) → (Fin k → List Symbol) → List Symbol → Prop} {rounds t : ℕ}
-    {cells : Fin k → Finset ℤ}
+    {cells : Fin k → NonemptyInterval ℤ}
     (hround : ∀ n < rounds, ∀ emitted, TransformsTapes tm (fun input ws => P n input ws emitted)
       (fun input _ ws' e => P (n + 1) input ws' (emitted ++ e) ∧ ws' i ≠ []) t cells)
     (hstop : ∀ emitted, TransformsTapes tm (fun input ws => P rounds input ws emitted)

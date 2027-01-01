@@ -178,14 +178,14 @@ head, which stays within `[-1, input.length]`, so they add at most `2 * (input.l
 public lemma space_map_inCfgHom_le (tm : MultiTapeTM k Symbol State) (mark : Symbol)
     (outerInput : List Symbol) (p : tm.RunPath input) :
     (p.map (inCfgHom tm mark outerInput)).space ≤ p.space + 2 * (input.length + 2) := by
-  refine (p.space_map_le _ (Fin.castAddEmb 2) (fun _ => .Icc (-1) input.length)
+  refine (p.space_map_le _ (Fin.castAddEmb 2) (fun _ => ⟨(-1, input.length), by lia⟩)
     (fun c _ => inCfg_workTapePos_castAdd c) fun c _ l hl => ?_).trans
-    (by simp [Finset.card_compl]; omega)
+    (by simp [NonemptyInterval.card_coe, Finset.card_compl]; lia)
   induction l using Fin.addCases with
   | left j => exact absurd ⟨j, rfl⟩ hl
   | right i =>
     have := c.inputPos.isLt
-    simp only [inCfgHom_apply, inCfg_workTapePos_natAdd, Finset.mem_Icc]
+    simp only [inCfgHom_apply, inCfg_workTapePos_natAdd, NonemptyInterval.mem_mk]
     omega
 
 end Projections

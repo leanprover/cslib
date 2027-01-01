@@ -292,22 +292,21 @@ lemma RunPath.eq_take {p q : tm.RunPath input} (hhead : p.head = q.head) (h : p.
   rfl
 
 /-- The computation paths of a deterministic machine are prefixes of one another, so a path visiting
-at most as many cells as another visits at most as many on each tape. -/
-lemma ComputationPath.spaceUsedByTape_le_of_space_le (p : tm.ComputationPath input)
+at most as many cells as another visits only cells that the other visits. -/
+lemma ComputationPath.visitedByTapeHead_le_of_space_le (p : tm.ComputationPath input)
     {q : tm.ComputationPath input} (h : p.space ≤ q.space) :
-    p.spaceUsedByTape ≤ q.spaceUsedByTape := by
-  -- a shorter path is a prefix of a longer one, so it visits fewer cells on each tape
+    RunPath.visitedByTapeHead p.toRunPath ≤ RunPath.visitedByTapeHead q.toRunPath := by
+  -- a shorter path is a prefix of a longer one, so it visits only cells that the longer one visits
   have hmono {p q : tm.ComputationPath input} (h : p.time ≤ q.time) :
-      p.spaceUsedByTape ≤ q.spaceUsedByTape := fun i => by
-    change RunPath.spaceUsedByTape p.toRunPath i ≤ RunPath.spaceUsedByTape q.toRunPath i
+      RunPath.visitedByTapeHead p.toRunPath ≤ RunPath.visitedByTapeHead q.toRunPath := fun i => by
     rw [RunPath.eq_take (by rw [p.head_eq, q.head_eq]) h]
-    exact Finset.card_le_card (RunPath.visitedByTapeHead_take_subset _ _ i)
+    exact RunPath.visitedByTapeHead_take_le _ _ i
   rcases le_total p.time q.time with hpq | hqp
   · exact hmono hpq
-  -- a longer `p` visits no more cells than `q`, so it visits exactly those of `q`
-  have h : ∑ j, p.spaceUsedByTape j ≤ ∑ j, q.spaceUsedByTape j := h
-  exact fun i => ((Finset.sum_eq_sum_iff_of_le fun j _ => hmono hqp j).mp
-    (le_antisymm (Finset.sum_le_sum fun j _ => hmono hqp j) h) i (Finset.mem_univ i)).ge
+  -- a longer `p` visiting a cell that `q` does not visit would use more space than `q`
+  refine fun i => of_not_not fun hi => (Finset.sum_lt_sum
+    (fun j _ => NonemptyInterval.card_mono (hmono hqp j)) ⟨i, Finset.mem_univ i, ?_⟩).not_ge h
+  exact NonemptyInterval.card_strictMono ((hmono hqp i).lt_of_not_ge hi)
 
 end MultiTapeNTM
 

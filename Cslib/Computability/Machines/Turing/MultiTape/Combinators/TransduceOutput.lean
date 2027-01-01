@@ -133,7 +133,8 @@ private def cfg (c : Cfg k Symbol State input) :
 
 section Steps
 
-variable {e : Cfg k Symbol (Control State StateT Symbol n) input} {cells : Fin k → Finset ℤ}
+variable {e : Cfg k Symbol (Control State StateT Symbol n) input}
+  {cells : Fin k → NonemptyInterval ℤ}
 
 /-- With a nonempty pending word, the machine emits its first symbol. -/
 private lemma step_of_pending {s : Option State} {qT : StateT} {b : Symbol} {w : List Symbol}
@@ -170,7 +171,7 @@ private lemma runsWithinCells_pending {s : Option State} {qT : StateT} {w : List
 
 end Steps
 
-variable {cells : Fin k → Finset ℤ}
+variable {cells : Fin k → NonemptyInterval ℤ}
 
 /-- A step of `tm` is simulated in at most `max 1 m` steps, plus `l` steps if `tm` halts. It also
 takes at most one step plus the number of symbols added to the output. -/
@@ -250,7 +251,7 @@ private theorem ComputesInTimeAndSpace.transduceOutput_min
   rw [hh, hl] at hrun hout
   rw [hl] at hu
   refine computesInTimeAndSpace_iff_transformsWithinCells.mpr
-    ⟨{ d' with output := tr.eval d'.output }, cells, hrun.mono (le_min ?_ ?_) subset_rfl, rfl, hs⟩
+    ⟨{ d' with output := tr.eval d'.output }, cells, hrun.mono (le_min ?_ ?_) le_rfl, rfl, hs⟩
   · grw [hu, ht]
     simp [Cfg.Halted, Tapes.cfg]
   · grw [← ht]
