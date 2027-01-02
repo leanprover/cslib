@@ -39,17 +39,6 @@ namespace Cslib.Crypto.Systems.Elligator.Elligator1
 
 open Cslib.Crypto.Systems.Elligator.FiniteFieldBasic
 
-/-- The curve parameter `s` satisfies `s ^ 2 ≠ ± 2`.
-
-The paper writes this as `(s ^ 2 - 2) * (s ^ 2 + 2) ≠ 0`. -/
-class IsRegularParam {F : Type*} [Field F] (s : F) : Prop where
-  /-- The square of `s` is not `2`. -/
-  s_sq_ne_two : s ^ 2 ≠ 2
-  /-- The square of `s` is not `-2`. -/
-  s_sq_ne_neg_two : s ^ 2 ≠ -2
-
-export IsRegularParam (s_sq_ne_two s_sq_ne_neg_two)
-
 /-- The curve parameter `s` of Theorem 1, bundled.
 
 No hypotheses: the quantities `c`, `r`, `d` are defined for every `s`. -/
@@ -60,6 +49,17 @@ structure ParamData (F : Type*) [Field F] where
 namespace ParamData
 
 variable {F : Type*} [Field F] (D : ParamData F)
+
+/-- The curve parameter `s` satisfies `s ^ 2 ≠ ± 2`.
+
+The paper writes this as `(s ^ 2 - 2) * (s ^ 2 + 2) ≠ 0`. -/
+protected class IsRegular : Prop where
+  /-- The square of `s` is not `2`. -/
+  s_sq_ne_two : D.s ^ 2 ≠ 2
+  /-- The square of `s` is not `-2`. -/
+  s_sq_ne_neg_two : D.s ^ 2 ≠ -2
+
+export ParamData.IsRegular (s_sq_ne_two s_sq_ne_neg_two)
 
 section c
 
@@ -72,16 +72,16 @@ lemma c_ne_zero [NeZero (2 : F)] [NeZero D.s] : D.c ≠ 0 := by
   exact div_ne_zero two_ne_zero (pow_ne_zero 2 (NeZero.ne D.s))
 
 /-- `c ≠ 1`, since `s ^ 2 ≠ 2`. -/
-lemma c_ne_one [IsRegularParam D.s] : D.c ≠ 1 := by
+lemma c_ne_one [D.IsRegular] : D.c ≠ 1 := by
   unfold c
   exact div_ne_one_of_ne s_sq_ne_two.symm
 
 /-- `c - 1 ≠ 0`, since `c ≠ 1`. -/
-lemma c_sub_one_ne_zero [IsRegularParam D.s] : D.c - 1 ≠ 0 :=
+lemma c_sub_one_ne_zero [D.IsRegular] : D.c - 1 ≠ 0 :=
   sub_ne_zero.mpr D.c_ne_one
 
 /-- `c ≠ -1`, since `s ^ 2 ≠ -2`. -/
-lemma c_ne_neg_one [IsRegularParam D.s] : D.c ≠ -1 := by
+lemma c_ne_neg_one [D.IsRegular] : D.c ≠ -1 := by
   intro h
   have hs : D.s ^ 2 = -2 := by
     unfold c at h
@@ -89,11 +89,11 @@ lemma c_ne_neg_one [IsRegularParam D.s] : D.c ≠ -1 := by
   exact s_sq_ne_neg_two hs
 
 /-- `c + 1 ≠ 0`, since `c ≠ -1`. -/
-lemma c_add_one_ne_zero [IsRegularParam D.s] : D.c + 1 ≠ 0 :=
+lemma c_add_one_ne_zero [D.IsRegular] : D.c + 1 ≠ 0 :=
   fun h => D.c_ne_neg_one (add_eq_zero_iff_eq_neg.mp h)
 
 /-- `c (c - 1) (c + 1) ≠ 0`, as required in [Bernstein2013a], Theorem 1. -/
-lemma c_mul_sub_one_mul_add_one_ne_zero [NeZero (2 : F)] [NeZero D.s] [IsRegularParam D.s] :
+lemma c_mul_sub_one_mul_add_one_ne_zero [NeZero (2 : F)] [NeZero D.s] [D.IsRegular] :
     D.c * (D.c - 1) * (D.c + 1) ≠ 0 :=
   mul_ne_zero (mul_ne_zero D.c_ne_zero D.c_sub_one_ne_zero) D.c_add_one_ne_zero
 
@@ -128,7 +128,7 @@ Theorem 1. -/
 def d : F := -(D.c + 1) ^ 2 / (D.c - 1) ^ 2
 
 /-- `d` is not a square, as required in [Bernstein2013a], Theorem 1. -/
-lemma not_isSquare_d [IsRegularParam D.s] [IsCardThreeModFour F] : ¬IsSquare D.d := by
+lemma not_isSquare_d [D.IsRegular] [IsCardThreeModFour F] : ¬IsSquare D.d := by
   intro hd
   have hneg : (-1 : F) = D.d * ((D.c - 1) / (D.c + 1)) ^ 2 := by
     unfold d
