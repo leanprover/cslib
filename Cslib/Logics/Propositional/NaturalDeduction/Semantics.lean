@@ -22,9 +22,11 @@ and Kripke semantics.
   Lindenbaum algebra are derivable (completeness).
 * `Cslib.Logic.PL.NaturalDeduction.derivableIn_iff_forall_valid` : a sequent is derivable if and
   only iff it is valid for all valuations into Heyting algebras.
+* `Cslib.Logic.PL.NaturalDeduction.derivableIn_cpl_iff_forall_valid_bool` : valuations into `Bool`
+  are complete for classical propositional logic.
 * `Cslib.Logic.PL.NaturalDeduction.satisfies_toModal_of_derivableIn` : the modal translation is
   sound: derivable sequents are satisfied.
-* `Cslib.Logic.PL.NaturalDeduction.theorem derivableIn_nd_iff_forall_satisfies_toModal` : the modal
+* `Cslib.Logic.PL.NaturalDeduction.derivableIn_nd_iff_forall_satisfies_toModal` : the modal
   translation is complete: a sequent is derivable if and only if it is satisfied in any
   frame.
 
