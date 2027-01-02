@@ -206,19 +206,17 @@ theorem derivableIn_cpl_iff_forall_valid {Γ : Ctx Atom} {A : Proposition Atom} 
   ⟨fun h _ _ _ ↦ valid_of_derivableIn_cpl h,
     fun h ↦ Lindenbaum.derivableIn_of_valid <| h (Lindenbaum.val <| CPL Atom)⟩
 
-/-- The single Boolean algebra `Bool` is complete for classical propositional logic `CPL`.
-
-For proofs of this result adapted to natural deduction, see Theorem 6.1.10 or Exercises 2.13-14 of
-[Sorensen & Urzyczyn, *Lectures on the Curry-Howard Isomorphism*][SorensenUrzyczyn2006]. -/
-theorem_wanted derivableIn_cpl_of_forall_valid_bool {Γ : Ctx Atom} {A : Proposition Atom}
-    (h : ∀ (v : Valuation Atom Bool), v.Valid (Γ ⊢ A)) :
-    DerivableIn (ND <| CPL Atom) (Γ ⊢ A)
-
 /-- The reverse direction of `derivableIn_cpl_iff_forall_valid` can be strengthened to quantify
 only over valuations with codomain `Bool`. -/
-theorem_wanted derivableIn_cpl_iff_forall_valid_bool {Γ : Ctx Atom} {A : Proposition Atom} :
+theorem derivableIn_cpl_iff_forall_valid_bool {Γ : Ctx Atom} {A : Proposition Atom} :
     DerivableIn (ND <| CPL Atom) (Γ ⊢ A) ↔ ∀ (v : Valuation Atom Bool), v.Valid (Γ ⊢ A) :=
-  ⟨fun h v ↦ valid_of_derivableIn_cpl h, ❰derivableIn_cpl_of_forall_valid_bool❱⟩
+  ⟨fun h _ ↦ valid_of_derivableIn_cpl h,
+    fun h ↦ Lindenbaum.derivableIn_of_valid <| Valuation.valid_booleanAlgebra_of_bool h _⟩
+
+/-- More refined methods (such as those based on semantic tableux) compute, given a sequent,
+either a proof or an explicit countermodel in the Boolean algebra `Bool`. -/
+def_wanted derivationOrValuationNotValid (Γ : Ctx Atom) (A : Proposition Atom) :
+    (ND <| CPL Atom)⇓(Γ ⊢ A) ⊕ {v : Valuation Atom Bool // ¬ v.Valid (Γ ⊢ A)}
 
 open Modal Order
 

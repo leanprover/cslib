@@ -83,6 +83,27 @@ lemma disjoint_idealPrincipal_iff {α : Type*} [Preorder α] {F : PFilter α} {a
   rw [Set.not_disjoint_iff]
   refine ⟨fun ⟨b, hbF, hba⟩ ↦ F.mem_of_le hba hbF, fun h ↦ ⟨a, h, mem_principal_self a⟩⟩
 
+open Classical in
+noncomputable def IsPrime.boundedLatticeHomBool {α : Type*} [Lattice α] [BoundedOrder α]
+    {F : PFilter α} (hF : F.IsPrime) : BoundedLatticeHom α Bool where
+  toFun a := decide (a ∈ F)
+  map_sup' := by simp [hF.sup_mem_iff]
+  map_inf' a b := by simp
+  map_top' := by simp
+  map_bot' := by simpa using hF.bot_notMem
+
+open Classical in
+@[simp]
+lemma IsPrime.boundedLatticeHomBool_eq_true {α : Type*} [Lattice α] [BoundedOrder α]
+    {F : PFilter α} (hF : F.IsPrime) (a : α) : hF.boundedLatticeHomBool a = true ↔ a ∈ F :=
+  decide_eq_true_iff
+
+open Classical in
+@[simp]
+lemma IsPrime.boundedLatticeHomBool_eq_false {α : Type*} [Lattice α] [BoundedOrder α]
+    {F : PFilter α} (hF : F.IsPrime) (a : α) : hF.boundedLatticeHomBool a = false ↔ a ∉ F :=
+  decide_eq_false_iff_not
+
 end Order.PFilter
 
 open Order PFilter
@@ -98,6 +119,15 @@ theorem DistribLattice.exists_pfilter_isPrime_notMem {α : Type*} [DistribLattic
   simp_rw [← disjoint_idealPrincipal_iff] at h ⊢
   obtain ⟨P, haP, hFP⟩ := exists_prime_pair_of_disjoint h.symm
   exact ⟨P.F, P.F_isPrime, hFP, P.disjoint.symm.mono_right haP⟩
+
+lemma DistribLattice.not_le_iff_exists_pfilter_isPrime {α : Type*} [DistribLattice α]
+    {a b : α} : ¬ a ≤ b ↔ ∃ (F : PFilter α), F.IsPrime ∧ a ∈ F ∧ b ∉ F := by
+  constructor
+  · intro h
+    obtain ⟨F, hF, ha, hb⟩ := exists_pfilter_isPrime_notMem (show b ∉ principal a from h)
+    exact ⟨F, hF, mem_of_mem_of_le (mem_principal_self a) ha, hb⟩
+  · intro ⟨F, _, ha, hb⟩ hle
+    exact hb <| F.mem_of_le hle ha
 
 theorem DistribLattice.eq_top_of_forall_pfilter_isPrime_mem {α : Type*} [DistribLattice α]
     [OrderTop α] {a : α} (ha : ∀ F : PFilter α, F.IsPrime → a ∈ F) : a = ⊤ := by
