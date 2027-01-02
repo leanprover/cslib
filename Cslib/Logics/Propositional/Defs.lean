@@ -53,12 +53,14 @@ inductive Proposition (Atom : Type u) : Type u where
   | imp (a b : Proposition Atom)
 deriving DecidableEq
 
+namespace Proposition
+
 instance instBotProposition : Bot (Proposition Atom) := ⟨.falsum⟩
 /-- We view negation as a defined connective ¬A := A → ⊥ -/
-abbrev Proposition.neg : Proposition Atom → Proposition Atom := (Proposition.imp · ⊥)
+abbrev neg : Proposition Atom → Proposition Atom := (Proposition.imp · ⊥)
 
 /-- A fixed choice of a derivable proposition (of course any two are equivalent). -/
-abbrev Proposition.verum : Proposition Atom := imp ⊥ ⊥
+abbrev verum : Proposition Atom := imp ⊥ ⊥
 
 instance instTopProposition : Top (Proposition Atom) := ⟨.verum⟩
 
@@ -67,10 +69,16 @@ instance : HasOr (Proposition Atom) := ⟨.or⟩
 instance : HasImp (Proposition Atom) := ⟨.imp⟩
 instance : HasNot (Proposition Atom) := ⟨.neg⟩
 
+omit [DecidableEq Atom]
+
 -- this is tagged with `membership` for autoParams mixing `A → ⊥` and `¬A`, is there a better way?
-omit [DecidableEq Atom] in
-@[grind =, scoped membership =]
-lemma Proposition.not_eq (A : Proposition Atom) : (A → ⊥) = ¬ A := rfl
+@[grind =, scoped membership =] lemma not_def (A : Proposition Atom) : (A → ⊥) = ¬ A := rfl
+@[grind =] lemma falsum_def : (falsum : Proposition Atom) = ⊥ := rfl
+@[grind =] lemma and_def (A B : Proposition Atom) : A.and B = (A ∧ B) := rfl
+@[grind =] lemma or_def (A B : Proposition Atom) : A.or B = (A ∨ B) := rfl
+@[grind =] lemma imp_def (A B : Proposition Atom) : A.imp B = (A → B) := rfl
+
+end Proposition
 
 /-- Substitute each atom in a proposition for a proposition, possibly changing the atomic
 language. -/
@@ -111,5 +119,19 @@ def Peirce (Atom : Type u) : Set (Proposition Atom) :=
 omit [DecidableEq Atom] in
 @[scoped membership .]
 lemma mem_peirce (A B : Proposition Atom) : (((A → B) → A) → A) ∈ Peirce Atom := ⟨A, B, rfl⟩
+
+/-- Contexts are finsets of propositions. -/
+abbrev Ctx (Atom) := Finset (Proposition Atom)
+
+/-- Map a context along a substitution. -/
+@[reducible] -- unfolded so `membership` can discharge side goals using `Finset` lemmas
+def Ctx.subst {Atom Atom' : Type*} [DecidableEq Atom'] (f : Atom → Proposition Atom') :
+    Ctx Atom → Ctx Atom' := Finset.image (·.subst f)
+
+/-- Sequents \{A₁, ..., Aₙ\} ⊢ B. -/
+abbrev Sequent {Atom} := Ctx Atom × Proposition Atom
+
+@[inherit_doc Sequent]
+scoped notation Γ:60 " ⊢ " A => (⟨Γ, A⟩ : Sequent)
 
 end Cslib.Logic.PL

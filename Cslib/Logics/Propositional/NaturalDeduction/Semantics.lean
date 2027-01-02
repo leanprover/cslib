@@ -6,19 +6,27 @@ Authors: Thomas Waring
 module
 
 public import Cslib.Logics.Propositional.NaturalDeduction.Lemmas
+public import Cslib.Logics.Propositional.Semantics.Modal
 public import Mathlib.Order.Heyting.Basic
 
-/-! # Heyting-algebra semantics for propositional logic
+/-! # Semantic soundness and completeness of natural deduction
 
-This file proves soundness and completeness of Heyting-algebra semantics for propositional logic.
+This file proves soundness and completeness for natural deduction with respect to Heyting-algebra
+and Kripke semantics.
 
 ## Main Results
 
-* `Cslib.Logic.PL.NaturalDeduction.valid_of_derivableIn` : derivable sequents are valid (soundness).
+* `Cslib.Logic.PL.NaturalDeduction.valid_of_derivableIn` : derivable sequents are valid in Heyting
+  algebras (soundness).
 * `Cslib.Logic.PL.NaturalDeduction.Lindenbaum.derivableIn_of_valid` : sequents valid in the
   Lindenbaum algebra are derivable (completeness).
 * `Cslib.Logic.PL.NaturalDeduction.derivableIn_iff_forall_valid` : a sequent is derivable if and
-  only iff it is valid for all valuations.
+  only iff it is valid for all valuations into Heyting algebras.
+* `Cslib.Logic.PL.NaturalDeduction.satisfies_toModal_of_derivableIn` : the modal translation is
+  sound: derivable sequents are satisfied.
+* `Cslib.Logic.PL.NaturalDeduction.theorem derivableIn_nd_iff_forall_satisfies_toModal` : the modal
+  translation is complete: a sequent is derivable if and only if it is satisfied in any
+  frame.
 
 ## References
 
@@ -27,57 +35,19 @@ This file proves soundness and completeness of Heyting-algebra semantics for pro
 
 @[expose] public section
 
-namespace Cslib.Logic.PL.NaturalDeduction
+namespace Cslib.Logic.PL
 
-open Proposition InferenceSystem DerivableIn Derivation IsIntuitionistic IsClassical
+open Proposition InferenceSystem DerivableIn NaturalDeduction Derivation IsIntuitionistic
+    IsClassical
 
 universe u
 
-variable {Atom : Type u} [DecidableEq Atom] {T : Set (Proposition Atom)}
+variable {Atom : Type u} [DecidableEq Atom] {T : Set (Proposition Atom)} {H : Type*}
+  [HeytingAlgebra H] {v : Valuation Atom H}
 
-/-- A valution of propositional atoms into a type, intended to be a Heyting algebra. -/
-abbrev Valuation (Atom H : Type*) := Atom → H
+namespace NaturalDeduction
 
-variable {H : Type*} [HeytingAlgebra H] {v : Valuation Atom H}
-
-namespace Valuation
-
-omit [DecidableEq Atom]
-
-/-- Extend the valuation `v : Atom → H` to all propositions using the Heyting algebra operations on
-`H`. -/
-def interp (v : Valuation Atom H) : Proposition Atom → H
-  | atom x => v x
-  | falsum => ⊥
-  | .and A B => v.interp A ⊓ v.interp B
-  | .or A B => v.interp A ⊔ v.interp B
-  | .imp A B => v.interp A ⇨ v.interp B
-
-@[simp] lemma interp_atom {x} : v.interp (atom x) = v x := rfl
-@[simp] lemma interp_bot : v.interp ⊥ = ⊥ := rfl
-@[simp] lemma interp_top : v.interp ⊤ = ⊤ := himp_self
-@[simp] lemma interp_and {A B} : v.interp (A ∧ B) = v.interp A ⊓ v.interp B := rfl
-@[simp] lemma interp_or {A B} : v.interp (A ∨ B) = v.interp A ⊔ v.interp B := rfl
-@[simp] lemma interp_imp {A B} : v.interp (A → B) = v.interp A ⇨ v.interp B := rfl
-@[simp] lemma interp_not {A} : v.interp (¬A) = (v.interp A)ᶜ := himp_bot (v.interp A)
-
-@[simp] lemma interp_finiteAnd [DecidableEq Atom] {Γ : List (Proposition Atom)} :
-    v.interp ⋀Γ = Γ.toFinset.inf v.interp := by
-  induction Γ <;> simp_all
-
-@[simp] lemma interp_finiteOr [DecidableEq Atom] {Γ : List (Proposition Atom)} :
-    v.interp ⋁Γ = Γ.toFinset.sup v.interp := by
-  induction Γ <;> simp_all
-
-/-- A sequent is valid if the `inf` of the interpretations of its premises are not larger than the
-interpretation of its conclusion. -/
-def Valid (v : Valuation Atom H) : Sequent (Atom := Atom) → Prop
-  | ⟨Γ, A⟩ => Γ.inf v.interp ≤ v.interp A
-
-@[simp] lemma valid_iff {Γ : Ctx Atom} {A : Proposition Atom} :
-    v.Valid (Γ ⊢ A) ↔ Γ.inf v.interp ≤ v.interp A := .rfl
-
-end Valuation
+/-! ### Algebraic (Heyting algebra) semantics -/
 
 /-- The **soundness theorem** for natural deduction: for any derivable sequent `A₁, ..., Aₙ ⊢ B`,
 and any valuation `v` into a Heyting algebra `H`, `v.interp A₁ ⊓ ... ⊓ v.interp Aₙ ≤ v.interp B`. -/
@@ -249,5 +219,54 @@ only over valuations with codomain `Bool`. -/
 theorem_wanted derivableIn_cpl_iff_forall_valid_bool {Γ : Ctx Atom} {A : Proposition Atom} :
     DerivableIn (ND <| CPL Atom) (Γ ⊢ A) ↔ ∀ (v : Valuation Atom Bool), v.Valid (Γ ⊢ A) :=
   ⟨fun h v ↦ valid_of_derivableIn_cpl h, ❰derivableIn_cpl_of_forall_valid_bool❱⟩
+
+open Modal Order
+
+/-! ### Modal (Kripke) semantics -/
+
+/-- The **soundness theorem** for the modal translation: derivable sequents are satisfied. -/
+theorem satisfies_toModal_of_derivableIn {World : Type*}
+    {Γ : Ctx Atom} {B : Proposition Atom} (h : DerivableIn (ND T) (Γ ⊢ B))
+    (m : Model World .y Atom) [Std.Refl m.rel] [IsTrans World m.rel] {w : World}
+    (hT : ∀ A ∈ T, ⇓Modal[m,w ⊨ A.toModal]) (hΓ : ∀ A ∈ Γ, ⇓Modal[m,w ⊨ A.toModal]) :
+    ⇓Modal[m,w ⊨ B.toModal] := by
+  rcases h with ⟨D : Derivation T Γ B⟩
+  induction D generalizing w with
+  | ax hA => exact hT _ hA
+  | ass hA => exact hΓ _ hA
+  | efq _ _ ih => exact (ih hT hΓ).elim
+  | andI | andE₁ | andE₂ => grind [satisfies_toModal_and_iff]
+  | orI₁ | orI₂ | orE => grind [satisfies_toModal_or_iff]
+  | impI _ _ ih => grind [satisfies_toModal_imp_iff, satisfies_of_rel]
+  | impE _ _ ih ih' =>
+    simp_rw [satisfies_toModal_imp_iff] at ih
+    exact ih hT hΓ w (refl w) <| ih' hT hΓ
+
+/-- The **completeness theorem** for the modal translation: a proposition is derivable if and
+only if its modal translation satisfied in any frame. -/
+theorem derivableIn_nd₁_iff_forall_satisfies_toModal.{v, w} {Atom : Type u} [DecidableEq Atom]
+    {T : Set (Proposition Atom)} {A : Proposition Atom} :
+    DerivableIn (ND₁ T) A ↔
+      ∀ {World : Type u} (m : Model World .y.{v, w} Atom) [Std.Refl m.rel] [IsTrans World m.rel]
+      (w : World), (∀ B ∈ T, ⇓Modal[m,w ⊨ B.toModal]) → ⇓Modal[m,w ⊨ A.toModal] := by
+  constructor
+  · intro h World m _ _ w hT
+    exact satisfies_toModal_of_derivableIn h m hT (by simp)
+  · apply_rw [← Lindenbaum.derivableIn_of_interp_eq_top, ← forall_satisfies_pfilterModel_iff.mp]
+    intro h F hF
+    apply h (pfilterModel (Lindenbaum.val T)) ⟨F, hF⟩
+    simp +contextual [pfilterModel_satisfies_toModal_iff, Lindenbaum.val_interp_of_mem]
+
+/-- The **completeness theorem** for the modal translation: a sequent is derivable if and
+only if its modal translation satisfied in any frame. -/
+theorem derivableIn_nd_iff_forall_satisfies_toModal.{v, w} {Atom : Type u} [DecidableEq Atom]
+    {T : Set (Proposition Atom)} {Γ : Ctx Atom} {A : Proposition Atom} :
+    DerivableIn (ND T) (Γ ⊢ A) ↔
+      ∀ {World : Type u} (m : Model World .y.{v, w} Atom) [Std.Refl m.rel] [IsTrans World m.rel]
+      (w : World), (∀ B ∈ T, ⇓Modal[m,w ⊨ B.toModal]) → (∀ B ∈ Γ, ⇓Modal[m,w ⊨ B.toModal]) →
+      ⇓Modal[m,w ⊨ A.toModal] := by
+  rw [← Γ.empty_union, ← derivableIn_union_ax_iff_ctx, ← derivableIn_nd₁_iff_derivableIn_nd_empty,
+    derivableIn_nd₁_iff_forall_satisfies_toModal.{u, v, w}]
+  grind
 
 end Cslib.Logic.PL.NaturalDeduction
