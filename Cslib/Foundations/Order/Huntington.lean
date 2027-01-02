@@ -140,5 +140,6 @@ public instance : BooleanAlgebra α where
 end HuntingtonAlgebra
 
 /-- Conversely, Boolean Algebras obey Huntington's axiom. -/
-theorem huntington {α : Type*} [BooleanAlgebra α] (a b : α) : (aᶜ ⊔ b)ᶜ ⊔ (aᶜ ⊔ bᶜ)ᶜ = a := by
+public theorem BooleanAlgebra.huntington {α : Type*} [BooleanAlgebra α] (a b : α) :
+    (aᶜ ⊔ b)ᶜ ⊔ (aᶜ ⊔ bᶜ)ᶜ = a := by
   simp [← inf_sup_left]
