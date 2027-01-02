@@ -213,57 +213,61 @@ theorem eventually_model_of_representable_ultraproduct {T : Language.relationAlg
     ∀ᶠ i in l, M i ⊨ T :=
   (Ultraproduct.eventually_model_iff_of_finite hfin).mpr fun U hU => hT _ (hM U hU)
 
-theorem representable_not_finitely_axiomatizable_of_ultraproduct [l.NeBot]
-    (hn : ∀ i, ¬ Representable (M i))
-    (hM : ∀ U : Ultrafilter I, (U : Filter I) ≤ l → Representable ((U : Filter I).Product M)) :
-    ¬ ∃ T : Language.relationAlgebra.Theory, T.Finite ∧
-      ∀ (α : Type (max u v)) [RelationAlgebra α] [CompatibleRelationAlgebra α] [IsAtomic α]
-        [TrivialStar α] [IsIntegral α], α ⊨ T ↔ Representable α := by
-  rintro ⟨T, hfin, hT⟩
-  obtain ⟨i, hi⟩ := (eventually_model_of_representable_ultraproduct hM hfin
-    fun α _ _ _ _ _ => (hT α).mpr).exists
-  exact hn i ((hT _).mp hi)
-
 end
 
 /-! TODO -/
 
 /-- TODO -/
-def minColouring (n : ℕ) (k : ULift.{u} ℕ) : Fin (n + 3) := ⟨min k.down (n + 2), by omega⟩
+def minColouring (A : Type u) [Encodable A] (n : ℕ) (a : A) : Fin (n + 3) :=
+  ⟨min (Encodable.encode a) (n + 2), by omega⟩
 
-instance (n : ℕ) : LawfulAtomStructure (IntegralAtom.ofColouring (minColouring.{u} n)) := by
+section
+
+variable (A : Type u) [Denumerable A]
+
+instance (n : ℕ) : LawfulAtomStructure (IntegralAtom.ofColouring (minColouring A n)) := by
   refine IntegralAtom.lawfulAtomStructure_ofColouring _ fun a b => ?_
-  by_cases h₀ : minColouring n ⟨0⟩ ≠ minColouring n a ∧ minColouring n ⟨0⟩ ≠ minColouring n b
+  by_cases h₀ : minColouring A n (Denumerable.ofNat A 0) ≠ minColouring A n a ∧
+      minColouring A n (Denumerable.ofNat A 0) ≠ minColouring A n b
   · exact ⟨_, h₀⟩
-  by_cases h₁ : minColouring n ⟨1⟩ ≠ minColouring n a ∧ minColouring n ⟨1⟩ ≠ minColouring n b
+  by_cases h₁ : minColouring A n (Denumerable.ofNat A 1) ≠ minColouring A n a ∧
+      minColouring A n (Denumerable.ofNat A 1) ≠ minColouring A n b
   · exact ⟨_, h₁⟩
-  refine ⟨⟨2⟩, ?_⟩
-  simp only [minColouring, ne_eq, Fin.mk.injEq, not_and_or, not_not] at *
+  refine ⟨Denumerable.ofNat A 2, ?_⟩
+  simp only [minColouring, ne_eq, Fin.mk.injEq, not_and_or, not_not,
+    Denumerable.encode_ofNat] at *
   omega
 
 /-- TODO -/
 theorem not_representable_minColouring (n : ℕ) :
-    ¬ Representable (ComplexAlgebra (IntegralAtom.ofColouring (minColouring.{u} n))) :=
+    ¬ Representable (ComplexAlgebra (IntegralAtom.ofColouring (minColouring A n))) :=
   IntegralAtom.not_representable_ofColouring _
 
 theorem representable_ultraproduct_minColouring {U : Ultrafilter ℕ}
     (hU : (U : Filter ℕ) ≤ atTop) :
     Representable ((U : Filter ℕ).Product fun n =>
-      ComplexAlgebra (IntegralAtom.ofColouring (minColouring.{u} n))) := by
-  let diagonal (x : ULift.{u} ℕ) : (U : Filter ℕ).Product fun _ => ULift.{u} ℕ :=
-    ↑(fun _ : ℕ => x)
+      ComplexAlgebra (IntegralAtom.ofColouring (minColouring A n))) := by
+  let diagonal (x : A) : (U : Filter ℕ).Product fun _ => A := ↑(fun _ : ℕ => x)
   have hd : Function.Injective
-      (IntegralAtom.ultraproductColouring U minColouring ∘ diagonal) := by
+      (IntegralAtom.ultraproductColouring U (minColouring A) ∘ diagonal) := by
     intro x y h
-    have he : ∀ᶠ n in U, minColouring n x = minColouring n y := Quotient.exact h
-    obtain ⟨n, hn, hx, hy⟩ := (he.and (((eventually_ge_atTop x.down).and
-      (eventually_ge_atTop y.down)).filter_mono hU)).exists
+    have he : ∀ᶠ n in U, minColouring A n x = minColouring A n y := Quotient.exact h
+    obtain ⟨n, hn, hx, hy⟩ := (he.and (((eventually_ge_atTop (Encodable.encode x)).and
+      (eventually_ge_atTop (Encodable.encode y))).filter_mono hU)).exists
     have := congrArg Fin.val hn
     simp only [minColouring] at this
-    ext
-    omega
-  exact IntegralAtom.representable_ultraproduct_ofColouring U minColouring
+    exact Encodable.encode_injective (by omega)
+  exact IntegralAtom.representable_ultraproduct_ofColouring U (minColouring A)
     ((Set.infinite_range_of_injective hd).mono (Set.range_comp_subset_range _ _))
+
+theorem eventually_model_minColouring {T : Language.relationAlgebra.Theory} (hfin : T.Finite)
+    (hT : ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α] [IsAtomic α]
+      [TrivialStar α] [IsIntegral α], Representable α → α ⊨ T) :
+    ∀ᶠ n in atTop, ComplexAlgebra (IntegralAtom.ofColouring (minColouring A n)) ⊨ T :=
+  eventually_model_of_representable_ultraproduct
+    (fun _ => representable_ultraproduct_minColouring A) hfin hT
+
+end
 
 /-! TODO -/
 
@@ -271,9 +275,11 @@ theorem representable_ultraproduct_minColouring {U : Ultrafilter ℕ}
 theorem representable_not_finitely_axiomatizable_of_atomic_symmetric_integral :
     ¬ ∃ T : Language.relationAlgebra.Theory, T.Finite ∧
       ∀ (α : Type u) [RelationAlgebra α] [CompatibleRelationAlgebra α] [IsAtomic α]
-        [TrivialStar α] [IsIntegral α], α ⊨ T ↔ Representable α :=
-  representable_not_finitely_axiomatizable_of_ultraproduct (l := atTop)
-    not_representable_minColouring.{u} fun _ => representable_ultraproduct_minColouring
+        [TrivialStar α] [IsIntegral α], α ⊨ T ↔ Representable α := by
+  rintro ⟨T, hfin, hT⟩
+  obtain ⟨n, hn⟩ := (eventually_model_minColouring (ULift.{u} ℕ) hfin
+    fun α _ _ _ _ _ => (hT α).mpr).exists
+  exact not_representable_minColouring _ n ((hT _).mp hn)
 
 /-- TODO -/
 theorem representable_not_finitely_axiomatizable :
