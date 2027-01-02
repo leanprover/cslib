@@ -337,6 +337,29 @@ instance (X : Type*) : LawfulAtomStructure (pair X) where
   exists_id_cycle_right := by simp [Prod.forall]
   cycle_left := by simp +contextual [Prod.forall]
 
+/-- TODO -/
+def BoundedHom.ofLabel {X : Type*} (l : X → X → α) (conv : ∀ x y, l y x = A.conv (l x y))
+    (id : ∀ x y, l x y ∈ A.id ↔ x = y) (cycle : ∀ x y z, (l x z, l z y, l x y) ∈ A.cycles)
+    (extend : ∀ x y r s, (r, s, l x y) ∈ A.cycles → ∃ z, l x z = r ∧ l z y = s) :
+    (pair X).BoundedHom A where
+  toFun p := l p.1 p.2
+  map_conv' p := conv p.1 p.2
+  map_mem_id' {p} h := (id p.1 p.2).mpr h
+  mem_id_of_map' {p} h := (id p.1 p.2).mp h
+  map_cycles' := by
+    rintro ⟨x, z⟩ ⟨_, y⟩ ⟨_, _⟩ ⟨rfl, rfl, rfl⟩
+    exact cycle x y z
+  exists_cycle' := by
+    rintro r s ⟨x, y⟩ h
+    obtain ⟨z, rfl, rfl⟩ := extend x y r s h
+    exact ⟨(x, z), (z, y), rfl, rfl, rfl, rfl, rfl⟩
+
+@[simp]
+theorem BoundedHom.ofLabel_apply {X : Type*} (l : X → X → α) (conv : ∀ x y, l y x = A.conv (l x y))
+    (id : ∀ x y, l x y ∈ A.id ↔ x = y) (cycle : ∀ x y z, (l x z, l z y, l x y) ∈ A.cycles)
+    (extend : ∀ x y r s, (r, s, l x y) ∈ A.cycles → ∃ z, l x z = r ∧ l z y = s) (x y : X) :
+    BoundedHom.ofLabel l conv id cycle extend (x, y) = l x y := rfl
+
 end AtomStructure
 
 /-- The complex relation algebra of an atom structure. "Complex" here means a subset of atoms. -/
@@ -591,6 +614,15 @@ def pairEquiv (X : Type*) :
     ext ⟨x, y⟩
     change (x, y) ∈ star s ↔ (y, x) ∈ s
     simp
+
+/-- TODO -/
+def ofPair {X : Type*} (f : (AtomStructure.pair X).BoundedHom A) :
+    RelationAlgebraHom (ComplexAlgebra A) (SetRel X X) :=
+  (pairEquiv X).toHom.comp (comap f)
+
+@[simp]
+theorem mem_ofPair {X : Type*} {f : (AtomStructure.pair X).BoundedHom A} {s : ComplexAlgebra A}
+    {x y : X} : (x, y) ∈ ofPair f s ↔ f (x, y) ∈ s := .rfl
 
 end ComplexAlgebra
 

@@ -62,16 +62,9 @@ instance : LawfulAtomStructure (ofGroup G) where
 
 variable (G) in
 /-- TODO -/
-def cayleyHom : (pair G).BoundedHom (ofGroup G) where
-  toFun := fun (g, h) => g⁻¹ * h
-  map_conv' := by simp
-  map_mem_id' := by simp [Prod.forall, inv_mul_eq_one]
-  mem_id_of_map' := by simp [Prod.forall, inv_mul_eq_one]
-  map_cycles' := by simp +contextual [Prod.forall, mul_assoc]
-  exists_cycle' := by
-    rintro r s ⟨g, h⟩ hc
-    exact ⟨(g, g * r), (g * r, h), by simp,
-      by simp [← mem_ofGroup_cycles.mp hc, mul_assoc], by simp⟩
+def cayleyHom : (pair G).BoundedHom (ofGroup G) :=
+  .ofLabel (fun g h => g⁻¹ * h) (by simp) (by simp [inv_mul_eq_one]) (by simp [mul_assoc])
+    fun g h r s hc => ⟨g * r, by simp, by simp [← mem_ofGroup_cycles.mp hc, mul_assoc]⟩
 
 end AtomStructure
 
@@ -107,7 +100,7 @@ theorem ofGroup_carrier_eq_subgroup (x : ComplexAlgebra (ofGroup G)) :
 variable (G) in
 /-- The Cayley representation of the complex algebra of a group. -/
 def cayley : RelationAlgebraHom (ComplexAlgebra (ofGroup G)) (SetRel G G) :=
-  (pairEquiv G).toHom.comp (comap (cayleyHom G))
+  ofPair (cayleyHom G)
 
 @[simp]
 theorem mem_cayley {x : ComplexAlgebra (ofGroup G)} {g h : G} :
