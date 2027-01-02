@@ -82,10 +82,10 @@ private theorem eventually_coord_eq
   rcases a with _ | _ | ⟨⟨⟩, _⟩ <;> rcases b with _ | _ | ⟨⟨⟩, _⟩ <;>
     simp [ultraproductCoord, NeBot.ne, eq]
 
-private theorem cycle_iff (a b d : IntegralAtom ((u : Filter I).Product fun _ => A) Empty) :
-    CycleClosure (colourCycles (ultraproductColouring u c)) (a, b, d) ↔
+private theorem cycle_iff (r s t : IntegralAtom ((u : Filter I).Product fun _ => A) Empty) :
+    CycleClosure (colourCycles (ultraproductColouring u c)) (r, s, t) ↔
       ∀ᶠ i in u, CycleClosure (colourCycles (c i))
-        (ultraproductCoord u a i, ultraproductCoord u b i, ultraproductCoord u d i) := by
+        (ultraproductCoord u r i, ultraproductCoord u s i, ultraproductCoord u t i) := by
   have eq (x y : (u : Filter I).Product fun _ => A) :
       x = y ↔ ∀ᶠ i in u, Quotient.out x i = Quotient.out y i := Quotient.out_equiv_out.symm
   have col (x y : (u : Filter I).Product fun _ => A) :
@@ -93,8 +93,8 @@ private theorem cycle_iff (a b d : IntegralAtom ((u : Filter I).Product fun _ =>
         ∀ᶠ i in u, c i (Quotient.out x i) = c i (Quotient.out y i) := by
     conv_lhs => rw [← Quotient.out_eq x, ← Quotient.out_eq y]
     exact Quotient.eq
-  rcases a with _ | _ | ⟨⟨⟩, _⟩ <;> rcases b with _ | _ | ⟨⟨⟩, _⟩ <;>
-    rcases d with _ | _ | ⟨⟨⟩, _⟩ <;>
+  rcases r with _ | _ | ⟨⟨⟩, _⟩ <;> rcases s with _ | _ | ⟨⟨⟩, _⟩ <;>
+    rcases t with _ | _ | ⟨⟨⟩, _⟩ <;>
     simp only [ultraproductCoord, cycleClosure_one_left, cycleClosure_one_right,
       cycleClosure_one_conv, cycleClosure_colourCycles, conv_one, conv_symm, symm.injEq, eq, col,
       Ultrafilter.eventually_not, eventually_and] <;> simp [NeBot.ne]
