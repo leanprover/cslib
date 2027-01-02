@@ -52,7 +52,7 @@ variable {Atom : Type u} {A B : Proposition Atom}
 namespace Proposition
 
 /-- Call-by-value translation of propositional logic into modal logic. -/
-def toModal : Proposition Atom → Modal.Proposition PFunctor.y.{1, 1} Atom
+def toModal : Proposition Atom → Modal.Proposition PFunctor.y Atom
   | atom x => □(.atom x)
   | falsum => ⊥
   | and A B => A.toModal ∧ B.toModal
@@ -65,7 +65,7 @@ def toModal : Proposition Atom → Modal.Proposition PFunctor.y.{1, 1} Atom
 @[simp] lemma toModal_or : (A ∨ B).toModal = (A.toModal ∨ B.toModal) := rfl
 @[simp] lemma toModal_imp : (A → B).toModal = (□(A.toModal → B.toModal)) := rfl
 
-variable {World : Type*} {m : Model World .y.{1, 1} Atom} {w : World}
+variable {World : Type*} {m : Model World .y Atom} {w : World}
 
 lemma satisfies_toModal_atom_iff {x : Atom} :
     ⇓Modal[m,w ⊨ (atom x).toModal] ↔ ∀ w', m.rel w w' → m.v w' x :=
@@ -126,7 +126,7 @@ open Order PFilter
 /-- The modal model induced by a valuation: the worlds are prime filters ordered by inclusion, and
 an atom is valid at a filter if its valuation belongs to that filter. -/
 def pfilterModel {Atom H : Type*} [Preorder H] (v : Valuation Atom H) :
-    Model {F : PFilter H // F.IsPrime} .y.{1, 1} Atom where
+    Model {F : PFilter H // F.IsPrime} .y Atom where
   r _ F Fs := F ≤ (Fs default)
   v F x := v x ∈ (F : PFilter H)
 

@@ -227,7 +227,7 @@ open Modal Order
 /-- The **soundness theorem** for the modal translation: derivable sequents are satisfied. -/
 theorem satisfies_toModal_of_derivableIn {World : Type*}
     {Γ : Ctx Atom} {B : Proposition Atom} (h : DerivableIn (ND T) (Γ ⊢ B))
-    (m : Model World .y.{1, 1} Atom) [Std.Refl m.rel] [IsTrans World m.rel] {w : World}
+    (m : Model World .y Atom) [Std.Refl m.rel] [IsTrans World m.rel] {w : World}
     (hT : ∀ A ∈ T, ⇓Modal[m,w ⊨ A.toModal]) (hΓ : ∀ A ∈ Γ, ⇓Modal[m,w ⊨ A.toModal]) :
     ⇓Modal[m,w ⊨ B.toModal] := by
   rcases h with ⟨D : Derivation T Γ B⟩
@@ -244,10 +244,10 @@ theorem satisfies_toModal_of_derivableIn {World : Type*}
 
 /-- The **completeness theorem** for the modal translation: a proposition is derivable if and
 only if its modal translation satisfied in any frame. -/
-theorem derivableIn_nd₁_iff_forall_satisfies_toModal {Atom : Type u} [DecidableEq Atom]
+theorem derivableIn_nd₁_iff_forall_satisfies_toModal.{v, w} {Atom : Type u} [DecidableEq Atom]
     {T : Set (Proposition Atom)} {A : Proposition Atom} :
     DerivableIn (ND₁ T) A ↔
-      ∀ {World : Type u} (m : Model World .y.{1, 1} Atom) [Std.Refl m.rel] [IsTrans World m.rel]
+      ∀ {World : Type u} (m : Model World .y.{v, w} Atom) [Std.Refl m.rel] [IsTrans World m.rel]
       (w : World), (∀ B ∈ T, ⇓Modal[m,w ⊨ B.toModal]) → ⇓Modal[m,w ⊨ A.toModal] := by
   constructor
   · intro h World m _ _ w hT
@@ -259,14 +259,14 @@ theorem derivableIn_nd₁_iff_forall_satisfies_toModal {Atom : Type u} [Decidabl
 
 /-- The **completeness theorem** for the modal translation: a sequent is derivable if and
 only if its modal translation satisfied in any frame. -/
-theorem derivableIn_nd_iff_forall_satisfies_toModal {Atom : Type u} [DecidableEq Atom]
+theorem derivableIn_nd_iff_forall_satisfies_toModal.{v, w} {Atom : Type u} [DecidableEq Atom]
     {T : Set (Proposition Atom)} {Γ : Ctx Atom} {A : Proposition Atom} :
     DerivableIn (ND T) (Γ ⊢ A) ↔
-      ∀ {World : Type u} (m : Model World .y.{1, 1} Atom) [Std.Refl m.rel] [IsTrans World m.rel]
+      ∀ {World : Type u} (m : Model World .y.{v, w} Atom) [Std.Refl m.rel] [IsTrans World m.rel]
       (w : World), (∀ B ∈ T, ⇓Modal[m,w ⊨ B.toModal]) → (∀ B ∈ Γ, ⇓Modal[m,w ⊨ B.toModal]) →
       ⇓Modal[m,w ⊨ A.toModal] := by
   rw [← Γ.empty_union, ← derivableIn_union_ax_iff_ctx, ← derivableIn_nd₁_iff_derivableIn_nd_empty,
-    derivableIn_nd₁_iff_forall_satisfies_toModal]
+    derivableIn_nd₁_iff_forall_satisfies_toModal.{u, v, w}]
   grind
 
 end Cslib.Logic.PL.NaturalDeduction
