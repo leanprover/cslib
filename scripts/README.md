@@ -26,3 +26,15 @@ to learn about it as well!
 **Init Imports**
 - `CheckInitImports.lean` (run by `lake exe checkInitImports`) checks that all files publicly import
   `Cslib.Init`, directly or transitively.
+
+**Test data**
+- `lambda_n_ways/gen_corpus.py`
+  Translates test files of the [lambda-n-ways](https://github.com/sweirich/lambda-n-ways)
+  benchmark into named terms for `CslibTests/LambdaNWays/Corpus/`.
+
+  **Usage:**
+  ```bash
+  python3 scripts/lambda_n_ways/gen_corpus.py <lambda-n-ways>/lams CslibTests/LambdaNWays/Corpus t1 t2
+  ```
+- `lambda_n_ways/validate/` (temporary, for review)
+  Checks that the generated corpus matches the lambda-n-ways test files, see `Compare.lean`.
