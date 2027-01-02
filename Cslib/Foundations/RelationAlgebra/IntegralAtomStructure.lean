@@ -44,6 +44,8 @@ namespace IntegralAtom
 
 variable {α β : Type*}
 
+instance : Inhabited (IntegralAtom α β) := ⟨one⟩
+
 /-- `IntegralAtom α β` as a sum. -/
 def equivOptionSum : IntegralAtom α β ≃ Option (α ⊕ β × Bool) where
   toFun
@@ -109,6 +111,18 @@ theorem conv_conv (x : IntegralAtom α β) : conv (conv x) = x := by
 theorem conv_eq_one_iff {x : IntegralAtom α β} : conv x = one ↔ x = one := by
   cases x <;> simp
 
+@[simp]
+theorem conv_eq_self [IsEmpty β] (x : IntegralAtom α β) : conv x = x := by
+  cases x with
+  | nsymm b => exact isEmptyElim b
+  | _ => rfl
+
+theorem exists_iff_of_isEmpty [IsEmpty β] {p : IntegralAtom α β → Prop} :
+    (∃ x, p x) ↔ p one ∨ ∃ a, p (symm a) := by
+  refine ⟨?_, by grind⟩
+  rintro ⟨_ | a | ⟨b, _⟩, h⟩
+  exacts [.inl h, .inr ⟨a, h⟩, isEmptyElim b]
+
 @[simp, grind =]
 theorem Cycle.left_left (c : Cycle α β) : c.left.left = c := by simp [Cycle.left]
 
@@ -125,6 +139,14 @@ theorem cycleClosure_left : CycleClosure g c.left ↔ CycleClosure g c :=
 @[simp, grind =]
 theorem cycleClosure_right : CycleClosure g c.right ↔ CycleClosure g c :=
   ⟨fun h => by simpa using h.right, .right⟩
+
+theorem CycleClosure.flip [IsEmpty β] (h : CycleClosure g (r, u, t)) :
+    CycleClosure g (r, t, u) := by
+  simpa only [Cycle.left, conv_eq_self] using h.left
+
+theorem CycleClosure.swap [IsEmpty β] (h : CycleClosure g (r, u, t)) :
+    CycleClosure g (u, r, t) := by
+  simpa only [Cycle.left, Cycle.right, conv_eq_self] using h.left.right.left
 
 @[grind =]
 theorem Cycle.isDiversity_left : c.left.IsDiversity ↔ c.IsDiversity := by
@@ -196,6 +218,10 @@ theorem lawfulAtomStructure_ofCycles (g : Set (Cycle α β))
 instance isIntegral_ofCycles (g : Set (Cycle α β)) [LawfulAtomStructure (ofCycles g)] :
     IsIntegral (ComplexAlgebra (ofCycles g)) :=
   (ComplexAlgebra.isIntegral_iff _).mpr ⟨one, rfl⟩
+
+instance [IsEmpty β] (g : Set (Cycle α β)) : TrivialStar (ComplexAlgebra (ofCycles g)) where
+  star_trivial _ :=
+    SetLike.coe_injective ((Set.image_congr fun a _ => conv_eq_self a).trans (Set.image_id' _))
 
 theorem preimage_singleton_symmetricDiversityAtoms (g : Set (Cycle α β))
     [LawfulAtomStructure (ofCycles g)] :
