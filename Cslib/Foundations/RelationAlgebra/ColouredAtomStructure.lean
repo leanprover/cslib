@@ -29,30 +29,38 @@ namespace Cslib.RelationAlgebra.IntegralAtom
 variable {A : Type u} {C : Type*} (c : A → C)
 
 /-- TODO -/
-def colourCycles : Set (Cycle A Empty) :=
-  {x | ∃ a b d, x = (symm a, symm b, symm d) ∧ ¬ (c a = c b ∧ c b = c d)}
+inductive ColourCycle : Cycle A Empty → Prop
+  | left {x y z : A} : c x ≠ c y → ColourCycle (symm x, symm y, symm z)
+  | right {x y z : A} : c y ≠ c z → ColourCycle (symm x, symm y, symm z)
 
 @[simp]
-theorem cycleClosure_colourCycles {a b d : A} :
-    CycleClosure (colourCycles c) (symm a, symm b, symm d) ↔ ¬ (c a = c b ∧ c b = c d) := by
+theorem colourCycle_iff {x y z : A} :
+    ColourCycle c (symm x, symm y, symm z) ↔ c x ≠ c y ∨ c y ≠ c z :=
+  ⟨fun h => by cases h <;> simp_all, fun h => h.elim .left .right⟩
+
+/-- TODO -/
+def colourCycles : Set (Cycle A Empty) := {x | ColourCycle c x}
+
+@[simp]
+theorem cycleClosure_colourCycles {x y z : A} :
+    CycleClosure (colourCycles c) (symm x, symm y, symm z) ↔ ¬ (c x = c y ∧ c y = c z) := by
   rw [cycleClosure_iff_of_isDiversity (by simp [Cycle.IsDiversity])]
-  simp only [colourCycles, Cycle.left, Cycle.right, conv_symm, Set.mem_ofPred_eq, Prod.mk.injEq,
-    symm.injEq]
+  simp only [colourCycles, Cycle.left, Cycle.right, conv_symm, Set.mem_ofPred_eq, colourCycle_iff]
   grind
 
 /-- TODO -/
 abbrev ofColouring : AtomStructure (IntegralAtom A Empty) := ofCycles (colourCycles c)
 
 /-- TODO -/
-theorem lawfulAtomStructure_ofColouring (hc : ∀ a b, ∃ d, c d ≠ c a ∧ c d ≠ c b) :
+theorem lawfulAtomStructure_ofColouring (hc : ∀ x y, ∃ z, c z ≠ c x ∧ c z ≠ c y) :
     LawfulAtomStructure (ofColouring c) := by
   refine lawfulAtomStructure_ofCycles _ fun {r q p u t} hd h k => ?_
   match r, u, t, p, hd with
-  | symm a, symm b, symm d, one, _ =>
-    obtain rfl : q = symm a := by simpa using h
-    exact ⟨symm d, by simp, by simp only [cycleClosure_colourCycles] at *; grind⟩
-  | symm a, symm b, symm d, symm e, _ =>
-    obtain ⟨f, hf, hg⟩ := hc a d
+  | symm x, symm y, symm z, one, _ =>
+    obtain rfl : q = symm x := by simpa using h
+    exact ⟨symm z, by simp, by simp only [cycleClosure_colourCycles] at *; grind⟩
+  | symm x, symm y, symm z, symm w, _ =>
+    obtain ⟨f, hf, hg⟩ := hc x z
     exact ⟨symm f, by simp [hg], by simp only [cycleClosure_colourCycles]; grind⟩
 
 /-! TODO -/
@@ -69,8 +77,8 @@ theorem colourBlock_mul_disjoint (b : C) :
     Disjoint (colourBlock c b * colourBlock c b) (colourBlock c b) := by
   apply disjoint_iff.mpr
   apply le_bot_iff.mp
-  rintro t ⟨⟨r, ⟨a, ha, rfl⟩, s, ⟨d, hd, rfl⟩, h⟩, e, he, rfl⟩
-  exact ((cycleClosure_colourCycles c).mp h ⟨ha.trans hd.symm, hd.trans he.symm⟩).elim
+  rintro t ⟨⟨r, ⟨x, hx, rfl⟩, s, ⟨y, hy, rfl⟩, h⟩, z, hz, rfl⟩
+  exact ((cycleClosure_colourCycles c).mp h ⟨hx.trans hy.symm, hy.trans hz.symm⟩).elim
 
 /-- TODO -/
 theorem colourBlock_cover [Fintype (Set.range c)] :
