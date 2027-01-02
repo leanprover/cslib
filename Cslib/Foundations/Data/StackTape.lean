@@ -30,10 +30,6 @@ more straightforward.
 Future design work might explore this alternative representation and compare its
 advantages and disadvantages.
 
-## TODO
-
-- Make a `::`-like notation.
-
 -/
 
 @[expose] public section
