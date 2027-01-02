@@ -40,6 +40,7 @@ import CslibTests.PFunctorFree
 import CslibTests.PRG
 import CslibTests.Query
 import CslibTests.QueryComplexity
+import CslibTests.QueryComplexityBounds
 import CslibTests.Reduction
 import CslibTests.Shamir
 import CslibTests.StatefulProcesses
