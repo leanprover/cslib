@@ -35,6 +35,7 @@ import CslibTests.MultiTapeComplexity
 import CslibTests.MultiTapeConcatenate
 import CslibTests.MultiTapeEncoding
 import CslibTests.PACLearning
+import CslibTests.PDL
 import CslibTests.PFunctor
 import CslibTests.PFunctorFree
 import CslibTests.PRG
