@@ -187,26 +187,9 @@ theorem representable_ofColouring_of_injective_comp [Infinite A]
       CycleClosure (colourCycles c) (l i k, l j k, l i j) := k.prop i j hi hj
   have refl (i j : X) : CycleClosure (colourCycles c) (l i i, l i j, l i j) := by
     simp [(diag i i).mpr rfl]
-  let f : (AtomStructure.pair X).BoundedHom (ofColouring c) :=
-    { toFun := fun p => l p.1 p.2
-      map_conv' := fun p => (sym _ _).trans (conv_eq_self _).symm
-      map_mem_id' := ((diag _ _).trans Subtype.ext_iff.symm).mpr
-      mem_id_of_map' := ((diag _ _).trans Subtype.ext_iff.symm).mp
-      map_cycles' := by
-        rintro ⟨x, z⟩ ⟨_, y⟩ ⟨_, _⟩ ⟨rfl, rfl, rfl⟩
-        change CycleClosure (colourCycles c) (l x z, l z y, l x y)
-        grind [CycleClosure.flip, CycleClosure.swap]
-      exists_cycle' := by
-        rintro r s ⟨x, y⟩ h
-        match r, s with
-        | one, s =>
-          exact ⟨(x, x), (x, y), (diag x x).mpr rfl, cycleClosure_one_left.mp h, rfl, rfl, rfl⟩
-        | symm a, one =>
-          exact ⟨(x, y), (y, y), cycleClosure_one_right.mp h, (diag y y).mpr rfl, rfl, rfl, rfl⟩
-        | symm a, symm b =>
-          obtain ⟨z, hr, hs⟩ := extend x y a b h
-          exact ⟨(x, z), (z, y), hr, hs, rfl, rfl, rfl⟩ }
-  exact IsSimple.representable_of_hom ((ComplexAlgebra.pairEquiv X).toHom.comp
-    (ComplexAlgebra.comap f))
+  exact IsSimple.representable_of_hom (ComplexAlgebra.ofPair (ofSymmLabel (fun x y : X => l x y)
+    (fun _ _ => sym _ _) (fun _ _ => (diag _ _).trans Subtype.ext_iff.symm)
+    (fun x y z => by grind [CycleClosure.flip, CycleClosure.swap])
+    fun x y a b h => extend x y a b h))
 
 end Cslib.RelationAlgebra.IntegralAtom

@@ -223,6 +223,22 @@ instance [IsEmpty β] (g : Set (Cycle α β)) : TrivialStar (ComplexAlgebra (ofC
   star_trivial _ :=
     SetLike.coe_injective ((Set.image_congr fun a _ => conv_eq_self a).trans (Set.image_id' _))
 
+/-- TODO -/
+def ofSymmLabel [IsEmpty β] {X : Type*} (l : X → X → IntegralAtom α β)
+    (sym : ∀ x y, l x y = l y x) (diag : ∀ x y, l x y = one ↔ x = y)
+    (cycle : ∀ x y z, CycleClosure g (l x z, l z y, l x y))
+    (extend : ∀ x y a b, CycleClosure g (symm a, symm b, l x y) →
+      ∃ z, l x z = symm a ∧ l z y = symm b) :
+    (AtomStructure.pair X).BoundedHom (ofCycles g) :=
+  .ofLabel l (fun _ _ => (sym _ _).trans (conv_eq_self _).symm) diag cycle (by
+    rintro x y (_ | a | ⟨b, _⟩) s h
+    · exact ⟨x, (diag x x).mpr rfl, cycleClosure_one_left.mp h⟩
+    · rcases s with _ | b | ⟨b, _⟩
+      · exact ⟨y, cycleClosure_one_right.mp h, (diag y y).mpr rfl⟩
+      · exact extend x y a b h
+      · exact isEmptyElim b
+    · exact isEmptyElim b)
+
 theorem preimage_singleton_symmetricDiversityAtoms (g : Set (Cycle α β))
     [LawfulAtomStructure (ofCycles g)] :
     singleton ⁻¹' symmetricDiversityAtoms (ComplexAlgebra (ofCycles g)) = Set.range symm := by
